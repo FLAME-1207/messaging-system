@@ -5,7 +5,7 @@
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
 | 用户 | 确认课程要求、提供 Linux 测试结果 | 全项目 | 进行中 |
-| Codex | 项目骨架、公共规范和第一阶段接口 | 当前任务涉及文件 | 进行中 |
+| Codex | GTest 与 Spdlog 基础接入 | `CMakeLists.txt`、`apps/bootstrap/`、`common/logging/`、`tests/`、相关文档 | 待 Linux 复验 |
 | 另一个 AI | 暂未分配 | 暂不修改 | 待分配 |
 
 ## 阶段 0：项目初始化
@@ -30,10 +30,10 @@
 - [ ] 从老师文档整理 `base.proto`
 - [ ] 定义用户、会话、消息和通知公共结构
 - [ ] 添加 Protobuf 生成规则
-- [ ] 建立日志封装
+- [x] 建立日志封装（Windows 已验证，待 Linux 正式环境复验）
 - [ ] 建立配置解析骨架
 - [ ] 建立 ID 生成接口
-- [ ] 建立 gtest 测试入口
+- [x] 建立 gtest 测试入口（Windows 已验证，待 Linux 正式环境复验）
 
 验收条件：公共协议可生成 C++ 代码；公共库可独立编译；基础测试通过。
 
@@ -57,3 +57,14 @@
 ## 任务交接记录
 
 每次交接追加：日期、负责人、分支、修改文件、验证命令、结果和剩余问题。禁止只写“已完成”。
+
+### 2026-08-02 - Codex - GTest 与 Spdlog 基础接入
+
+- 分支：`feature/gtest-spdlog-foundation`
+- 基线提交：`f245c6e docs(project): 记录首次仓库同步状态`
+- 修改文件：顶层与子目录 CMake、`apps/bootstrap/`、`common/logging/`、`tests/`、`README.md`、`TASKS.md`
+- Windows 验证：使用 MinGW GCC 15.2.0、Spdlog 1.9.2、GoogleTest 1.11.0；通过 Ninja 规避 MinGW Makefiles 的中文路径编码问题
+- 验证命令：干净执行 `cmake -S . -B build/cmake-verify-x`、`cmake --build build/cmake-verify-x --parallel 2`、`ctest --test-dir build/cmake-verify-x --output-on-failure`
+- 验证结果：CTest 共 10 项、10/10 通过；日志包含时间、进程/线程、名称、级别、源码文件和行号，文件日志成功落盘
+- 交付方式：按用户要求提交功能分支、合并到 `master` 并推送 Gitee
+- 剩余问题：在 Ubuntu 22.04 安装 `libspdlog-dev`、`libgtest-dev` 后拉取 `master`，执行标准 CMake 全量构建与测试

@@ -13,9 +13,15 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 option(IM_ENABLE_TESTS "Build project tests" ON)
 
+find_package(spdlog CONFIG REQUIRED)
+
+add_subdirectory(common/logging)
 add_subdirectory(apps/bootstrap)
 
 if(IM_ENABLE_TESTS)
-    include(CTest)
+    enable_testing()
+    find_package(GTest CONFIG REQUIRED)
+
     add_test(NAME bootstrap_runs COMMAND im_bootstrap)
+    add_subdirectory(tests)
 endif()
