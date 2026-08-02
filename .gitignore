@@ -1,0 +1,35 @@
+# 构建产物
+/build/
+/out/
+/bin/
+*.exe
+*.dll
+*.so
+*.a
+*.lib
+*.o
+*.obj
+*.pdb
+
+# 编辑器与系统临时文件
+/.vscode/
+/.idea/
+.DS_Store
+Thumbs.db
+*.swp
+*.tmp
+
+# 测试与日志产物
+/Testing/
+/logs/
+*.log
+
+# 本地配置、密钥与课程资料
+.env
+.env.*
+config/local.*
+/docs/teacher/*
+!/docs/teacher/README.md
+
+# 临时分析文件
+/tmp/
