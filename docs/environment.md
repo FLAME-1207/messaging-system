@@ -9,7 +9,7 @@
 | 本地 CMake | 当前终端尚未检测到 |
 | 正式语言标准 | 暂定 C++17 |
 | Qt 客户端 | Qt 6，目标系统为 Windows，Widgets/QML 待结合课程资料确认 |
-| Git 分支 | `master`，尚无首次提交 |
+| Git 分支 | `master`，已建立首次提交并跟踪 `origin/master` |
 | Git 远程仓库 | `https://gitee.com/FLAME-1207/messaging-system.git`（私有） |
 
 ## Linux 服务器
