@@ -47,6 +47,17 @@ cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 ```
 
+当前 Protobuf 冒烟协议是后续 brpc 接入的可选构建项。Ubuntu 22.04 安装依赖后启用：
+
+```bash
+sudo apt-get install -y libprotobuf-dev libprotoc-dev protobuf-compiler
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DIM_ENABLE_PROTOBUF=ON
+cmake --build build --parallel 2
+ctest --test-dir build --output-on-failure
+```
+
+在 Linux 完成正式验证前，`IM_ENABLE_PROTOBUF` 默认为 `OFF`，因此不会影响现有 Windows 基础构建。`proto/rpc/echo.proto` 只用于验证生成规则和后续 brpc Service/Stub，不代替课程尚未整理的业务 `base.proto`。
+
 当前 Windows 环境若尚未安装 CMake，可以临时使用 MinGW 验证最小程序：
 
 ```powershell
@@ -65,6 +76,7 @@ g++ -std=c++17 -Wall -Wextra -Wpedantic apps\bootstrap\main.cpp -o build\manual\
 - `TASKS.md`：当前阶段和任务所有权。
 - `docs/architecture.md`：系统边界和通信关系。
 - `docs/environment.md`：待确认的服务器环境与依赖。
+- `docs/brpc-preparation.md`：brpc 课程内容、官方差异和后续接入验收顺序。
 - `docs/collaboration.md`：日常协作和任务交接格式。
 
 Qt 版本、界面技术（Qt Widgets 或 QML）和目标平台将在创建客户端骨架前确认。

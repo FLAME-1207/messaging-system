@@ -17,3 +17,23 @@ endif()
 
 include(GoogleTest)
 gtest_discover_tests(im_unit_tests DISCOVERY_MODE PRE_TEST)
+
+if(TARGET im_rpc_echo_proto)
+    add_executable(im_proto_tests
+        protobuf_echo_test.cpp
+    )
+
+    target_link_libraries(im_proto_tests
+        PRIVATE
+            im::rpc_echo_proto
+            GTest::gtest_main
+    )
+
+    if(MSVC)
+        target_compile_options(im_proto_tests PRIVATE /W4 /permissive-)
+    else()
+        target_compile_options(im_proto_tests PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+
+    gtest_discover_tests(im_proto_tests DISCOVERY_MODE PRE_TEST)
+endif()

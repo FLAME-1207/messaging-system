@@ -12,10 +12,17 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 option(IM_ENABLE_TESTS "Build project tests" ON)
+option(IM_ENABLE_PROTOBUF "Build Protobuf protocol targets" OFF)
 
 find_package(spdlog CONFIG REQUIRED)
 
 add_subdirectory(common/logging)
+
+if(IM_ENABLE_PROTOBUF)
+    find_package(Protobuf REQUIRED)
+    add_subdirectory(proto)
+endif()
+
 add_subdirectory(apps/bootstrap)
 
 if(IM_ENABLE_TESTS)
