@@ -77,6 +77,17 @@ bash scripts/linux/verify_project_brpc.sh
 
 该脚本会干净构建项目并运行普通回显、空消息、连接失败和 RPC 超时测试。`IM_ENABLE_BRPC` 默认仍为 `OFF`，不会影响 Windows 客户端和未安装 brpc 的基础构建。
 
+启用 brpc 时同时提供以下 gflags RPC 服务配置：
+
+```text
+--im_rpc_listen_address=0.0.0.0
+--im_rpc_listen_port=8000
+--im_rpc_idle_timeout_s=-1
+--im_rpc_thread_count=2
+```
+
+配置解析后会校验非空监听地址、1-65535 端口、至少为 -1 的空闲超时，以及 1-64 的线程数。第一个业务服务将直接复用 `im::config::RpcServerConfig`，不再把这些参数写死在 `main.cpp` 中。
+
 当前 Windows 环境若尚未安装 CMake，可以临时使用 MinGW 验证最小程序：
 
 ```powershell

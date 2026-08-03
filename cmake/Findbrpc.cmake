@@ -38,13 +38,21 @@ find_package_handle_standard_args(brpc
 )
 
 if(brpc_FOUND AND NOT TARGET brpc::brpc)
+    if(NOT TARGET gflags::gflags)
+        add_library(gflags::gflags UNKNOWN IMPORTED)
+        set_target_properties(gflags::gflags PROPERTIES
+            IMPORTED_LOCATION "${GFLAGS_LIBRARY}"
+            INTERFACE_INCLUDE_DIRECTORIES "${GFLAGS_INCLUDE_DIR}"
+        )
+    endif()
+
     add_library(brpc::brpc UNKNOWN IMPORTED)
 
     set_target_properties(brpc::brpc PROPERTIES
         IMPORTED_LOCATION "${BRPC_LIBRARY}"
         INTERFACE_COMPILE_DEFINITIONS "__const__=__unused__"
-        INTERFACE_INCLUDE_DIRECTORIES "${BRPC_INCLUDE_DIR};${GFLAGS_INCLUDE_DIR};${LEVELDB_INCLUDE_DIR}"
-        INTERFACE_LINK_LIBRARIES "protobuf::libprotobuf;${PROTOC_LIBRARY};${LEVELDB_LIBRARY};${GFLAGS_LIBRARY};OpenSSL::SSL;OpenSSL::Crypto;ZLIB::ZLIB;Threads::Threads;${CMAKE_DL_LIBS};rt"
+        INTERFACE_INCLUDE_DIRECTORIES "${BRPC_INCLUDE_DIR};${LEVELDB_INCLUDE_DIR}"
+        INTERFACE_LINK_LIBRARIES "protobuf::libprotobuf;${PROTOC_LIBRARY};${LEVELDB_LIBRARY};gflags::gflags;OpenSSL::SSL;OpenSSL::Crypto;ZLIB::ZLIB;Threads::Threads;${CMAKE_DL_LIBS};rt"
     )
 endif()
 

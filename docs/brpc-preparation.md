@@ -15,7 +15,8 @@ brpc 用于服务器内部微服务之间的 RPC 通信。Qt 客户端不直接�
 - Ubuntu 22.04 已在提交 `4248e2d` 上启用 `IM_ENABLE_PROTOBUF`，完成 12/12 构建步骤。
 - Linux 使用 GCC 11.4.0 与 Protobuf/protoc 3.12.4，CTest 14/14 全部通过。
 - brpc 1.16.0 与 Protobuf 3.12.4 的官方 Echo 已在 Ubuntu 22.04 通过成功和连接失败验证。
-- 已新增项目级可选 brpc 接入与 4 项真实 RPC 集成测试，下一步在 Ubuntu 22.04 正式复验。
+- 项目级可选 brpc 接入与 4 项真实 RPC 集成测试已在 Ubuntu 22.04 正式通过。
+- 已新增 gflags RPC 服务配置骨架与 8 项测试，下一步在 Ubuntu 22.04 正式复验。
 
 ## 课程资料主线
 
@@ -54,7 +55,7 @@ brpc 用于服务器内部微服务之间的 RPC 通信。Qt 客户端不直接�
 - [x] 已确认当前服务器的 `protoc` 与链接库均为 Protobuf 3.12.4。
 - [x] `proto/` 生成规则和内部 Echo 冒烟协议已通过测试。
 - [ ] 客户端公共基础消息已根据后续课程业务协议建立。
-- [ ] gflags 配置入口已建立，服务监听地址、端口、超时和线程数不写死在源码中。
+- [ ] gflags 配置入口已建立，服务监听地址、端口、超时和线程数不写死在源码中（代码已实现，待 Linux 复验）。
 - [ ] 第一个业务服务的内部 RPC 协议已确定，客户端公共协议与服务器内部 RPC 接口已分离。
 - [x] 已确认 brpc 1.16.0 标签，并完成与服务器 Protobuf 3.12.4 的官方 Echo 兼容性检查。
 
@@ -109,7 +110,7 @@ bash -n scripts/linux/verify_project_brpc.sh
 bash scripts/linux/verify_project_brpc.sh
 ```
 
-脚本会干净配置 `build/brpc-linux`，同时启用 Protobuf、brpc 和测试，并覆盖成功、连接失败、空消息边界及 RPC 超时。若服务器内存不足，可设置 `IM_BUILD_JOBS=1`。
+脚本会干净配置 `build/brpc-linux`，同时启用 Protobuf、brpc、gflags 配置库和测试，并覆盖 RPC 成功、连接失败、空消息边界、超时及配置校验。若服务器内存不足，可设置 `IM_BUILD_JOBS=1`。
 
 ## 项目内的计划结构
 

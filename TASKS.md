@@ -5,7 +5,7 @@
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
 | 用户 | 确认课程要求、提供 Linux 测试结果 | 全项目 | 进行中 |
-| Codex | 项目 CMake 的 brpc 可选接入与 RPC 集成测试 | `CMakeLists.txt`、`cmake/`、`tests/`、`scripts/linux/`、相关文档 | 待 Linux 复验 |
+| Codex | gflags RPC 服务配置骨架 | `common/config/`、`tests/`、CMake 与相关文档 | 待 Linux 复验 |
 | 另一个 AI | 暂未分配 | 暂不修改 | 待分配 |
 
 ## 阶段 0：项目初始化
@@ -32,7 +32,7 @@
 - [x] 添加 Protobuf 生成规则（Ubuntu 22.04 已启用验证，CTest 14/14 通过）
 - [x] 整理 brpc 课程资料与官方构建差异，形成后续接入准备文档
 - [x] 建立日志封装（Windows 与 Ubuntu 22.04 均已验证）
-- [ ] 建立配置解析骨架
+- [ ] 建立配置解析骨架（gflags RPC 服务配置与测试已实现，待 Linux 复验）
 - [ ] 建立 ID 生成接口
 - [x] 建立 gtest 测试入口（Windows 与 Ubuntu 22.04 均已验证）
 
@@ -43,7 +43,7 @@
 - [x] 在 Ubuntu 22.04 完成当前基础工程的标准 CMake 全量复验
 - [x] 固定课程兼容的 Protobuf 3.12.4 与 brpc 1.16.0 组合
 - [x] 独立编译并运行 Apache brpc 官方 Echo 服务端和客户端
-- [ ] 使用项目 CMake 建立最小内部 RPC 成功、失败和超时测试（代码已实现，待 Linux 复验）
+- [x] 使用项目 CMake 建立最小内部 RPC 成功、失败和超时测试
 - [ ] 第一个业务服务可运行后，再实现 Channel 管理并与 Etcd 服务发现衔接
 
 详细准备步骤见 `docs/brpc-preparation.md`。在上述门槛满足前，不把 brpc 依赖加入主工程。
@@ -141,3 +141,21 @@
 - Windows 验证：关闭 Protobuf/brpc 完成干净配置、7/7 构建步骤和 CTest 10/10，通过且未影响原有基础工程
 - CMake 保护验证：`IM_ENABLE_BRPC=ON` 但未启用 Protobuf 时配置失败；Windows 启用 brpc 时配置失败，两项均返回预期错误信息
 - 剩余问题：在 Ubuntu 22.04 执行 `scripts/linux/verify_project_brpc.sh`，完成 brpc 开启模式的正式编译与测试
+
+### 2026-08-03 - 用户 - 项目 brpc RPC Linux 复验
+
+- 分支：`master`
+- 基准提交：`ffad65f brpc.1`
+- 验证方式：执行 `scripts/linux/verify_project_brpc.sh`
+- 验证结果：项目 CMake 成功接入 brpc 1.16.0；CTest 全部通过，其中 `brpc`/`rpc` 标签包含 4 项真实 RPC 集成测试
+- 剩余问题：建立 gflags 配置入口，为第一个业务服务提供监听地址、端口、超时和线程数配置
+
+### 2026-08-03 - Codex - gflags RPC 服务配置骨架
+
+- 分支：`master`
+- 基准提交：`ffad65f brpc.1`
+- 修改文件：`common/config/`、`cmake/Findbrpc.cmake`、顶层与测试 CMake、`tests/rpc_server_config_test.cpp` 及相关文档
+- 配置项：`im_rpc_listen_address`、`im_rpc_listen_port`、`im_rpc_idle_timeout_s`、`im_rpc_thread_count`
+- 测试覆盖：合法命令行解析、合法上下边界、空地址、越界端口、非法空闲超时、越界线程数和空解析参数
+- 构建边界：配置库只在 Linux brpc 模式下启用，Windows 默认关闭模式不新增 gflags 依赖
+- 剩余问题：在 Ubuntu 22.04 重新执行 `scripts/linux/verify_project_brpc.sh`，完成新增配置库与 8 项测试的正式复验

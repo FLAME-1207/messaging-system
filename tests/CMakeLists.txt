@@ -39,6 +39,23 @@ if(TARGET im_rpc_echo_proto)
 endif()
 
 if(IM_ENABLE_BRPC)
+    add_executable(im_rpc_config_tests
+        rpc_server_config_test.cpp
+    )
+
+    target_link_libraries(im_rpc_config_tests
+        PRIVATE
+            im::rpc_config
+            GTest::gtest_main
+    )
+
+    target_compile_options(im_rpc_config_tests PRIVATE -Wall -Wextra -Wpedantic)
+
+    gtest_discover_tests(im_rpc_config_tests
+        DISCOVERY_MODE PRE_TEST
+        PROPERTIES LABELS "config;gflags;rpc"
+    )
+
     add_executable(im_brpc_tests
         brpc_echo_integration_test.cpp
     )
