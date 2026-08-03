@@ -5,7 +5,7 @@
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
 | 用户 | 确认课程要求、提供 Linux 测试结果 | 全项目 | 进行中 |
-| Codex | Protobuf 生成规则与内部 RPC Echo 冒烟协议 | `CMakeLists.txt`、`proto/`、`tests/`、相关文档 | 待 Linux 复验 |
+| Codex | brpc 1.16.0 官方 Echo 独立验证 | `scripts/linux/`、`TASKS.md`、`README.md`、`docs/brpc-preparation.md` | 待 Linux 执行 |
 | 另一个 AI | 暂未分配 | 暂不修改 | 待分配 |
 
 ## 阶段 0：项目初始化
@@ -19,30 +19,30 @@
 - [x] 配置用户自己的远程 Git 仓库
 - [x] 创建首次基线提交
 - [x] 将 `master` 首次推送到 Gitee
-- [ ] 在 Linux 克隆仓库并通过标准 CMake 构建验证
+- [x] 在 Linux 克隆仓库并通过标准 CMake 构建验证
 
 验收条件：最小程序可编译运行；Linux 环境和远程仓库信息明确；工作区无意外生成文件。
 
-当前验证结果：`im_bootstrap.exe` 已在 Windows 本地成功编译并输出 `IM microservices project bootstrap is ready.`；构建产物已被 `.gitignore` 正确忽略。
+当前验证结果：Windows 基础构建已通过 10/10 测试；Ubuntu 22.04 已在提交 `4248e2d` 上启用 `IM_ENABLE_PROTOBUF=ON` 完成配置、全量编译和测试，使用 GCC 11.4.0、Protobuf/protoc 3.12.4，14/14 测试通过。
 
 ## 阶段 1：公共协议与基础组件
 
 - [ ] 从老师文档整理 `base.proto`
 - [ ] 定义用户、会话、消息和通知公共结构
-- [ ] 添加 Protobuf 生成规则（规则与测试已实现，待 Linux 安装 Protobuf 后启用验证）
+- [x] 添加 Protobuf 生成规则（Ubuntu 22.04 已启用验证，CTest 14/14 通过）
 - [x] 整理 brpc 课程资料与官方构建差异，形成后续接入准备文档
-- [x] 建立日志封装（Windows 已验证，待 Linux 正式环境复验）
+- [x] 建立日志封装（Windows 与 Ubuntu 22.04 均已验证）
 - [ ] 建立配置解析骨架
 - [ ] 建立 ID 生成接口
-- [x] 建立 gtest 测试入口（Windows 已验证，待 Linux 正式环境复验）
+- [x] 建立 gtest 测试入口（Windows 与 Ubuntu 22.04 均已验证）
 
 验收条件：公共协议可生成 C++ 代码；公共库可独立编译；基础测试通过。
 
 ### brpc 接入门槛（阶段 1-2）
 
-- [ ] 在 Ubuntu 22.04 完成当前基础工程的标准 CMake 全量复验
-- [ ] 固定课程兼容的 Protobuf 与 brpc 发布版本组合
-- [ ] 独立编译并运行 Apache brpc 官方 Echo 服务端和客户端
+- [x] 在 Ubuntu 22.04 完成当前基础工程的标准 CMake 全量复验
+- [ ] 固定课程兼容的 Protobuf 3.12.4 与 brpc 1.16.0 组合（验证脚本已固定，待 Linux 实测）
+- [ ] 独立编译并运行 Apache brpc 官方 Echo 服务端和客户端（脚本已实现，待 Linux 实测）
 - [ ] 使用项目 CMake 建立最小内部 RPC 成功、失败和超时测试
 - [ ] 第一个业务服务可运行后，再实现 Channel 管理并与 Etcd 服务发现衔接
 
@@ -100,3 +100,24 @@
 - 成功验证：`IM_ENABLE_PROTOBUF=OFF` 时完成配置、编译和 CTest，原有 10 项测试全部通过
 - 失败验证：`IM_ENABLE_PROTOBUF=ON` 时因本机未安装 Protobuf，在 `find_package(Protobuf REQUIRED)` 阶段明确失败
 - 剩余问题：在 Ubuntu 22.04 安装 Protobuf 开发包，以 `IM_ENABLE_PROTOBUF=ON` 完成生成、编译及新增 4 项测试
+
+### 2026-08-03 - 用户 - Ubuntu Protobuf 生成闭环复验
+
+- 分支：`master`
+- 基准提交：`4248e2d Protobuf 生成闭环骨架`
+- 环境：Ubuntu 22.04、GCC 11.4.0、Protobuf/protoc 3.12.4
+- 验证方式：启用 `IM_ENABLE_PROTOBUF=ON` 配置 `build-protobuf-linux`，随后全量编译并执行 `ctest --output-on-failure`
+- 验证结果：工程完成 12/12 构建步骤；CTest 14/14 全部通过，0 个失败，总测试时间 0.07 秒
+- 已覆盖：基础启动、GTest、日志成功/失败/边界测试，以及 Protobuf 序列化、截断数据拒绝、空消息边界和通用服务描述符生成测试
+- 剩余问题：确定与课程环境兼容的 brpc 固定版本，并完成官方 Echo 示例的独立构建和运行验证
+
+### 2026-08-03 - Codex - brpc 官方 Echo 验证脚本
+
+- 分支：`master`
+- 基准提交：`4248e2d Protobuf 生成闭环骨架`
+- 固定组合：Apache brpc 1.16.0（提交 `37efd2e2b26aa6408fd308490acf14d86713c3fc`）、Protobuf/protoc 3.12.4、Ubuntu 22.04、GCC 11.4.0
+- 修改文件：`scripts/linux/verify_brpc_echo.sh`、`README.md`、`TASKS.md`、`docs/brpc-preparation.md`
+- 脚本能力：校验 Protobuf 编译器与链接库版本、浅克隆固定标签、限制为 2 个并行任务、构建 brpc 与官方 Echo，并验证成功路径和服务端关闭后的失败路径
+- 本地验证：已浅克隆并核对 brpc 1.16.0 标签中的官方 Echo CMake 构建文件；`git diff --check` 通过
+- 本地限制：Windows 当前没有 WSL/Git Bash，Shell 语法和实际构建必须在 Ubuntu 22.04 验证
+- 剩余问题：在 Ubuntu 22.04 先执行 `bash -n scripts/linux/verify_brpc_echo.sh`，再运行脚本并保存实际构建与运行结果；通过前不把 brpc 加入主工程

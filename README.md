@@ -56,7 +56,17 @@ cmake --build build --parallel 2
 ctest --test-dir build --output-on-failure
 ```
 
-在 Linux 完成正式验证前，`IM_ENABLE_PROTOBUF` 默认为 `OFF`，因此不会影响现有 Windows 基础构建。`proto/rpc/echo.proto` 只用于验证生成规则和后续 brpc Service/Stub，不代替课程尚未整理的业务 `base.proto`。
+`IM_ENABLE_PROTOBUF` 当前仍默认为 `OFF`，因此不会影响未安装 Protobuf 的 Windows 基础构建；Ubuntu 22.04 已启用该选项完成正式验证，14/14 测试通过。`proto/rpc/echo.proto` 只用于验证生成规则和后续 brpc Service/Stub，不代替课程尚未整理的业务 `base.proto`。
+
+下一阶段在 Ubuntu 22.04 独立验证固定版本的 brpc 官方 Echo：
+
+```bash
+sudo apt-get install -y libssl-dev libgflags-dev libleveldb-dev pkg-config
+bash -n scripts/linux/verify_brpc_echo.sh
+bash scripts/linux/verify_brpc_echo.sh
+```
+
+脚本固定使用 brpc 1.16.0 与 Protobuf 3.12.4，构建并发不超过 2；第三方源码和构建产物保存在项目仓库相邻的 `im-brpc-work/`，不会进入本仓库。
 
 当前 Windows 环境若尚未安装 CMake，可以临时使用 MinGW 验证最小程序：
 

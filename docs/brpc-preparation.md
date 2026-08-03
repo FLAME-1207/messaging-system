@@ -12,8 +12,10 @@ brpc 用于服务器内部微服务之间的 RPC 通信。Qt 客户端不直接�
 - 已新增可选的 `IM_ENABLE_PROTOBUF` CMake 开关，默认关闭以保护当前 Windows 基础构建。
 - 已新增消息往返、截断数据、空字段和通用 Service 描述符测试。
 - Windows 已验证关闭模式的原有 10 项测试全部通过。
-- Windows 未安装 Protobuf；启用模式已确认会在 CMake 配置阶段给出明确缺失依赖错误。
-- 下一步是在 Ubuntu 22.04 安装 Protobuf 开发包并完成启用模式测试，成功后再开始 brpc Echo。
+- Ubuntu 22.04 已在提交 `4248e2d` 上启用 `IM_ENABLE_PROTOBUF`，完成 12/12 构建步骤。
+- Linux 使用 GCC 11.4.0 与 Protobuf/protoc 3.12.4，CTest 14/14 全部通过。
+- 已选择 brpc 1.16.0 作为课程兼容候选版本，并新增 `scripts/linux/verify_brpc_echo.sh` 自动化验证脚本。
+- 下一步在 Ubuntu 22.04 执行脚本；通过前暂不把 brpc 接入主工程。
 
 ## 课程资料主线
 
@@ -34,7 +36,7 @@ brpc 用于服务器内部微服务之间的 RPC 通信。Qt 客户端不直接�
 - `brpc::Channel::Init()` 不是线程安全操作；Channel 初始化完成后的 RPC 调用可以被多个线程共享。
 - 服务端只有在 `AddService()` 成功后才会暴露服务，启动后不能再动态添加或删除服务。
 - brpc 使用 Protobuf 的部分内部 API，brpc 与 Protobuf 需要作为一个兼容组合锁定和验证。
-- 截至 2026-08-03，Apache brpc 发布页可见 `1.16.0`，而 `master` 已继续开发；正式接入时使用经过课程源码验证的发布标签，不直接跟踪 `master`。
+- 截至 2026-08-03，Apache brpc 最新发布版为 1.17.0。当前项目先固定 1.16.0 作为保守候选：它包含课程 Echo 所需 API，已覆盖安全修复，并声明兼容 Protobuf 3.x；通过 Ubuntu 22.04 实测后再将其确认为项目基线，不直接跟踪 `master`。
 
 官方参考：
 
@@ -48,9 +50,10 @@ brpc 用于服务器内部微服务之间的 RPC 通信。Qt 客户端不直接�
 
 只有以下条件全部满足后，才把 brpc 加入主工程：
 
-- [ ] Ubuntu 22.04 已拉取当前 `master`，基础 CMake 配置、编译和测试全部通过。
-- [ ] 已确定课程使用的 Protobuf 版本，并确认 `protoc --version` 与链接库版本匹配。
-- [ ] `proto/` 已建立，公共基础消息和 Protobuf 生成规则已通过测试。
+- [x] Ubuntu 22.04 已拉取当前 `master`，基础 CMake 配置、编译和测试全部通过。
+- [x] 已确认当前服务器的 `protoc` 与链接库均为 Protobuf 3.12.4。
+- [x] `proto/` 生成规则和内部 Echo 冒烟协议已通过测试。
+- [ ] 客户端公共基础消息已根据后续课程业务协议建立。
 - [ ] gflags 配置入口已建立，服务监听地址、端口、超时和线程数不写死在源码中。
 - [ ] 第一个业务服务的内部 RPC 协议已确定，客户端公共协议与服务器内部 RPC 接口已分离。
 - [ ] 已确认课程源码要求的 brpc 标签，并完成与服务器依赖版本的兼容性检查。
@@ -62,7 +65,7 @@ brpc 用于服务器内部微服务之间的 RPC 通信。Qt 客户端不直接�
 ```bash
 sudo apt-get update
 sudo apt-get install -y \
-  git g++ make cmake ninja-build \
+  git g++ make cmake ninja-build pkg-config \
   libssl-dev libgflags-dev \
   libprotobuf-dev libprotoc-dev protobuf-compiler \
   libleveldb-dev
@@ -74,27 +77,18 @@ sudo apt-get install -y \
 sudo apt-get install -y libsnappy-dev
 ```
 
-服务器只有 2 核和约 2 GiB 内存，构建并发固定不超过 2。正式命令中的版本标签必须替换成已经确认的发布版本：
+服务器只有 2 核和约 2 GiB 内存，构建并发固定不超过 2。仓库提供的脚本会把 brpc 源码放在项目仓库相邻的 `im-brpc-work/`，不会提交第三方源码或构建产物：
 
 ```bash
-git clone --branch <已确认的发布标签> --depth 1 https://github.com/apache/brpc.git
-cmake -S brpc -B brpc/build \
-  -DCMAKE_BUILD_TYPE=Release \
-  -DCMAKE_INSTALL_PREFIX=/usr/local
-cmake --build brpc/build --parallel 2
-sudo cmake --install brpc/build
+bash -n scripts/linux/verify_brpc_echo.sh
+bash scripts/linux/verify_brpc_echo.sh
 ```
 
-不要直接在项目仓库中提交 brpc 源码、构建产物或课程 PDF。
+脚本固定验证 brpc 1.16.0（提交 `37efd2e2b26aa6408fd308490acf14d86713c3fc`）与 Protobuf 3.12.4；若版本不匹配会在构建前停止。默认使用 2 个并行任务，内存不足时可用 `IM_BUILD_JOBS=1 bash scripts/linux/verify_brpc_echo.sh` 降为单任务构建。不要直接在项目仓库中提交 brpc 源码、构建产物或课程 PDF。
 
 ## 第一阶段验收：官方 Echo
 
-在接入本项目之前，先独立验证官方 Echo：
-
-```bash
-cmake -S brpc/example/echo_c++ -B brpc/example/echo_c++/build
-cmake --build brpc/example/echo_c++/build --parallel 2
-```
+在接入本项目之前，先使用 `scripts/linux/verify_brpc_echo.sh` 独立验证官方 Echo。脚本使用 brpc 标签内自带的 CMake 工程，不复制或修改官方示例源码。
 
 验收内容：
 
@@ -103,6 +97,8 @@ cmake --build brpc/example/echo_c++/build --parallel 2
 - 服务端未启动时，客户端能返回可理解的连接错误。
 - 设置较短超时时间后，客户端能报告超时。
 - 浏览器访问 brpc 内置状态页面时能够查看服务、变量和 RPC 统计。
+
+当前脚本自动验收前三项中的启动、成功响应和连接失败；超时场景与内置状态页面在主工程接入前继续人工验证。
 
 ## 项目内的计划结构
 
