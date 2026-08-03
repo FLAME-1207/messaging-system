@@ -13,6 +13,16 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 option(IM_ENABLE_TESTS "Build project tests" ON)
 option(IM_ENABLE_PROTOBUF "Build Protobuf protocol targets" OFF)
+option(IM_ENABLE_BRPC "Build brpc RPC integration targets" OFF)
+set(IM_BRPC_ROOT "" CACHE PATH "Path to the brpc build output directory")
+
+if(IM_ENABLE_BRPC AND NOT IM_ENABLE_PROTOBUF)
+    message(FATAL_ERROR "IM_ENABLE_BRPC requires IM_ENABLE_PROTOBUF=ON")
+endif()
+
+if(IM_ENABLE_BRPC AND NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    message(FATAL_ERROR "IM_ENABLE_BRPC is currently supported only on Linux")
+endif()
 
 find_package(spdlog CONFIG REQUIRED)
 
@@ -21,6 +31,11 @@ add_subdirectory(common/logging)
 if(IM_ENABLE_PROTOBUF)
     find_package(Protobuf REQUIRED)
     add_subdirectory(proto)
+endif()
+
+if(IM_ENABLE_BRPC)
+    list(PREPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
+    find_package(brpc REQUIRED)
 endif()
 
 add_subdirectory(apps/bootstrap)

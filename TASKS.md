@@ -5,7 +5,7 @@
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
 | 用户 | 确认课程要求、提供 Linux 测试结果 | 全项目 | 进行中 |
-| Codex | brpc 1.16.0 官方 Echo 独立验证 | `scripts/linux/`、`TASKS.md`、`README.md`、`docs/brpc-preparation.md` | 待 Linux 执行 |
+| Codex | 项目 CMake 的 brpc 可选接入与 RPC 集成测试 | `CMakeLists.txt`、`cmake/`、`tests/`、`scripts/linux/`、相关文档 | 待 Linux 复验 |
 | 另一个 AI | 暂未分配 | 暂不修改 | 待分配 |
 
 ## 阶段 0：项目初始化
@@ -41,9 +41,9 @@
 ### brpc 接入门槛（阶段 1-2）
 
 - [x] 在 Ubuntu 22.04 完成当前基础工程的标准 CMake 全量复验
-- [ ] 固定课程兼容的 Protobuf 3.12.4 与 brpc 1.16.0 组合（验证脚本已固定，待 Linux 实测）
-- [ ] 独立编译并运行 Apache brpc 官方 Echo 服务端和客户端（脚本已实现，待 Linux 实测）
-- [ ] 使用项目 CMake 建立最小内部 RPC 成功、失败和超时测试
+- [x] 固定课程兼容的 Protobuf 3.12.4 与 brpc 1.16.0 组合
+- [x] 独立编译并运行 Apache brpc 官方 Echo 服务端和客户端
+- [ ] 使用项目 CMake 建立最小内部 RPC 成功、失败和超时测试（代码已实现，待 Linux 复验）
 - [ ] 第一个业务服务可运行后，再实现 Channel 管理并与 Etcd 服务发现衔接
 
 详细准备步骤见 `docs/brpc-preparation.md`。在上述门槛满足前，不把 brpc 依赖加入主工程。
@@ -121,3 +121,23 @@
 - 本地验证：已浅克隆并核对 brpc 1.16.0 标签中的官方 Echo CMake 构建文件；`git diff --check` 通过
 - 本地限制：Windows 当前没有 WSL/Git Bash，Shell 语法和实际构建必须在 Ubuntu 22.04 验证
 - 剩余问题：在 Ubuntu 22.04 先执行 `bash -n scripts/linux/verify_brpc_echo.sh`，再运行脚本并保存实际构建与运行结果；通过前不把 brpc 加入主工程
+
+### 2026-08-03 - 用户 - brpc 官方 Echo Linux 复验
+
+- 分支：`master`
+- 基准提交：`62d9d67 brpc.0`
+- 固定组合：Apache brpc 1.16.0、Protobuf/protoc 3.12.4
+- 验证结果：官方 `echo_server` 与 `echo_client` 构建完成；成功响应路径和服务端关闭后的失败路径均通过
+- 日志目录：`/home/py/git/im-brpc-work/logs`
+- 剩余问题：使用项目自己的 CMake 与 `proto/rpc/echo.proto` 完成真实 brpc RPC 集成测试
+
+### 2026-08-03 - Codex - 项目 brpc RPC 集成骨架
+
+- 分支：`master`
+- 基准提交：`62d9d67 brpc.0`
+- 修改文件：顶层 CMake、`cmake/Findbrpc.cmake`、`tests/CMakeLists.txt`、`tests/brpc_echo_integration_test.cpp`、`scripts/linux/verify_project_brpc.sh` 及相关文档
+- 构建策略：新增默认关闭的 `IM_ENABLE_BRPC`；仅允许在 Linux 且 `IM_ENABLE_PROTOBUF=ON` 时启用；通过 `IM_BRPC_ROOT` 使用仓库外的固定 brpc 构建产物
+- 测试覆盖：普通消息成功回显、空消息边界、服务未启动连接失败、服务响应超过截止时间
+- Windows 验证：关闭 Protobuf/brpc 完成干净配置、7/7 构建步骤和 CTest 10/10，通过且未影响原有基础工程
+- CMake 保护验证：`IM_ENABLE_BRPC=ON` 但未启用 Protobuf 时配置失败；Windows 启用 brpc 时配置失败，两项均返回预期错误信息
+- 剩余问题：在 Ubuntu 22.04 执行 `scripts/linux/verify_project_brpc.sh`，完成 brpc 开启模式的正式编译与测试

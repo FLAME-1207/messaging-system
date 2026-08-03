@@ -68,6 +68,15 @@ bash scripts/linux/verify_brpc_echo.sh
 
 脚本固定使用 brpc 1.16.0 与 Protobuf 3.12.4，构建并发不超过 2；第三方源码和构建产物保存在项目仓库相邻的 `im-brpc-work/`，不会进入本仓库。
 
+官方 Echo 验证通过后，启用项目自己的 brpc RPC 集成测试：
+
+```bash
+bash -n scripts/linux/verify_project_brpc.sh
+bash scripts/linux/verify_project_brpc.sh
+```
+
+该脚本会干净构建项目并运行普通回显、空消息、连接失败和 RPC 超时测试。`IM_ENABLE_BRPC` 默认仍为 `OFF`，不会影响 Windows 客户端和未安装 brpc 的基础构建。
+
 当前 Windows 环境若尚未安装 CMake，可以临时使用 MinGW 验证最小程序：
 
 ```powershell

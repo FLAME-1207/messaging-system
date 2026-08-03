@@ -37,3 +37,23 @@ if(TARGET im_rpc_echo_proto)
 
     gtest_discover_tests(im_proto_tests DISCOVERY_MODE PRE_TEST)
 endif()
+
+if(IM_ENABLE_BRPC)
+    add_executable(im_brpc_tests
+        brpc_echo_integration_test.cpp
+    )
+
+    target_link_libraries(im_brpc_tests
+        PRIVATE
+            im::rpc_echo_proto
+            brpc::brpc
+            GTest::gtest_main
+    )
+
+    target_compile_options(im_brpc_tests PRIVATE -Wall -Wextra -Wpedantic)
+
+    gtest_discover_tests(im_brpc_tests
+        DISCOVERY_MODE PRE_TEST
+        PROPERTIES LABELS "brpc;rpc"
+    )
+endif()

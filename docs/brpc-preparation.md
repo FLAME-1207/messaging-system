@@ -14,8 +14,8 @@ brpc 用于服务器内部微服务之间的 RPC 通信。Qt 客户端不直接�
 - Windows 已验证关闭模式的原有 10 项测试全部通过。
 - Ubuntu 22.04 已在提交 `4248e2d` 上启用 `IM_ENABLE_PROTOBUF`，完成 12/12 构建步骤。
 - Linux 使用 GCC 11.4.0 与 Protobuf/protoc 3.12.4，CTest 14/14 全部通过。
-- 已选择 brpc 1.16.0 作为课程兼容候选版本，并新增 `scripts/linux/verify_brpc_echo.sh` 自动化验证脚本。
-- 下一步在 Ubuntu 22.04 执行脚本；通过前暂不把 brpc 接入主工程。
+- brpc 1.16.0 与 Protobuf 3.12.4 的官方 Echo 已在 Ubuntu 22.04 通过成功和连接失败验证。
+- 已新增项目级可选 brpc 接入与 4 项真实 RPC 集成测试，下一步在 Ubuntu 22.04 正式复验。
 
 ## 课程资料主线
 
@@ -56,7 +56,7 @@ brpc 用于服务器内部微服务之间的 RPC 通信。Qt 客户端不直接�
 - [ ] 客户端公共基础消息已根据后续课程业务协议建立。
 - [ ] gflags 配置入口已建立，服务监听地址、端口、超时和线程数不写死在源码中。
 - [ ] 第一个业务服务的内部 RPC 协议已确定，客户端公共协议与服务器内部 RPC 接口已分离。
-- [ ] 已确认课程源码要求的 brpc 标签，并完成与服务器依赖版本的兼容性检查。
+- [x] 已确认 brpc 1.16.0 标签，并完成与服务器 Protobuf 3.12.4 的官方 Echo 兼容性检查。
 
 ## Linux 依赖准备
 
@@ -98,7 +98,18 @@ bash scripts/linux/verify_brpc_echo.sh
 - 设置较短超时时间后，客户端能报告超时。
 - 浏览器访问 brpc 内置状态页面时能够查看服务、变量和 RPC 统计。
 
-当前脚本自动验收前三项中的启动、成功响应和连接失败；超时场景与内置状态页面在主工程接入前继续人工验证。
+官方 Echo 脚本已自动验收启动、成功响应和连接失败。项目级测试进一步覆盖 RPC 超时；内置状态页面留到第一个业务服务运行时人工验证。
+
+## 项目级 RPC 集成验证
+
+项目通过默认关闭的 `IM_ENABLE_BRPC` 接入固定 brpc 构建产物，不把第三方源码复制到仓库。Linux 执行：
+
+```bash
+bash -n scripts/linux/verify_project_brpc.sh
+bash scripts/linux/verify_project_brpc.sh
+```
+
+脚本会干净配置 `build/brpc-linux`，同时启用 Protobuf、brpc 和测试，并覆盖成功、连接失败、空消息边界及 RPC 超时。若服务器内存不足，可设置 `IM_BUILD_JOBS=1`。
 
 ## 项目内的计划结构
 
