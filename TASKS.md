@@ -5,7 +5,7 @@
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
 | 用户 | 确认课程要求、提供 Linux 测试结果 | 全项目 | 进行中 |
-| Codex | gflags RPC 服务配置骨架 | `common/config/`、`tests/`、CMake 与相关文档 | 待 Linux 复验 |
+| Codex | 第一个用户注册 RPC 业务闭环 | `proto/rpc/user.proto`、`services/user/`、相关测试、CMake 与文档 | 待 Linux 复验 |
 | 另一个 AI | 暂未分配 | 暂不修改 | 待分配 |
 
 ## 阶段 0：项目初始化
@@ -32,7 +32,7 @@
 - [x] 添加 Protobuf 生成规则（Ubuntu 22.04 已启用验证，CTest 14/14 通过）
 - [x] 整理 brpc 课程资料与官方构建差异，形成后续接入准备文档
 - [x] 建立日志封装（Windows 与 Ubuntu 22.04 均已验证）
-- [ ] 建立配置解析骨架（gflags RPC 服务配置与测试已实现，待 Linux 复验）
+- [x] 建立配置解析骨架（Ubuntu 22.04 已完成 8 项配置测试复验）
 - [ ] 建立 ID 生成接口
 - [x] 建立 gtest 测试入口（Windows 与 Ubuntu 22.04 均已验证）
 
@@ -47,6 +47,15 @@
 - [ ] 第一个业务服务可运行后，再实现 Channel 管理并与 Etcd 服务发现衔接
 
 详细准备步骤见 `docs/brpc-preparation.md`。在上述门槛满足前，不把 brpc 依赖加入主工程。
+
+### 用户服务第一闭环
+
+- [x] 按课程核心命名定义 `UserRegisterReq`、`UserRegisterRsp` 和 `UserRegister` RPC
+- [x] 实现用户名与密码格式校验
+- [x] 实现线程安全且可替换的内存昵称仓储
+- [x] 覆盖合法注册、重复昵称和输入边界的真实 brpc RPC 测试
+- [ ] 在 Ubuntu 22.04 执行干净构建并通过全部 CTest
+- [ ] 登录阶段开始前确定密码摘要方案并引入持久化用户仓储
 
 ## 后续里程碑
 
@@ -159,3 +168,21 @@
 - 测试覆盖：合法命令行解析、合法上下边界、空地址、越界端口、非法空闲超时、越界线程数和空解析参数
 - 构建边界：配置库只在 Linux brpc 模式下启用，Windows 默认关闭模式不新增 gflags 依赖
 - 剩余问题：在 Ubuntu 22.04 重新执行 `scripts/linux/verify_project_brpc.sh`，完成新增配置库与 8 项测试的正式复验
+
+### 2026-08-03 - 用户 - gflags RPC 服务配置 Linux 复验
+
+- 分支：`master`
+- 基准提交：`2d2538e 加入gflags`
+- 验证方式：执行 `scripts/linux/verify_project_brpc.sh`
+- 验证结果：CTest 26/26 全部通过，0 个失败；其中 `config` 标签包含 8 项配置测试，`brpc` 标签包含 4 项真实 RPC 测试
+- 剩余问题：正式实现第一个用户业务 RPC，并继续保持 Linux 干净构建验证
+
+### 2026-08-03 - Codex - 用户名注册 RPC 第一闭环
+
+- 分支：`master`
+- 基准提交：`2d2538e 加入gflags`（本次未提交、未推送）
+- 修改文件：`proto/rpc/user.proto`、`services/user/`、`tests/user_registration_rpc_test.cpp`、相关 CMake、脚本和文档
+- 协议策略：保留课程 `UserRegisterReq`、`UserRegisterRsp`、`UserRegister` 的核心字段和命名，使用项目内部包 `im.rpc.user`
+- 实现边界：内存仓储只保存昵称并保证进程内唯一；密码只做格式校验，不保存明文；MySQL/ODB、Redis、ES 和 cpp-httplib 暂不引入
+- 测试覆盖：合法注册、重复昵称、昵称最小/最大长度和非法字符、密码最小/最大长度和非法字符，均通过真实 brpc Stub/Server 链路
+- 剩余问题：在 Ubuntu 22.04 执行 `scripts/linux/verify_project_brpc.sh` 完成干净构建和全部 CTest

@@ -60,4 +60,4 @@ cmake -S "${IM_REPOSITORY_ROOT}" -B "${IM_BUILD_DIR}" -G Ninja \
 cmake --build "${IM_BUILD_DIR}" --parallel "${IM_BUILD_JOBS}"
 ctest --test-dir "${IM_BUILD_DIR}" --output-on-failure
 
-echo "[通过] 项目 CMake 已接入 brpc ${IM_BRPC_VERSION}，并完成内部 RPC 集成测试。"
+echo "[通过] 项目 CMake 已接入 brpc ${IM_BRPC_VERSION}，并完成 Echo、配置和用户注册 RPC 测试。"

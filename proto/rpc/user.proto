@@ -1,0 +1,21 @@
+syntax = "proto3";
+
+package im.rpc.user;
+
+option cc_generic_services = true;
+
+message UserRegisterReq {
+    string request_id = 1;
+    string nickname = 2;
+    string password = 3;
+}
+
+message UserRegisterRsp {
+    string request_id = 1;
+    bool success = 2;
+    string errmsg = 3;
+}
+
+service UserService {
+    rpc UserRegister(UserRegisterReq) returns (UserRegisterRsp);
+}

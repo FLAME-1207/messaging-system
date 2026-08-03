@@ -73,4 +73,22 @@ if(IM_ENABLE_BRPC)
         DISCOVERY_MODE PRE_TEST
         PROPERTIES LABELS "brpc;rpc"
     )
+
+    add_executable(im_user_registration_rpc_tests
+        user_registration_rpc_test.cpp
+    )
+
+    target_link_libraries(im_user_registration_rpc_tests
+        PRIVATE
+            im::user_service
+            brpc::brpc
+            GTest::gtest_main
+    )
+
+    target_compile_options(im_user_registration_rpc_tests PRIVATE -Wall -Wextra -Wpedantic)
+
+    gtest_discover_tests(im_user_registration_rpc_tests
+        DISCOVERY_MODE PRE_TEST
+        PROPERTIES LABELS "brpc;rpc;user"
+    )
 endif()

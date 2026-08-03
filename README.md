@@ -4,7 +4,7 @@
 
 ## 当前状态
 
-项目正在从阶段 0 工程初始化进入阶段 1 基础组件建设。当前包含最小启动程序、Spdlog 日志封装和 GTest 测试入口，业务服务将在公共协议稳定后逐步加入。
+项目已完成 Protobuf、brpc、Spdlog、GTest 与 gflags 基础闭环，正在实现第一条用户业务链路。当前已加入用户名注册 RPC、线程安全内存仓储和真实 brpc 集成测试；MySQL、Redis、Elasticsearch 与 HTTP 网关仍按课程阶段逐项接入。
 
 ## 课程架构
 
@@ -22,9 +22,9 @@
 ```text
 apps/           可执行程序入口
 client/         Qt 桌面客户端（后续创建）
-common/         公共组件（后续创建）
-proto/          Protobuf 接口（下一阶段创建）
-services/       微服务实现（后续逐个创建）
+common/         日志、配置等公共组件
+proto/          Protobuf 冒烟协议和内部 RPC 协议
+services/       微服务实现（当前包含用户注册 RPC）
 tests/          单元测试与集成测试
 deploy/         Docker 和部署配置
 docs/           架构、环境与协作文档
@@ -75,7 +75,7 @@ bash -n scripts/linux/verify_project_brpc.sh
 bash scripts/linux/verify_project_brpc.sh
 ```
 
-该脚本会干净构建项目并运行普通回显、空消息、连接失败和 RPC 超时测试。`IM_ENABLE_BRPC` 默认仍为 `OFF`，不会影响 Windows 客户端和未安装 brpc 的基础构建。
+该脚本会干净构建项目，并运行 Echo、配置解析以及用户注册真实 RPC 测试。`IM_ENABLE_BRPC` 默认仍为 `OFF`，不会影响 Windows 客户端和未安装 brpc 的基础构建。
 
 启用 brpc 时同时提供以下 gflags RPC 服务配置：
 
@@ -86,7 +86,18 @@ bash scripts/linux/verify_project_brpc.sh
 --im_rpc_thread_count=2
 ```
 
-配置解析后会校验非空监听地址、1-65535 端口、至少为 -1 的空闲超时，以及 1-64 的线程数。第一个业务服务将直接复用 `im::config::RpcServerConfig`，不再把这些参数写死在 `main.cpp` 中。
+配置解析后会校验非空监听地址、1-65535 端口、至少为 -1 的空闲超时，以及 1-64 的线程数。用户服务直接复用 `im::config::RpcServerConfig`，不把这些参数写死在 `main.cpp` 中。
+
+完成 Linux 构建后可直接启动当前用户名注册服务：
+
+```bash
+./build/brpc-linux/services/user/im_user_service_server \
+    --im_rpc_listen_address=127.0.0.1 \
+    --im_rpc_listen_port=8000 \
+    --im_rpc_thread_count=2
+```
+
+当前仓储只在进程内维护昵称唯一性，服务重启后数据会清空；密码只做格式校验且不会存入内存。实现边界、协议字段和下一步替换点见 `docs/user-registration-rpc.md`。
 
 当前 Windows 环境若尚未安装 CMake，可以临时使用 MinGW 验证最小程序：
 
@@ -107,6 +118,7 @@ g++ -std=c++17 -Wall -Wextra -Wpedantic apps\bootstrap\main.cpp -o build\manual\
 - `docs/architecture.md`：系统边界和通信关系。
 - `docs/environment.md`：待确认的服务器环境与依赖。
 - `docs/brpc-preparation.md`：brpc 课程内容、官方差异和后续接入验收顺序。
+- `docs/user-registration-rpc.md`：第一个用户注册 RPC 的流程、边界和后续持久化替换点。
 - `docs/collaboration.md`：日常协作和任务交接格式。
 
 Qt 版本、界面技术（Qt Widgets 或 QML）和目标平台将在创建客户端骨架前确认。
