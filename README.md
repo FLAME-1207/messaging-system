@@ -4,7 +4,16 @@
 
 ## 当前状态
 
-项目已完成 Protobuf、brpc、Spdlog、GTest 与 gflags 基础闭环，正在实现第一条用户业务链路。当前已加入用户名注册 RPC、线程安全内存仓储和真实 brpc 集成测试；MySQL、Redis、Elasticsearch 与 HTTP 网关仍按课程阶段逐项接入。
+项目已完成 CMake、GTest、spdlog、gflags、Protobuf 与 brpc 基础闭环，并加入用户名注册 RPC、线程安全内存仓储和真实 brpc 集成测试。该实现只是验证分层与 RPC 的原型：数据不会持久化，也尚未接入老师用户服务使用的 MySQL/ODB、Redis、Elasticsearch、Etcd 和文件服务。
+
+当前唯一任务是在 Ubuntu 22.04 对提交 `cdf7053` 完成干净构建和全部 CTest 复验。复验通过后，从课程公共 `base.proto` 开始回到老师仓库路线，不继续横向安装或同时接入多个组件。
+
+## 路线入口
+
+- [课程主线与项目执行路线](docs/course-roadmap.md)：老师仓库基线、组件作用、当前项目位置和分阶段顺序。
+- [系统架构基线](docs/architecture.md)：七个服务、三条核心链路和协议边界。
+- [项目任务看板](TASKS.md)：唯一进行中任务、验收条件和历史交接。
+- [开发与运行环境](docs/environment.md)：课程依赖版本、服务器资源和按阶段安装原则。
 
 ## 课程架构
 
@@ -47,7 +56,7 @@ cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 ```
 
-当前 Protobuf 冒烟协议是后续 brpc 接入的可选构建项。Ubuntu 22.04 安装依赖后启用：
+Protobuf 和 brpc 在主工程中仍使用可选构建开关。Ubuntu 22.04 安装依赖后可启用 Protobuf：
 
 ```bash
 sudo apt-get install -y libprotobuf-dev libprotoc-dev protobuf-compiler
@@ -58,7 +67,7 @@ ctest --test-dir build --output-on-failure
 
 `IM_ENABLE_PROTOBUF` 当前仍默认为 `OFF`，因此不会影响未安装 Protobuf 的 Windows 基础构建；Ubuntu 22.04 已启用该选项完成正式验证，14/14 测试通过。`proto/rpc/echo.proto` 只用于验证生成规则和后续 brpc Service/Stub，不代替课程尚未整理的业务 `base.proto`。
 
-下一阶段在 Ubuntu 22.04 独立验证固定版本的 brpc 官方 Echo：
+brpc 1.16.0 与 Protobuf 3.12.4 的官方 Echo 已在 Ubuntu 22.04 验证通过；需要重新核对第三方构建时使用：
 
 ```bash
 sudo apt-get install -y libssl-dev libgflags-dev libleveldb-dev pkg-config
@@ -68,14 +77,14 @@ bash scripts/linux/verify_brpc_echo.sh
 
 脚本固定使用 brpc 1.16.0 与 Protobuf 3.12.4，构建并发不超过 2；第三方源码和构建产物保存在项目仓库相邻的 `im-brpc-work/`，不会进入本仓库。
 
-官方 Echo 验证通过后，启用项目自己的 brpc RPC 集成测试：
+项目自己的 brpc RPC 集成测试也已接入。当前关闭 `cdf7053` 原型时统一执行：
 
 ```bash
 bash -n scripts/linux/verify_project_brpc.sh
 bash scripts/linux/verify_project_brpc.sh
 ```
 
-该脚本会干净构建项目，并运行 Echo、配置解析以及用户注册真实 RPC 测试。`IM_ENABLE_BRPC` 默认仍为 `OFF`，不会影响 Windows 客户端和未安装 brpc 的基础构建。
+该脚本会干净构建项目，并运行 Echo、配置解析以及用户注册真实 RPC 测试。脚本全部通过并记录准确 CTest 数量后，才开始 `base.proto`。`IM_ENABLE_BRPC` 默认仍为 `OFF`，不会影响 Windows 客户端和未安装 brpc 的基础构建。
 
 启用 brpc 时同时提供以下 gflags RPC 服务配置：
 
@@ -114,11 +123,12 @@ g++ -std=c++17 -Wall -Wextra -Wpedantic apps\bootstrap\main.cpp -o build\manual\
 开始编码前请阅读：
 
 - `AGENTS.md`：代码、测试、Git 与多 AI 协作规范。
-- `TASKS.md`：当前阶段和任务所有权。
+- `docs/course-roadmap.md`：课程仓库基线、当前定位和不可跳过的实施顺序。
 - `docs/architecture.md`：系统边界和通信关系。
-- `docs/environment.md`：待确认的服务器环境与依赖。
+- `TASKS.md`：当前唯一任务和任务所有权。
+- `docs/environment.md`：服务器环境、课程依赖版本和分阶段启用规则。
 - `docs/brpc-preparation.md`：brpc 课程内容、官方差异和后续接入验收顺序。
 - `docs/user-registration-rpc.md`：第一个用户注册 RPC 的流程、边界和后续持久化替换点。
 - `docs/collaboration.md`：日常协作和任务交接格式。
 
-Qt 版本、界面技术（Qt Widgets 或 QML）和目标平台将在创建客户端骨架前确认。
+客户端跟随老师仓库使用 Qt 6 + Qt Widgets，目标平台为 Windows；在公共协议稳定后创建骨架，并按网关开放的业务逐项接入。

@@ -1,15 +1,15 @@
 # 开发与运行环境
 
-## 已确认
+## 已确认环境
 
 | 项目 | 当前信息 |
 |---|---|
 | 本地系统 | Windows，使用 VS Code、Git 和终端协作 |
 | 本地编译器 | MinGW GCC 15.2.0 |
-| 本地 CMake | 当前终端尚未检测到 |
-| 正式语言标准 | 暂定 C++17 |
-| Qt 客户端 | Qt 6，目标系统为 Windows，Widgets/QML 待结合课程资料确认 |
-| Git 分支 | `master`，已建立首次提交并跟踪 `origin/master` |
+| 本地 CMake | 已在既有 Windows 验证中使用 CMake 3.31.6；当前终端是否已加入 `PATH` 需按任务复查 |
+| 正式语言标准 | C++17 |
+| Qt 客户端 | Qt 6 + Qt Widgets，目标系统为 Windows；老师工程还使用 Network、WebSockets、Protobuf 和 Multimedia 模块 |
+| Git 分支 | `master`，跟踪 `origin/master` |
 | Git 远程仓库 | `https://gitee.com/FLAME-1207/messaging-system.git`（私有） |
 
 ## Linux 服务器
@@ -19,39 +19,66 @@
 | 系统 | Ubuntu 22.04.5 LTS |
 | CPU | 2 核 |
 | 内存 | 1.9 GiB，另有 2 GiB Swap |
-| 磁盘 | 50 GiB，当前约剩余 19 GiB |
+| 磁盘 | 50 GiB，最近记录约剩余 19 GiB |
 | 编译器 | GCC 11.4.0 |
 | CMake | 3.22.1 |
+| Protobuf/protoc | 3.12.4 |
+| brpc | 1.16.0，已通过官方 Echo 与项目 RPC 测试 |
 | Docker | 尚未安装 |
 | 权限 | 具有 `sudo` 权限 |
 
-服务器资源有限，测试默认控制并发和内存占用；MySQL、Redis、RabbitMQ、Elasticsearch、Etcd 等组件应按课程阶段逐步启用，避免同时运行无关服务。
+服务器资源有限，构建并发默认不超过 2。MySQL、Redis、RabbitMQ、Elasticsearch 和 Etcd 按课程阶段逐项启用；没有参与当前验收的服务应保持停止，避免内存不足。
 
-## 学习者基础
+## 老师仓库的依赖基线
 
-- 熟悉 C++ 与 Linux。
-- 使用过 CMake、MySQL 和 Redis。
-- 尚未系统学习 Docker，相关操作需要同时说明概念、命令作用和验证方式。
-- 课程主线严格复现老师方案，个人优化放在后续阶段或独立分支。
+老师仓库 `docker-compose.yml` 使用下列服务版本；它们是后续 Linux/Docker 联调的首选兼容基线，不等于现在就要全部安装。
 
-## 等待用户确认
-
-- 老师后续是否提供环境安装、公共模块和各子服务的独立文档。
-- Qt 6 的安装位置，以及课程最终使用 Qt Widgets 还是 QML。
-
-## 计划使用的依赖
-
-| 类别 | 组件 | 引入阶段 |
+| 组件 | 课程仓库版本或状态 | 本项目接入时机 |
 |---|---|---|
-| 构建与测试 | CMake、gtest | 阶段 1 |
-| 配置与日志 | gflags、spdlog | 阶段 1 |
-| 序列化与 RPC | Protobuf、brpc | 阶段 1-2 |
-| 关系数据 | MySQL、ODB | 阶段 2 |
-| 会话缓存 | Redis | 阶段 2 |
-| 服务发现 | Etcd | 阶段 2-3 |
-| 网关通信 | cpp-httplib、websocketpp | 阶段 2-4 |
-| 消息与搜索 | RabbitMQ、Elasticsearch | 阶段 4 |
-| 外部平台 | 阿里云短信、百度语音识别 | 阶段 6 |
-| 桌面客户端 | Qt、HTTP、WebSocket、Protobuf | 随服务器业务闭环逐步接入 |
+| Etcd | 3.3.25 | 第一个正式微服务框架 |
+| MySQL | 8.0.39 | ODB 实体和正式用户持久化 |
+| Redis | 6.0.16 | 登录会话、状态与网关鉴权 |
+| Elasticsearch | 7.17.21 | 用户搜索、文字消息搜索 |
+| RabbitMQ | 3.9.13 | 消息转发与消息存储 |
+| cpp-httplib | 老师仓库内头文件版本 0.16.0 | 网关 HTTP 阶段 |
+| websocketpp | 课程源码配套版本，正式接入前固定提交或软件包版本 | 网关 WebSocket 阶段 |
+| ODB | 以老师文档和 Ubuntu 22.04 可复现工具链为准，接入前记录 compiler/runtime/MySQL 版本 | 正式用户持久化阶段 |
 
-不要在仓库中保存密码、Token、Access Key、短信签名密钥或服务器私钥。本地敏感配置统一使用被 Git 忽略的 `.env` 或 `config/local.*`。
+不要随意把这些版本升级成最新版。若必须调整，先记录课程版本、实际版本、调整原因和兼容性验证结果。
+
+## 当前额外安装状态
+
+- RabbitMQ 服务端已经在服务器上进行过手动安装准备，但准确版本与服务状态尚未回传；当前路线不要求启动它。
+- AMQP-CPP 已从源码安装到 `/usr/local/include/amqpcpp`、`/usr/local/lib` 和对应 CMake/pkg-config 目录；准确提交或版本尚待记录。
+- 这两项只是环境准备，不表示 RabbitMQ 已接入 CMake、业务代码或测试。
+- Elasticsearch、ODB、cpp-httplib 和 websocketpp 当前阶段无需补装；cpp-httplib 本身是单头文件库，是否“安装”以项目正式接入方案为准。
+
+进入 RabbitMQ 阶段前先执行并记录：
+
+```bash
+rabbitmqctl version
+systemctl is-active rabbitmq-server
+pkg-config --modversion amqpcpp
+```
+
+若 `pkg-config` 找不到 AMQP-CPP，再检查 `/usr/local/lib/pkgconfig/amqpcpp.pc`，不要为了绕过问题复制库文件到系统目录。
+
+## 分阶段依赖
+
+| 阶段 | 依赖 | 验收重点 |
+|---|---|---|
+| 当前原型复验 | CMake、GTest、spdlog、gflags、Protobuf、brpc | `cdf7053` 干净构建和全部 CTest |
+| 公共协议与服务框架 | Protobuf、brpc、Etcd、UUID | 协议边界、注册发现、Channel 生命周期 |
+| 文件/语音服务 | 文件系统、可替换 ASR 模拟实现 | 二进制边界、失败路径、服务注册 |
+| 正式用户服务 | MySQL、ODB、Redis、Elasticsearch、文件服务 | 持久化、会话、用户搜索 |
+| 转发/存储服务 | RabbitMQ、AMQP-CPP、MySQL、Elasticsearch | 发布确认、消费失败、幂等和历史查询 |
+| 好友服务 | MySQL/ODB、用户服务、消息服务 | 好友关系和会话一致性 |
+| 网关 | cpp-httplib、websocketpp、Redis、Etcd、brpc | HTTP 路由、鉴权、断线与推送 |
+| 联调部署 | Docker Compose、Qt 6 | 资源限制、启动顺序、端到端闭环 |
+
+## 仍待确认
+
+- RabbitMQ 服务端的实际版本、当前运行状态，以及 AMQP-CPP 的准确提交或版本。
+- 正式进入 ODB、websocketpp 等阶段时，课程文档对应的可复现版本。
+
+仓库禁止保存密码、Token、Access Key、短信签名密钥或服务器私钥。本地敏感配置统一放入被 Git 忽略的 `.env` 或 `config/local.*`；老师仓库中出现的示例密钥也不得复制。

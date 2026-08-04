@@ -1,75 +1,139 @@
 # 项目任务看板
 
+> 使用规则：任何时刻只能有一个“当前唯一任务”。下面未勾选的课程阶段都是待办队列，不得同时开工；每完成一项都要补充成功、失败、边界测试和 Linux 结果。
+
 ## 协作状态
 
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
-| 用户 | 确认课程要求、提供 Linux 测试结果 | 全项目 | 进行中 |
-| Codex | 第一个用户注册 RPC 业务闭环 | `proto/rpc/user.proto`、`services/user/`、相关测试、CMake 与文档 | 待 Linux 复验 |
-| 另一个 AI | 暂未分配 | 暂不修改 | 待分配 |
+| 用户 | 在 Ubuntu 22.04 运行当前唯一验收并回传完整结果 | 服务器项目副本 | 等待执行 |
+| Codex | 已按老师仓库重整路线；收到输出后判断验收并更新记录 | `README.md`、`TASKS.md`、`docs/` | 等待 Linux 结果 |
+| 另一个 AI | 暂未分配；不得修改当前任务文件 | 暂不修改 | 待分配 |
 
-## 阶段 0：项目初始化
+## 当前项目位置
 
-- [x] 初始化 Git 仓库（用户已完成）
-- [x] 建立项目专用 `AGENTS.md`
-- [x] 建立 CMake 最小工程
-- [x] 建立架构、环境和协作文档
-- [x] 完成 Windows 最小程序验证（MinGW GCC 15.2.0）
-- [x] 确认 Linux 发行版、版本和硬件资源
-- [x] 配置用户自己的远程 Git 仓库
-- [x] 创建首次基线提交
-- [x] 将 `master` 首次推送到 Gitee
-- [x] 在 Linux 克隆仓库并通过标准 CMake 构建验证
+老师最终仓库包含网关、用户、好友、文件、语音、消息转发和消息存储 7 个服务。当前项目还没有进入这些服务的完整联调阶段，真实位置是：
 
-验收条件：最小程序可编译运行；Linux 环境和远程仓库信息明确；工作区无意外生成文件。
+> 基础构建与 RPC 能力已验证，`UserRegister` 内存仓储原型已完成；正式用户服务和课程公共协议仍待开始。
 
-当前验证结果：Windows 基础构建已通过 10/10 测试；Ubuntu 22.04 已在提交 `4248e2d` 上启用 `IM_ENABLE_PROTOBUF=ON` 完成配置、全量编译和测试，使用 GCC 11.4.0、Protobuf/protoc 3.12.4，14/14 测试通过。
+已经完成：
 
-## 阶段 1：公共协议与基础组件
+- [x] CMake、GTest、spdlog、gflags 基础封装和测试入口
+- [x] Protobuf 生成、序列化成功、截断失败和空消息边界测试
+- [x] 固定 Protobuf 3.12.4 与 brpc 1.16.0，并通过官方 Echo
+- [x] 项目 brpc 成功、连接失败、超时与配置边界测试
+- [x] `UserRegisterReq`、`UserRegisterRsp`、`UserRegister` 原型
+- [x] 进程内线程安全昵称判重和真实 brpc 注册测试
 
-- [ ] 从老师文档整理 `base.proto`
-- [ ] 定义用户、会话、消息和通知公共结构
-- [x] 添加 Protobuf 生成规则（Ubuntu 22.04 已启用验证，CTest 14/14 通过）
-- [x] 整理 brpc 课程资料与官方构建差异，形成后续接入准备文档
-- [x] 建立日志封装（Windows 与 Ubuntu 22.04 均已验证）
-- [x] 建立配置解析骨架（Ubuntu 22.04 已完成 8 项配置测试复验）
-- [ ] 建立 ID 生成接口
-- [x] 建立 gtest 测试入口（Windows 与 Ubuntu 22.04 均已验证）
+尚未完成：
 
-验收条件：公共协议可生成 C++ 代码；公共库可独立编译；基础测试通过。
+- [ ] 提交 `cdf7053` 的 Ubuntu 22.04 干净复验
+- [ ] 课程 `base.proto` 和其余正式协议
+- [ ] Etcd、MySQL/ODB、Redis、Elasticsearch 等正式数据与服务框架
+- [ ] 课程 7 个服务的业务闭环、网关、Qt 联调和 Docker 部署
 
-### brpc 接入门槛（阶段 1-2）
+## 当前唯一任务：关闭用户注册 RPC 原型
 
-- [x] 在 Ubuntu 22.04 完成当前基础工程的标准 CMake 全量复验
-- [x] 固定课程兼容的 Protobuf 3.12.4 与 brpc 1.16.0 组合
-- [x] 独立编译并运行 Apache brpc 官方 Echo 服务端和客户端
-- [x] 使用项目 CMake 建立最小内部 RPC 成功、失败和超时测试
-- [ ] 第一个业务服务可运行后，再实现 Channel 管理并与 Etcd 服务发现衔接
+负责人：用户在服务器执行，Codex 根据完整输出验收。本任务不修改代码、不安装新组件。
 
-详细准备步骤见 `docs/brpc-preparation.md`。在上述门槛满足前，不把 brpc 依赖加入主工程。
+在服务器项目目录执行：
 
-### 用户服务第一闭环
+```bash
+git status --short --branch
+git pull --ff-only
+git rev-parse --short HEAD
+bash -n scripts/linux/verify_project_brpc.sh
+bash scripts/linux/verify_project_brpc.sh
+```
 
-- [x] 按课程核心命名定义 `UserRegisterReq`、`UserRegisterRsp` 和 `UserRegister` RPC
-- [x] 实现用户名与密码格式校验
-- [x] 实现线程安全且可替换的内存昵称仓储
-- [x] 覆盖合法注册、重复昵称和输入边界的真实 brpc RPC 测试
-- [ ] 在 Ubuntu 22.04 执行干净构建并通过全部 CTest
-- [ ] 登录阶段开始前确定密码摘要方案并引入持久化用户仓储
+验收条件：
 
-## 后续里程碑
+- `git rev-parse --short HEAD` 输出 `cdf7053`；
+- 脚本退出码为 0，CMake 配置和完整编译成功；
+- CTest 显示 100% 通过，包含用户注册成功、重复昵称、非法输入和原有 brpc 失败/超时路径；
+- 把执行命令、CTest 总数和结果追加到“任务交接记录”。
 
-1. 用户名注册、登录与会话鉴权，同时接入 Qt 登录界面。
-2. 用户资料与好友关系，同时接入 Qt 用户资料和好友界面。
-3. 会话、文字消息和 WebSocket 推送，同时完成 Qt 聊天主界面。
-4. RabbitMQ 异步消息存储与历史查询，同时完成 Qt 历史消息展示。
-5. 文件、图片和语音消息，同时完成 Qt 文件选择、上传和展示。
-6. 短信、语音云服务、Docker 联调和 Qt 客户端打包。
+本任务通过前，禁止修改 `base.proto`、安装 Elasticsearch/ODB/cpp-httplib/websocketpp、开始 RabbitMQ 业务封装或新增微服务。
+
+## 课程阶段队列
+
+完整依据和组件接入点见 [docs/course-roadmap.md](docs/course-roadmap.md)。每个条目都是独立可验收小任务，不代表一次性全部实现。
+
+### 阶段 1：公共 Protobuf 协议
+
+- [ ] 只新增并测试 `base.proto`：`UserInfo`、`ChatSessionInfo`、`MessageType`、`MessageContent`、`MessageInfo` 和文件数据结构
+- [ ] 对齐并测试用户服务 RPC
+- [ ] 依次整理文件、语音、消息转发、消息存储、好友和通知 RPC
+- [ ] 最后整理网关 HTTP 路径、请求/响应正文和 WebSocket 通知协议
+- [ ] 建立 Qt 可复用的公共协议生成入口，保持客户端与内部 RPC 边界
+
+验收：每次只改一组协议；C++ 生成成功；正常、截断和可选字段边界测试通过；Linux 干净构建通过。
+
+### 阶段 2：公共模块与统一服务框架
+
+- [ ] UUID/ID 生成模块
+- [ ] Etcd 客户端、服务注册、发现和上下线处理
+- [ ] brpc Channel 管理及服务节点生命周期
+- [ ] 固化“gflags → 依赖构造 → brpc Server → Etcd 注册 → 优雅退出”服务骨架
+
+验收：只建立第一个正式服务需要的通用框架；其他数据组件留到实际使用它的服务阶段。
+
+### 阶段 3：低依赖服务
+
+- [ ] 可替换语音识别模拟服务：成功、外部失败、超时和非法音频
+- [ ] 文件存储服务：上传、下载、缺失文件、空文件和大小边界
+- [ ] 外部 ASR 真实 SDK 放在核心聊天链路稳定之后
+
+### 阶段 4：正式用户管理服务
+
+- [ ] 独立验证 ODB 编译链路、MySQL 连接池和用户实体
+- [ ] 独立验证 Elasticsearch 客户端与用户索引
+- [ ] 独立验证 Redis 会话和在线状态
+- [ ] 用 MySQL/ODB 仓储替换 `InMemoryUserRepository`，完成真实注册
+- [ ] 同步和查询 Elasticsearch 用户索引
+- [ ] 登录、Redis 会话/状态、短信 DMS 模拟实现和网关鉴权所需接口
+- [ ] 用户资料、头像和手机号业务
+- [ ] 为完成的用户闭环登记对应 Qt 登录/资料接入任务
+
+### 阶段 5：消息转发服务
+
+- [ ] 会话成员查询、发送者信息补全和完整消息构造
+- [ ] RabbitMQ/AMQP-CPP 发布封装
+- [ ] 发布成功、Broker 不可用、Publisher Confirm 失败和边界测试
+
+### 阶段 6：消息存储服务
+
+- [ ] RabbitMQ 消费和确认
+- [ ] 消息元数据写 MySQL，文字内容写 Elasticsearch，二进制内容交给文件服务
+- [ ] 最近消息、历史消息和关键字搜索
+- [ ] 重复投递、消费失败和幂等边界
+
+### 阶段 7：好友管理服务
+
+- [ ] 用户搜索、好友申请处理和好友关系
+- [ ] 单聊会话创建、成员关系和最近消息组合
+- [ ] 重复申请、自加好友、并发处理和不存在用户边界
+
+### 阶段 8：网关与 Qt 逐业务联调
+
+- [ ] 使用 cpp-httplib 实现 HTTP POST 路由和 Protobuf 正文
+- [ ] 使用 Redis 完成 `session_id` 鉴权
+- [ ] 通过 Etcd 发现并调用 6 个 brpc 业务服务
+- [ ] 使用 websocketpp 管理连接并推送二进制 Protobuf 通知
+- [ ] 每开放一个网关业务，立即完成相应 Qt 请求、响应、失败提示和通知接入
+
+### 阶段 9：部署与简历验收
+
+- [ ] 按课程版本编写 Docker Compose 和受限资源启动顺序
+- [ ] 完成注册/登录、好友/会话、文字消息实时推送与历史查询主闭环
+- [ ] 再接入图片、文件、语音、短信和真实 ASR
+- [ ] 整理压测数据、故障演示、架构取舍和个人实现边界
+- [ ] Qt 客户端打包与端到端演示
 
 ## Qt 客户端待确认项
 
 - [x] 确认使用 Qt 6
-- [ ] 确认 Qt Widgets 或 QML
+- [x] 跟随老师客户端使用 Qt Widgets
 - [x] 确认客户端目标系统为 Windows
 - [x] 确认老师提供完整的后续课程资料
 - [ ] 在公共协议稳定后创建 `client/qt/` 工程骨架
@@ -177,7 +241,7 @@
 - 验证结果：CTest 26/26 全部通过，0 个失败；其中 `config` 标签包含 8 项配置测试，`brpc` 标签包含 4 项真实 RPC 测试
 - 剩余问题：正式实现第一个用户业务 RPC，并继续保持 Linux 干净构建验证
 
-### 2026-08-03 - Codex - 用户名注册 RPC 第一闭环
+### 2026-08-03 - Codex - 用户名注册 RPC 原型（原记录称第一闭环）
 
 - 分支：`master`
 - 基准提交：`2d2538e 加入gflags`（本次未提交、未推送）
@@ -186,3 +250,14 @@
 - 实现边界：内存仓储只保存昵称并保证进程内唯一；密码只做格式校验，不保存明文；MySQL/ODB、Redis、ES 和 cpp-httplib 暂不引入
 - 测试覆盖：合法注册、重复昵称、昵称最小/最大长度和非法字符、密码最小/最大长度和非法字符，均通过真实 brpc Stub/Server 链路
 - 剩余问题：在 Ubuntu 22.04 执行 `scripts/linux/verify_project_brpc.sh` 完成干净构建和全部 CTest
+
+### 2026-08-04 - Codex - 按老师仓库重整执行路线
+
+- 分支：`master`
+- 本项目基准提交：`cdf7053`；老师仓库核对基线：`master` 提交 `0238559`
+- 修改文件：`README.md`、`TASKS.md`、`docs/course-roadmap.md`、`docs/architecture.md`、`docs/environment.md`
+- 核对内容：课程组件顺序、7 个服务及默认端口、注册/消息/历史链路、课程中间件版本、Qt Widgets 客户端和当前原型边界
+- 路线调整：首屏只保留一个活动任务；锁定顺序为 Linux 复验 → `base.proto` → 公共模块 → Speech → File → User → Transmit → Message → Friend → Gateway → Docker/Qt 联调
+- 验证命令：`git diff --check`，并检查修改文档的相对链接和行尾空白
+- 验证范围：本次只修改文档，未修改 C++/CMake、未安装或启动依赖，因此不执行代码构建和 CTest
+- 剩余问题：用户需在 Ubuntu 22.04 对 `cdf7053` 运行 `scripts/linux/verify_project_brpc.sh` 并回传完整输出
