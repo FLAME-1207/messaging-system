@@ -8,9 +8,9 @@
 
 Ubuntu 22.04 已在提交 `7917b25` 完成干净构建，CTest 52/52 通过、总耗时 0.60 秒且脚本退出码为 0；其中包含此前 45 项回归测试和新增的 7 项文件协议契约测试。
 
-课程用户服务 RPC 协议的学习、实现、Linux 验收和分支合并已经完成。文件服务 RPC 协议也已完成学习、字段对齐、生成规则、契约测试和 Linux 验收，当前只记录验收结果并合并功能分支，不横向安装或接入新的第三方组件。
+课程用户服务与文件服务 RPC 协议都已完成学习、实现、Linux 验收和分支合并；文件协议已经进入 `master@0d7b8a5`。下一项只恢复跨账号协作上下文并学习、对齐课程语音识别 RPC 协议，不横向安装或接入新的第三方组件。
 
-用户协议已合并到 `master@cec1d62`。`feature/file-proto@7917b25` 已按老师服务端固定版本加入单个/批量上传下载的 8 个消息、4 个 RPC 和 7 项契约测试，并通过 Ubuntu 22.04 验收；暂不实现文件落盘、大小限制、Etcd 注册或完整文件服务。
+用户协议已合并到 `master@cec1d62`，文件协议已合并到 `master@0d7b8a5`。当前 52 项测试全部通过，但仍未实现文件落盘、语音识别服务、Etcd 注册或完整用户服务。
 
 ## 路线入口
 
@@ -88,7 +88,7 @@ bash -n scripts/linux/verify_project_brpc.sh
 bash scripts/linux/verify_project_brpc.sh
 ```
 
-该脚本会干净构建项目，并运行基础、Protobuf、Echo、配置解析、用户注册真实 RPC、`base.proto` 和用户协议契约测试。`51436e6` 已在 Ubuntu 22.04 上通过 45/45 测试。`IM_ENABLE_BRPC` 默认仍为 `OFF`，不会影响 Windows 客户端和未安装 brpc 的基础构建。
+该脚本会干净构建项目，并运行基础、Protobuf、Echo、配置解析、用户注册真实 RPC、`base.proto`、用户协议和文件协议契约测试。`7917b25` 已在 Ubuntu 22.04 上通过 52/52 测试。`IM_ENABLE_BRPC` 默认仍为 `OFF`，不会影响 Windows 客户端和未安装 brpc 的基础构建。
 
 启用 brpc 时同时提供以下 gflags RPC 服务配置：
 
@@ -127,6 +127,7 @@ g++ -std=c++17 -Wall -Wextra -Wpedantic apps\bootstrap\main.cpp -o build\manual\
 开始编码前请阅读：
 
 - `AGENTS.md`：代码、测试、Git 与多 AI 协作规范。
+- `docs/account-handoff.md`：跨账号/新对话启动提示词、当前事实、工作方式和后续路线。
 - `docs/course-roadmap.md`：课程仓库基线、当前定位和不可跳过的实施顺序。
 - `docs/architecture.md`：系统边界和通信关系。
 - `TASKS.md`：当前唯一任务和任务所有权。

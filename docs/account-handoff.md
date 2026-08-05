@@ -1,0 +1,231 @@
+# 跨账号与新对话交接说明
+
+> 最近核对时间：2026-08-05。最近已验证并合并的课程基线是 `master@0d7b8a5`。创建本交接文档后可能出现新的纯文档提交，因此新对话必须以实际 `git status`、`git log` 和 `TASKS.md` 为准。
+
+## 1. 可直接粘贴到新对话的启动提示词
+
+复制下面整段内容到新账号的新对话中：
+
+```text
+你现在接手我的 C++ 微服务即时通讯项目，角色是“项目导师 + 开发协作者”。项目最终要写进简历，用于寻找 C++ 后端实习；目标不只是替我生成代码，还要让我能解释架构、组件作用、核心接口、项目中的使用点、解决的问题、边界条件、取舍和基本排错。
+
+当前 Windows 工作区：
+C:\Users\FLAME\Documents\基于微服务的即时通讯系统
+
+开始时先不要修改任何文件，也不要安装依赖、创建提交或切换分支。请依次完成：
+
+1. 完整阅读项目根目录的 AGENTS.md。
+2. 完整阅读 docs/account-handoff.md、TASKS.md、README.md、docs/course-roadmap.md、docs/architecture.md、docs/environment.md 和 docs/collaboration.md。
+3. 运行：
+   git status --short --branch
+   git log -5 --oneline --decorate
+4. 检查 TASKS.md 中用户、Codex 和另一个 AI 的职责，确认没有文件范围冲突。
+5. 用简体中文向我报告：当前分支和 HEAD、工作区是否干净、最近完成的阶段、52 项 Linux 测试基线、尚未实现的边界、下一项唯一小任务。若提示词、文档和仓库事实不一致，以仓库为准并明确指出差异。
+6. 等我确认后，再按“一次一个小闭环、先学习后实现”的方式继续。不要重做已完成的 base/user/file 协议，不要直接开始完整文件服务，也不要一次性接入全部第三方组件。
+
+固定协作方式：
+
+- 每个阶段先说明它在整体架构中的位置、本次解决什么、明确不做什么。
+- 先让我阅读最小材料，再问 2～4 个理解题；具体指出我的回答哪里正确、部分正确或错误。
+- 确认理解后才实现当前小步，并覆盖成功、失败和边界测试。
+- 每次新增或修改代码后，必须给出动态的“建议阅读顺序”：可点击绝对路径、重点类/函数/字段，以及与下一步的关系。
+- 我看完代码后，再给 Windows 提交/推送命令和 Linux 正式验收命令。
+- 默认由我手动执行 VS Code、Git、Gitee 和 Linux 命令并返回完整输出；只能把真实输出记录为已通过，不能把预期值写成结果。
+- 验收通过后更新 README、TASKS 和相关文档，再由我提交、推送并用 fast-forward 合并到 master。
+- 未经我明确要求，不 commit、不 push、不 merge、不改写 Git 历史。
+- 老师课程资料和固定仓库版本是功能与技术选型的第一依据；改进建议单独记录，不能擅自替换课程架构。
+- 使用 C++17/CMake；每个手写 C++ 函数实现末尾添加“函数名：作用”的简体中文尾注释；自有类成员变量以 _ 开头；不修改自动生成或第三方代码。
+- 正式构建在 Ubuntu 22.04 服务器完成，最多使用 2 个编译任务。
+- TASKS.md 是多 AI 所有权与交接的唯一登记点；同一工作区内发现其他 AI 的修改时先停止确认。
+- 每完成一个服务器业务闭环，都要安排对应 Qt 接入任务验证真实协议；当前不必先学完整 Qt，也不能把全部客户端工作拖到项目末尾。
+
+教学目标按实习面试标准：先掌握组件特点、常用接口、项目作用和关键链路，再在真实实现时深入特性、故障和取舍，不要求一开始研究所有组件源码。
+```
+
+新对话的第一次回复应当只是“核对与复述”，不能直接开始写代码。
+
+## 2. 项目目标与资料优先级
+
+项目使用 C++17 跟随老师课程，实现微服务即时通讯后台和 Qt 6 桌面客户端，最终用于简历和 C++ 后端实习面试。
+
+需要按问题类型选择事实来源，不能用一种文档覆盖另一种职责：
+
+- **仓库状态与协作所有权**：当前用户指令、实际 Git 状态、根目录 [AGENTS.md](../AGENTS.md) 和 [TASKS.md](../TASKS.md) 是依据；旧提示词或旧快照不能覆盖当前工作树。
+- **课程功能、协议字段与技术选型**：老师 PDF、课堂要求和老师仓库固定提交 `0238559` 是第一依据；`TASKS.md` 只能安排实现顺序，不能擅自改写课程契约。
+- **本项目实现与测试事实**：[course-roadmap.md](course-roadmap.md)、[architecture.md](architecture.md)、当前源码和真实测试输出共同证明；若文档落后于 Git，应先记录差异并修正文档。
+- **额外优化建议**：只能作为课程闭环之后的独立任务，未经用户确认不能替换前述基线。
+
+`C:\Users\FLAME\Documents\New project\AGENTS.md` 目前主要描述另一个 memory-pool 项目，其中的仓库路径、远程地址、`master` 工作方式和测试命令不适用于本项目。可以借鉴“用户手动 Git/Linux”的通用习惯，但不得把其中的 memory-pool 路径或命令复制到即时通讯项目。
+
+老师仓库只作为个人学习参考，不设置为本项目 `origin`，不提交老师 PDF、视频或完整最终源码，也不复制密钥。课程架构优先；若想增强安全性或工程质量，应先按课程完成最小闭环，再单独记录增强任务。
+
+## 3. 当前仓库与环境快照
+
+| 项目 | 已确认信息 |
+|---|---|
+| Windows 工作区 | `C:\Users\FLAME\Documents\基于微服务的即时通讯系统` |
+| Git 远程 | 私有 Gitee：`https://gitee.com/FLAME-1207/messaging-system.git` |
+| 最近稳定分支 | `master`，跟踪 `origin/master` |
+| 最近稳定提交 | `0d7b8a5 docs(project): 记录文件协议Linux验收` |
+| Linux 仓库 | `~/git/messaging-system` |
+| Linux 环境 | Ubuntu 22.04.5、GCC 11.4.0、CMake 3.22.1 |
+| 服务器资源 | 2 核、约 1.9 GiB 内存、2 GiB Swap；构建并发最多 2 |
+| 固定协议/RPC依赖 | Protobuf/protoc 3.12.4、brpc 1.16.0 |
+| Windows 工作方式 | VS Code + PowerShell + Git；正式依赖以 Linux 结果为准 |
+| Qt 目标 | Windows，Qt 6 + Qt Widgets；后续还需要 Network、WebSockets、Protobuf、Multimedia |
+
+新对话仍必须重新运行 `git status` 和 `git log`，因为本快照之后可能已经提交本交接文档或开始下一分支。
+
+本提示词按“同一台 Windows 电脑上切换账号”编写。若以后换电脑或重新 clone，必须先替换 Windows/Linux 绝对路径，并重新定位老师参考仓库，不能照搬本机临时目录。
+
+## 4. 已完成里程碑与证据
+
+| 阶段 | 代码提交 | 合并后提交 | Linux 结果 |
+|---|---|---|---|
+| CMake/GTest/spdlog/gflags/Protobuf/brpc 与注册原型基线 | `cdf7053` / `aad1ccc` | `aad1ccc` | CTest 30/30，退出码 0 |
+| 公共 `base.proto` | `83da6bc` | `bc1afe6` | CTest 38/38，退出码 0 |
+| 用户服务 RPC 协议 | `51436e6` | `cec1d62` | CTest 45/45，0 失败，总耗时 0.55 秒，退出码 0 |
+| 文件服务 RPC 协议 | `7917b25` | `0d7b8a5` | CTest 52/52，0 失败，总耗时 0.60 秒，退出码 0 |
+
+当前 52 项测试包括基础测试、配置测试、Protobuf/Echo、真实 brpc 成功/失败/超时、内存版用户注册 RPC，以及 `base.proto`、用户协议和文件协议契约测试。`brpc` 与 `config` 标签各有 8 项。
+
+正式 Linux 验证命令是：
+
+```bash
+cd ~/git/messaging-system
+bash -n scripts/linux/verify_project_brpc.sh
+IM_BUILD_JOBS=2 bash scripts/linux/verify_project_brpc.sh
+echo $?
+```
+
+脚本会清理项目内 `build/brpc-linux`、执行干净配置和完整构建，并固定检查 brpc 1.16.0 与 Protobuf 3.12.4。不得在没有真实输出时声称测试通过。
+
+## 5. 当前真正实现了什么
+
+已经实现：
+
+- CMake 工程和基础测试入口；
+- spdlog 日志封装、gflags RPC 配置解析；
+- Protobuf 生成链路和 brpc Echo/失败/超时验证；
+- `base.proto` 公共用户、会话、消息和文件结构；
+- 老师服务端版本的完整 `user.proto` 和 `file.proto` RPC 契约；
+- `UserRegister` 的昵称/密码输入检查、线程安全内存昵称判重和真实 brpc 集成测试。
+
+必须避免的误判：
+
+- `user.proto` 声明了 11 个 RPC，不表示登录、验证码、资料查询和修改已经实现；业务层目前只实现 `UserRegister` 原型。
+- 注册原型使用 `InMemoryUserRepository`，不会持久化，不保存完整正式用户数据，重启后清空，也没有真实验证码校验。
+- `file.proto` 的 4 个 RPC 已生成并测试，不表示文件服务已启动；没有文件落盘、ID 生成、权限、大小限制或 Etcd 注册。
+- 学习过 ES、cpp-httplib、websocketpp、ODB 和 RabbitMQ 的作用与常用接口，不表示它们已经加入 CMake 或业务代码。
+- Qt 是正式交付的一部分，但当前尚未建立 `client/qt/` 骨架。
+
+主要代码入口：
+
+- `proto/base.proto`、`proto/rpc/user.proto`、`proto/rpc/file.proto`：当前公共与内部 RPC 契约；
+- `services/user/`：唯一已有的业务服务原型；
+- `common/logging/`、`common/config/`：已接入的公共模块；
+- `tests/`：52 项测试的源代码；
+- `scripts/linux/verify_project_brpc.sh`：正式 Linux 验收入口。
+
+## 6. 已建立的关键技术理解
+
+新对话可以简短复习，但不必把下列内容从零重讲：
+
+- brpc：客户端通过 Channel 连接服务监听的 IP/端口；Server 接收请求后，依据已注册的 Protobuf service/method 分派到处理函数。请求不会“自己寻找处理函数”。
+- Protobuf `package`：会影响生成的 C++ 命名空间和 brpc 服务全名；字段编号决定线上的兼容关系，类型名能解析不等于旧代码还能调用原服务。
+- proto3 presence：普通非 optional 标量无法区分“没传”和“显式传默认值”；optional 标量可以调用 `has_*()`。单个 message 字段天然具有 presence，即使没有写 optional 也能调用 `has_*()`，但仍不等于 required。
+- `repeated`：保留元素顺序和重复项；`map`：唯一键查找、不保证遍历顺序、重复键后值覆盖前值。
+- Protobuf 只负责结构和编码，不验证昵称规则、文件权限、声明大小与真实字节数等业务合法性。
+- 文件下载必须区分“没有 `file_data`”与“存在 `file_data` 但内容为空的零字节文件”。
+- CMake 中协议的 `import` 只描述 schema 依赖；生成顺序、头文件使用要求和生成对象符号还要通过 target dependency/link 处理。
+
+组件面试学习标准是：先能说出特点、常用接口、在本项目中的位置、解决的问题和关键失败边界，再在实际接入时深入配置、生命周期、并发和故障恢复，不要求一开始阅读组件全部源码。
+
+## 7. 组件状态与计划使用点
+
+| 组件 | 当前状态 | 后续作用 |
+|---|---|---|
+| Protobuf、brpc、gflags、spdlog、GTest | 已正式接入并通过 Linux 验收 | 协议、内部 RPC、配置、日志和测试 |
+| Etcd | 未正式接入 | 第一个正式服务前完成注册、发现、上下线和 Channel 生命周期 |
+| MySQL + ODB | 仅学习，未接入 | 正式用户、好友、会话和消息元数据持久化 |
+| Redis | 未接入 | 登录会话、在线状态、验证码和网关鉴权 |
+| Elasticsearch | 仅学习，未接入 | 用户搜索与文字消息搜索 |
+| RabbitMQ + AMQP-CPP | 服务器做过准备，代码未接入；实际 RabbitMQ/AMQP-CPP 版本仍待确认 | 解耦消息实时转发与异步持久化 |
+| cpp-httplib | 仅学习，未接入 | 网关 HTTP POST 入口 |
+| websocketpp | 仅学习，未接入 | 网关向在线 Qt 客户端主动推送 |
+| Qt 6 | 已确定技术路线，尚未建骨架 | Windows 桌面客户端和最终演示 |
+| 短信 DMS / 语音 ASR | 不接入真实密钥 | 先使用可替换模拟实现，核心链路稳定后再评估真实 SDK |
+
+不要因为服务器上曾准备 RabbitMQ/AMQP-CPP 就提前开展消息业务，也不要一次安装 Elasticsearch、ODB、httplib 和 websocketpp。
+
+已经学习过、后续按使用点复习的常见接口与区别：
+
+- Elasticsearch：理解倒排索引、索引/文档、写入、查询、删除和批量操作；在本项目中用于用户与文字消息搜索，不代替 MySQL 的权威数据。
+- cpp-httplib：重点是 `httplib::Server`、路由注册、`listen`，以及 `httplib::Client` 的请求接口；只用于客户端到网关的 HTTP 层，不替代内部 brpc。
+- websocketpp：重点是 Asio 初始化、open/close/message handler、监听运行和 `send`；用于网关维护长连接并主动推送在线通知。
+- ODB：重点是编译期代码生成、`database`、`transaction`、`persist`、`load/query`、`update` 和 `erase`；后续负责 MySQL 对象持久化，不要手改生成代码。
+- RabbitMQ/AMQP-CPP：重点是连接/Channel、exchange、queue、binding、publish、consume、ack/nack 和 Publisher Confirm；它解耦内部实时转发与异步持久化，不负责 Qt 在线推送。
+- Etcd：重点是 lease、keepalive、put/get/watch 和服务上下线；它解决“调用哪个实例”，brpc 解决“怎样发起 RPC”。
+
+当前面试准备只要求能说明这些组件的特点、常用接口族、项目使用点和关键失败边界。等组件正式进入代码时，再深入配置、封装、生命周期、并发与故障恢复。
+
+## 8. 固定开发与教学循环
+
+每个任务严格走完一个闭环：
+
+1. **审计**：读取 `AGENTS.md`、`TASKS.md`、Git 状态和老师资料，登记所有权，明确本次不做什么。
+2. **学习**：说明组件/协议在架构中的位置、常用接口和项目作用，让用户读最小材料并回答理解题。
+3. **设计**：只制定一个可验收的小范围，先锁定协议和边界，不提前扩展依赖。
+4. **实现**：保留用户已有修改；C++17；自有成员 `_` 前缀；每个手写函数实现尾部写中文“函数名：作用”注释。
+5. **测试**：覆盖成功、失败和边界；公共协议或 CMake 变化必须干净构建。
+6. **阅读**：代码完成后给用户动态“建议阅读顺序”，再通过问题确认用户能解释关键链路。
+7. **同步**：用户手动提交并推送功能分支；不得未经明确要求替用户 commit/push。
+8. **Linux 验收**：用户在 `~/git/messaging-system` 拉取功能分支，最多 2 并发，回传完整输出、耗时和退出码。
+9. **记录与合并**：先记录真实结果，再由用户提交文档，`git merge --ff-only` 到 `master`，推送并让 Linux 返回最新 `master`。
+10. **领取下一步**：前一阶段完全闭环后才更新唯一任务。
+
+用户希望每一步都知道“正在做什么、为什么做、如何连接前后模块”。不要连续完成大量代码后才统一讲解，也不要把当前无关的组件底层细节一次讲完。
+
+## 9. Git 与多 AI 防冲突
+
+- `master` 只保存已通过 Linux 验收的可运行版本；功能开发优先创建 `feature/<name>`。
+- 未经用户明确要求，不 commit、不 push、不 merge、不改写历史，也不删除用户修改。
+- 用户、Codex 和另一个 AI 必须先在 `TASKS.md` 分配互不重叠的文件或目录。
+- 同一个工作目录不能让两个 AI 同时切换分支或修改同一文件；确需并行时使用独立 clone 或 `git worktree`，并继续登记所有权。
+- 发现脏工作树、陌生未跟踪文件或重叠修改时先停止确认。
+- 老师仓库不是 `origin`，课程资料只放在被 Git 忽略的位置。
+
+每次交接必须写明：当前分支、基线/HEAD、修改文件、已运行测试、未验证事项、下一项唯一任务。
+
+## 10. 下一阶段建议路线
+
+文件协议已经闭环。下一项只做课程语音识别 RPC 协议：
+
+1. 从干净 `master` 创建 `feature/speech-proto`；
+2. 核对老师固定提交 `0238559` 的服务端 `code/server/proto/speech.proto` 与 Qt `speech_recognition.proto`；
+3. 先编写最小学习说明并让用户理解音频 bytes、识别结果、失败状态与协议/业务边界；
+4. 再对齐 `proto/rpc/speech.proto`、Protobuf 生成规则和契约测试；
+5. 暂不接入真实 ASR SDK、Etcd，也不实现语音服务进程；
+6. Linux 完整回归通过并合并后，才进入下一份协议。
+
+后续公共协议按 `speech → transmite → message → friend → notify → gateway` 分开完成。公共协议阶段结束后，再按使用点实现 UUID/ID、Etcd 注册发现、brpc Channel 管理和统一服务骨架，然后实现可替换的语音模拟服务、文件服务和正式用户服务。RabbitMQ、HTTP/WebSocket、MySQL/ODB、Redis、Elasticsearch 都只在紧邻使用它们的业务阶段接入。
+
+新账号开始时只应核对并提出“语音协议学习阶段”的单任务方案，不应直接生成语音服务或安装 SDK。
+
+当前本地老师参考仓库可能是部分克隆，部分后续文件对象尚未缓存。正式实施前必须重新读取固定提交的两份原始协议；若读取触发网络失败，应报告阻塞并在网络恢复后重试，不能凭文件名或记忆补写字段。
+
+## 11. 恢复工作检查清单
+
+新对话开始后逐项确认：
+
+- [ ] 已完整阅读根目录 `AGENTS.md` 和本交接文档；
+- [ ] 已运行 `git status --short --branch`；
+- [ ] 已运行 `git log -5 --oneline --decorate`；
+- [ ] 已确认 `master` 与 `origin/master` 的真实关系；
+- [ ] 已读取 `TASKS.md` 的唯一任务和多 AI 所有权；
+- [ ] 已区分“协议完成”“业务实现完成”“组件已接入”三种状态；
+- [ ] 已确认 Linux 正式验证目录和 2 并发限制；
+- [ ] 已说明当前小任务、明确不做项和验收标准；
+- [ ] 获得用户确认前没有修改代码、安装组件或创建 Git 提交。
+
+只要仓库状态与本快照不同，就先向用户说明差异并更新交接记录，不要假定旧快照永远正确。

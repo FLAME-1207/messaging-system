@@ -70,6 +70,7 @@ pkg-config --modversion amqpcpp
 | 用户注册 RPC 原型（已完成） | CMake、GTest、spdlog、gflags、Protobuf、brpc | `aad1ccc` 干净构建，CTest 30/30 |
 | `base.proto`（已完成） | 现有 Protobuf 3.12.4 工具链 | `83da6bc` 干净构建，CTest 38/38 |
 | 用户服务 RPC 协议（已完成） | Protobuf 3.12.4、brpc 1.16.0 | `51436e6` 干净构建，CTest 45/45 |
+| 文件服务 RPC 协议（已完成） | Protobuf 3.12.4、brpc 1.16.0 | `7917b25` 干净构建，CTest 52/52 |
 | 公共协议与服务框架 | Protobuf、brpc、Etcd、UUID | 协议边界、注册发现、Channel 生命周期 |
 | 文件/语音服务 | 文件系统、可替换 ASR 模拟实现 | 二进制边界、失败路径、服务注册 |
 | 正式用户服务 | MySQL、ODB、Redis、Elasticsearch、文件服务 | 持久化、会话、用户搜索 |

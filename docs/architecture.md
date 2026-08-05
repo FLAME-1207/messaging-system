@@ -126,4 +126,4 @@ flowchart LR
 
 项目已经验证 CMake、GTest、spdlog、gflags、Protobuf 和 brpc 基础链路，并完成用户注册 RPC 原型；尚未正式接入 Etcd、MySQL/ODB、Redis、Elasticsearch、RabbitMQ、HTTP 网关或 WebSocket。
 
-用户协议已合并到 `master@cec1d62`。文件服务 RPC 协议、生成规则和 7 项契约测试已在 `feature/file-proto@7917b25` 落地，并在 Ubuntu 22.04 通过 CTest 52/52、脚本退出码为 0；当前等待合并功能分支，本阶段不搭建文件存储、Etcd 或新的业务服务。
+用户协议已合并到 `master@cec1d62`，文件服务 RPC 协议已合并到 `master@0d7b8a5`；文件协议代码 `7917b25` 在 Ubuntu 22.04 通过 CTest 52/52、脚本退出码为 0。下一步只学习和对齐语音识别 RPC 协议，尚未搭建文件/语音服务、Etcd 或新的业务服务。
