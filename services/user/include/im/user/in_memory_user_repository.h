@@ -13,8 +13,8 @@ public:
     InsertNicknameResult InsertNickname(const std::string& nickname) override;
 
 private:
-    std::mutex mutex_;
-    std::unordered_set<std::string> nicknames_;
+    std::mutex _mutex;
+    std::unordered_set<std::string> _nicknames;
 };
 
 } // namespace im::user

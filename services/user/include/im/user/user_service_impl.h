@@ -7,18 +7,18 @@
 
 namespace im::user {
 
-class UserServiceImpl final : public im::rpc::user::UserService {
+class UserServiceImpl final : public bite_im::UserService {
 public:
     explicit UserServiceImpl(std::shared_ptr<UserRepository> repository);
 
     void UserRegister(
         google::protobuf::RpcController* controller,
-        const im::rpc::user::UserRegisterReq* request,
-        im::rpc::user::UserRegisterRsp* response,
+        const bite_im::UserRegisterReq* request,
+        bite_im::UserRegisterRsp* response,
         google::protobuf::Closure* done) override;
 
 private:
-    std::shared_ptr<UserRepository> repository_;
+    std::shared_ptr<UserRepository> _repository;
 };
 
 } // namespace im::user

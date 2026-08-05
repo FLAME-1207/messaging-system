@@ -6,15 +6,15 @@
 
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
-| 用户 | 已完成 `base.proto` 学习复述和 Linux 复验，下一步合并功能分支 | Git 提交、推送与分支合并 | 待合并 |
-| Codex | 已实现并验收 `base.proto`、生成目标和契约测试 | 验收记录与合并指导 | 已验收 |
+| 用户 | 已完成用户协议学习复述，下一步同步分支并提供 Linux 结果 | Git 同步、Linux 验收结果 | 待分支同步 |
+| Codex | 已对齐老师用户协议、生成规则和契约测试 | `proto/rpc/user.proto`、相关测试、CMake 与文档 | 待 Linux 复验 |
 | 另一个 AI | 暂未分配；不得修改当前任务文件 | 暂不修改 | 待分配 |
 
 ## 当前项目位置
 
 老师最终仓库包含网关、用户、好友、文件、语音、消息转发和消息存储 7 个服务。当前项目还没有进入这些服务的完整联调阶段，真实位置是：
 
-> 基础构建与 RPC 能力已验证，`UserRegister` 内存仓储原型和课程 `base.proto` 均已通过 Linux 验收；当前等待合并功能分支。
+> 基础构建与 RPC 能力已验证，`UserRegister` 内存仓储原型和课程 `base.proto` 均已通过 Linux 验收；`base.proto` 已合并，当前进入用户服务 RPC 协议阶段。
 
 已经完成：
 
@@ -26,6 +26,7 @@
 - [x] 进程内线程安全昵称判重和真实 brpc 注册测试
 - [x] `aad1ccc` 在 Ubuntu 22.04 干净构建并通过 CTest 30/30（业务代码基线 `cdf7053`）
 - [x] `83da6bc` 在 Ubuntu 22.04 干净构建并通过 CTest 38/38（新增 8 项 `base.proto` 测试）
+- [x] `feature/base-proto` 快进合并到 `master@bc1afe6` 并推送 Gitee
 
 尚未完成：
 
@@ -33,35 +34,35 @@
 - [ ] Etcd、MySQL/ODB、Redis、Elasticsearch 等正式数据与服务框架
 - [ ] 课程 7 个服务的业务闭环、网关、Qt 联调和 Docker 部署
 
-## 当前唯一任务：收尾并合并课程 `base.proto`
+## 当前唯一任务：学习并对齐课程用户服务 RPC 协议
 
-目标：课程 `base.proto` 的学习、实现与 Linux 验收已经完成；记录准确结果，将 `feature/base-proto` 合并到 `master` 后再领取下一项课程任务。
+目标：先阅读 [docs/user-protocol.md](docs/user-protocol.md)，理解用户服务 11 个 RPC 的职责、客户端与内部接口边界、optional 字段语义和 Protobuf 包名影响；随后只对齐协议、生成规则和契约测试，不实现新增业务处理。
 
 允许修改：
 
-- `proto/` 下本任务需要的公共协议；
-- 对应 Protobuf 生成规则和测试；
+- `proto/rpc/user.proto` 及其生成规则；
+- 用户协议契约测试，以及维持现有注册 RPC 编译所需的命名空间引用；
 - 与本任务直接相关的 CMake 和说明文档。
 
 验收条件：
 
-- 用户能够说明 `UserInfo`、`ChatSessionInfo`、`MessageType`、`MessageContent`、`MessageInfo` 和文件数据结构分别解决什么问题；
-- 公共结构可由 protoc 生成 C++ 代码；
-- 覆盖序列化往返成功、截断数据解析失败、默认值、字段存在性及 oneof 边界（以老师协议的实际用法为准）；
-- 原有 Echo、配置和用户注册测试不回退；
+- 用户能够说明认证、资料查询、资料修改三组接口，以及 `GetMultiUserInfo` 为什么是内部接口；
+- 能够解释 optional 的“未设置/显式空值”差异，以及 `package` 改动为什么会改变 C++ 命名空间和 brpc 服务全名；
+- 对齐老师服务端固定提交 `0238559` 的字段名称、类型、编号、imports 和 11 个 RPC；
+- Protobuf 3.12.4 能生成 C++，描述符、optional、repeated/map、二进制和截断边界测试通过；
+- 原有 Echo、配置、`base.proto` 和真实用户注册 RPC 测试不回退；
 - 在 Ubuntu 22.04 完成干净构建和全部 CTest，并记录准确结果。
 
-本任务禁止：扩展用户业务实现、接入 Etcd/ODB/Elasticsearch/Redis/RabbitMQ、安装 cpp-httplib/websocketpp，或同时创建其他服务协议。
+本任务禁止：实现登录、验证码、资料查询或修改处理；接入 Etcd/ODB/Elasticsearch/Redis/RabbitMQ；安装 cpp-httplib/websocketpp；或同时创建其他服务协议。
 
 当前实现状态：
 
-- [x] 对齐老师服务端 `base.proto` 的字段名称、类型、编号和枚举值
-- [x] 为 Protobuf 3.12.4 显式加入 proto3 optional 生成开关
-- [x] 新增字段编号、二进制、optional、oneof、嵌套消息和截断失败共 8 项测试
-- [x] 完成协议结构对比、函数尾注释检查与 `git diff --check`
+- [x] 创建 `feature/user-proto` 独立功能分支
+- [x] 核对老师服务端与 Qt 客户端 `user.proto` 的接口差异
+- [x] 完成用户协议学习材料和最小验收范围
 - [x] 用户完成学习验收问题
-- [x] Ubuntu 22.04 干净构建和完整 CTest（38/38，退出码 0）
-- [ ] 提交验收记录并将 `feature/base-proto` 合并到 `master`
+- [x] 对齐协议、生成规则和契约测试
+- [ ] Ubuntu 22.04 干净构建和完整 CTest
 
 ## 课程阶段队列
 
@@ -312,3 +313,34 @@
 - 验证结果：CTest 38/38 通过，0 个失败，总测试时间 0.60 秒；验证脚本退出码为 `0`
 - 回归结论：新增 8 项 `base.proto` 契约测试全部通过，原有基础、Protobuf、Echo、配置和用户注册 RPC 共 30 项测试未回退
 - 阶段结论：`base.proto` 的学习、实现和 Linux 验收门槛已关闭；剩余工作是提交本验收记录并将功能分支合并到 `master`
+
+### 2026-08-05 - 用户与 Codex - base.proto 合并与用户协议任务启动
+
+- 合并结果：`feature/base-proto` 以 fast-forward 方式合并并推送到 `master@bc1afe6`
+- 新分支：从 `master@bc1afe6` 创建 `feature/user-proto`
+- 老师核对基线：公开仓库固定提交 `0238559` 的服务端与 Qt 客户端 `user.proto`
+- 差异结论：服务端额外包含内部 `GetMultiUserInfo`；用户名注册/登录验证码字段在服务端为 optional，Qt 版本为普通字符串字段
+- 当前边界：先学习并建立完整用户 RPC 协议契约，不实现新增业务，不接入新的第三方组件
+
+### 2026-08-05 - 用户 - 用户服务 RPC 协议学习验收
+
+- 分支：`feature/user-proto`
+- 学习材料：`docs/user-protocol.md`
+- 内外部边界：能够说明 Qt 不需要也不应直接获得任意批量查询用户资料的 `GetMultiUserInfo`，该接口用于可信服务之间补全用户信息
+- 字段存在性：能够说明 optional 可通过生成的 presence 接口区分未设置与显式空值，但不能自动保证 `user_id`、`session_id` 至少提供一个
+- 包名影响：能够说明字段号和 wire type 兼容时普通消息正文仍可能解析，但 package 改名会改变生成 C++ 类型以及 brpc 完整服务名，使旧 Stub 调用失败
+- 实现边界：能够说明其余 RPC 依赖尚未进入对应阶段，伪造“永远成功”会掩盖未实现的认证、持久化和外部依赖行为
+- 验收结论：学习验收通过，进入协议、生成规则和契约测试实现阶段
+
+### 2026-08-05 - Codex - 用户服务 RPC 协议初版
+
+- 分支：`feature/user-proto`
+- 基线提交：`bc1afe6 docs(project): 记录base.proto Linux验收`
+- 协议范围：22 个请求/响应消息和 11 个 `UserService` RPC；以老师服务端固定提交 `0238559` 为 canonical 版本
+- 协议迁移：package 从阶段性 `im.rpc.user` 统一为 `bite_im`，同步迁移现有注册服务、Stub 和测试中的生成类型引用
+- 构建策略：为 Protobuf 3.12.4 显式传入 `--experimental_allow_proto3_optional`，生成 `user.pb.*` 并显式依赖 `im::base_proto`
+- 测试覆盖：package 与 11 个方法描述符、关键字段号、optional presence、认证消息往返、repeated/map 与嵌套 `UserInfo`、二进制头像和截断失败，共新增 7 项
+- 业务边界：只保留已实现的 `UserRegister`；登录、验证码、资料查询和修改方法不增加伪业务实现
+- 静态验证：协议去除注释和空白后与老师服务端版本一致，旧 C++ 命名空间引用已清除，新增 7 个测试均有简体中文函数尾注释，`git diff --check` 通过
+- 本地限制：当前 Windows 终端没有 CMake、Ninja 和 protoc，未声称完成本机编译
+- 剩余问题：同步功能分支，在 Ubuntu 22.04 干净构建并验证预计 45 项 CTest

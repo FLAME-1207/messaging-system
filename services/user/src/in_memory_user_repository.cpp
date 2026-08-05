@@ -6,8 +6,8 @@
 namespace im::user {
 
 InsertNicknameResult InMemoryUserRepository::InsertNickname(const std::string& nickname) {
-    std::lock_guard<std::mutex> lock(mutex_);
-    const auto [iterator, inserted] = nicknames_.insert(nickname);
+    std::lock_guard<std::mutex> lock(_mutex);
+    const auto [iterator, inserted] = _nicknames.insert(nickname);
     static_cast<void>(iterator);
     return inserted
         ? InsertNicknameResult::inserted

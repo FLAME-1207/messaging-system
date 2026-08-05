@@ -8,9 +8,9 @@
 
 Ubuntu 22.04 已在提交 `83da6bc` 完成干净构建，CTest 38/38 通过且脚本退出码为 0；其中包含原有 30 项回归测试和新增的 8 项 `base.proto` 契约测试。
 
-课程公共 `base.proto` 的学习、实现和 Linux 验收已经完成。当前唯一任务是完成 `feature/base-proto` 分支收尾并合并到 `master`，合并前不横向安装或接入新的第三方组件。
+课程公共 `base.proto` 的学习、实现、Linux 验收和分支合并已经完成。当前唯一任务是学习、对齐并测试课程用户服务 RPC 协议，不横向安装或接入新的第三方组件。
 
-`feature/base-proto` 已加入协议、独立生成目标和 8 项契约测试，并于 2026-08-05 在 Ubuntu 22.04 验收通过；当前等待记录验收结果并合并分支。
+`master` 已快进到 `bc1afe6`。`feature/user-proto` 已对齐课程用户协议、迁移包名并新增 7 项契约测试，目前等待 Ubuntu 22.04 完整编译验证；登录、资料修改等新业务处理以及 Etcd、ODB、Redis、Elasticsearch 暂不实现。
 
 ## 路线入口
 
@@ -134,6 +134,7 @@ g++ -std=c++17 -Wall -Wextra -Wpedantic apps\bootstrap\main.cpp -o build\manual\
 - `docs/brpc-preparation.md`：brpc 课程内容、官方差异和后续接入验收顺序。
 - `docs/user-registration-rpc.md`：第一个用户注册 RPC 的流程、边界和后续持久化替换点。
 - `docs/base-protocol.md`：公共用户、会话、消息、文件结构以及 optional/oneof 兼容规则。
+- `docs/user-protocol.md`：用户服务 RPC 分类、内外部接口、字段存在性和包名兼容边界。
 - `docs/collaboration.md`：日常协作和任务交接格式。
 
 客户端跟随老师仓库使用 Qt 6 + Qt Widgets，目标平台为 Windows；在公共协议稳定后创建骨架，并按网关开放的业务逐项接入。

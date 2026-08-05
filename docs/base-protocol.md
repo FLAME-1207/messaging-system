@@ -6,7 +6,7 @@
 
 如果每个服务分别定义一套 `UserInfo` 或 `MessageInfo`，字段很容易发生漂移：一个服务把字段 3 当昵称，另一个服务把字段 3 当手机号。公共协议的价值就是让字段名称、类型和编号只有一个权威来源。
 
-本项目保留课程 `bite_im` 包名和老师服务端的字段编号，生成的 C++ 类型位于 `bite_im::` 命名空间。当前 `im.rpc.user` 仍是独立的注册 RPC 原型；本任务不修改它。
+本项目保留课程 `bite_im` 包名和老师服务端的字段编号，生成的 C++ 类型位于 `bite_im::` 命名空间。注册 RPC 最初使用阶段性 `im.rpc.user` 包，后续用户协议任务已经统一迁移为 `bite_im`。
 
 老师文件中的 `cc_generic_services` 只影响 `service` 代码生成；`base.proto` 没有定义 RPC service，因此本项目不加入这个无效选项。
 
@@ -52,7 +52,7 @@ content.mutable_string_message()->set_content("mismatched");
 - 客户端没有上传 `file_size`；
 - 客户端明确上传了大小为 0 的空文件。
 
-项目固定 protoc 3.12.4。该版本的 proto3 optional 仍需显式传入 `--experimental_allow_proto3_optional`；从 3.15 起才默认启用。项目因此只为 `base.proto` 使用显式 `protoc` 生成命令，而不是假定 CMake 3.22 的 `protobuf_generate_cpp()` 能传递该选项。
+项目固定 protoc 3.12.4。该版本的 proto3 optional 仍需显式传入 `--experimental_allow_proto3_optional`；从 3.15 起才默认启用。项目因此为使用 optional 的 `base.proto` 和 `user.proto` 使用显式 `protoc` 生成命令，而不是假定 CMake 3.22 的 `protobuf_generate_cpp()` 能传递该选项。
 
 参考：[Protobuf 字段存在性说明](https://protobuf.dev/programming-guides/field_presence/)、[Protobuf 3.12.0 发布说明](https://github.com/protocolbuffers/protobuf/releases/tag/v3.12.0)、[CMake 3.22 FindProtobuf](https://cmake.org/cmake/help/v3.22/module/FindProtobuf.html)。
 

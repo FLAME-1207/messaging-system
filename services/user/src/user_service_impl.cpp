@@ -51,7 +51,7 @@ bool IsPasswordValid(std::string_view password) {
 void SetFailure(
     const std::string& request_id,
     std::string_view error_message,
-    im::rpc::user::UserRegisterRsp* response) {
+    bite_im::UserRegisterRsp* response) {
     response->set_request_id(request_id);
     response->set_success(false);
     response->set_errmsg(error_message.data(), error_message.size());
@@ -60,16 +60,16 @@ void SetFailure(
 } // namespace
 
 UserServiceImpl::UserServiceImpl(std::shared_ptr<UserRepository> repository)
-    : repository_(std::move(repository)) {
-    if (repository_ == nullptr) {
+    : _repository(std::move(repository)) {
+    if (_repository == nullptr) {
         throw std::invalid_argument("user repository must not be null");
     }
 } // UserServiceImpl：绑定用户仓储并拒绝缺失仓储的无效服务实例
 
 void UserServiceImpl::UserRegister(
     google::protobuf::RpcController* controller,
-    const im::rpc::user::UserRegisterReq* request,
-    im::rpc::user::UserRegisterRsp* response,
+    const bite_im::UserRegisterReq* request,
+    bite_im::UserRegisterRsp* response,
     google::protobuf::Closure* done) {
     brpc::ClosureGuard done_guard(done);
     static_cast<void>(controller);
@@ -86,7 +86,7 @@ void UserServiceImpl::UserRegister(
         return;
     }
 
-    if (repository_->InsertNickname(request->nickname()) ==
+    if (_repository->InsertNickname(request->nickname()) ==
         InsertNicknameResult::already_exists) {
         SetFailure(request->request_id(), "用户名已存在", response);
         IM_LOG_WARN("注册请求 {} 的用户名已存在", request->request_id());

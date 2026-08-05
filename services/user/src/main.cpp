@@ -70,4 +70,4 @@ int main(int argc, char* argv[]) {
     server.RunUntilAskedToQuit();
     im::logging::Shutdown();
     return EXIT_SUCCESS;
-} // main：解析配置并启动提供用户名注册接口的 brpc 用户服务
+} // main：初始化日志与监听配置，将用户服务注册到 brpc 并在指定地址启动

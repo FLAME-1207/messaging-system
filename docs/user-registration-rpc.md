@@ -2,7 +2,7 @@
 
 ## 本阶段目标
 
-本阶段只实现课程用户服务中的第一个业务接口：用户名注册。接口沿用课程的核心命名和字段：`UserRegisterReq`、`UserRegisterRsp` 与 `UserService.UserRegister`，但放在项目自己的 `im.rpc.user` 包中，避免直接复制课程完整实现。
+本阶段只实现课程用户服务中的第一个业务接口：用户名注册。接口沿用课程的核心命名和字段：`UserRegisterReq`、`UserRegisterRsp` 与 `UserService.UserRegister`。原型最初使用 `im.rpc.user` 包；在完整用户协议对齐阶段已经迁移为课程 `bite_im` 包，注册业务规则保持不变。
 
 当前调用链如下：
 

@@ -61,8 +61,8 @@ bool InitializeUserServiceChannel(brpc::Channel* channel, int port) {
 class RunningUserService final {
 public:
     RunningUserService()
-        : repository_(std::make_shared<im::user::InMemoryUserRepository>()),
-          service_(repository_) {
+        : _repository(std::make_shared<im::user::InMemoryUserRepository>()),
+          _service(_repository) {
     } // RunningUserService：创建使用独立内存仓储的用户 RPC 测试服务
 
     ~RunningUserService() {
@@ -73,59 +73,59 @@ public:
     RunningUserService& operator=(const RunningUserService&) = delete;
 
     bool Start() {
-        if (server_.AddService(&service_, brpc::SERVER_DOESNT_OWN_SERVICE) != 0) {
+        if (_server.AddService(&_service, brpc::SERVER_DOESNT_OWN_SERVICE) != 0) {
             return false;
         }
 
-        port_ = FindAvailableUserServicePort();
-        if (port_ <= 0) {
+        _port = FindAvailableUserServicePort();
+        if (_port <= 0) {
             return false;
         }
 
         brpc::ServerOptions options;
         options.has_builtin_services = false;
         options.num_threads = 2;
-        if (server_.Start(port_, &options) != 0) {
+        if (_server.Start(_port, &options) != 0) {
             return false;
         }
 
-        running_ = true;
+        _running = true;
         return true;
     } // Start：将用户业务实现加入 brpc 并在本机临时端口启动服务
 
     void Stop() {
-        if (!running_) {
+        if (!_running) {
             return;
         }
 
-        server_.Stop(0);
-        server_.Join();
-        running_ = false;
+        _server.Stop(0);
+        _server.Join();
+        _running = false;
     } // Stop：停止用户 RPC 测试服务并等待正在处理的请求结束
 
     int port() const {
-        return port_;
+        return _port;
     } // port：返回用户 RPC 测试服务当前监听端口
 
 private:
-    std::shared_ptr<im::user::InMemoryUserRepository> repository_;
-    im::user::UserServiceImpl service_;
-    brpc::Server server_;
-    int port_{-1};
-    bool running_{false};
+    std::shared_ptr<im::user::InMemoryUserRepository> _repository;
+    im::user::UserServiceImpl _service;
+    brpc::Server _server;
+    int _port{-1};
+    bool _running{false};
 };
 
-im::rpc::user::UserRegisterRsp RegisterUser(
-    im::rpc::user::UserService_Stub* stub,
+bite_im::UserRegisterRsp RegisterUser(
+    bite_im::UserService_Stub* stub,
     const std::string& request_id,
     const std::string& nickname,
     const std::string& password) {
-    im::rpc::user::UserRegisterReq request;
+    bite_im::UserRegisterReq request;
     request.set_request_id(request_id);
     request.set_nickname(nickname);
     request.set_password(password);
 
-    im::rpc::user::UserRegisterRsp response;
+    bite_im::UserRegisterRsp response;
     brpc::Controller controller;
     stub->UserRegister(&controller, &request, &response, nullptr);
     EXPECT_FALSE(controller.Failed()) << controller.ErrorText();
@@ -138,7 +138,7 @@ TEST(UserRegistrationRpcTest, RegistersValidNickname) {
 
     brpc::Channel channel;
     ASSERT_TRUE(InitializeUserServiceChannel(&channel, server.port()));
-    im::rpc::user::UserService_Stub stub(&channel);
+    bite_im::UserService_Stub stub(&channel);
 
     const auto response = RegisterUser(&stub, "register-1", "alice_01", "Pass123");
 
@@ -153,7 +153,7 @@ TEST(UserRegistrationRpcTest, RejectsDuplicateNickname) {
 
     brpc::Channel channel;
     ASSERT_TRUE(InitializeUserServiceChannel(&channel, server.port()));
-    im::rpc::user::UserService_Stub stub(&channel);
+    bite_im::UserService_Stub stub(&channel);
 
     ASSERT_TRUE(RegisterUser(&stub, "register-1", "alice_01", "Pass123").success());
     const auto response = RegisterUser(&stub, "register-2", "alice_01", "Other456");
@@ -169,7 +169,7 @@ TEST(UserRegistrationRpcTest, EnforcesNicknameBoundaries) {
 
     brpc::Channel channel;
     ASSERT_TRUE(InitializeUserServiceChannel(&channel, server.port()));
-    im::rpc::user::UserService_Stub stub(&channel);
+    bite_im::UserService_Stub stub(&channel);
 
     EXPECT_TRUE(RegisterUser(&stub, "min-name", "abc", "Pass123").success());
     EXPECT_TRUE(RegisterUser(&stub, "max-name", "abcdefghijklmno", "Pass456").success());
@@ -184,7 +184,7 @@ TEST(UserRegistrationRpcTest, EnforcesPasswordBoundaries) {
 
     brpc::Channel channel;
     ASSERT_TRUE(InitializeUserServiceChannel(&channel, server.port()));
-    im::rpc::user::UserService_Stub stub(&channel);
+    bite_im::UserService_Stub stub(&channel);
 
     EXPECT_TRUE(RegisterUser(&stub, "min-pass", "user001", "Abc123").success());
     EXPECT_TRUE(RegisterUser(&stub, "max-pass", "user002", "Abcdefghijk1234").success());

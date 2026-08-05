@@ -104,7 +104,7 @@ Qt 客户端通过 HTTP 向网关发起请求，通过 WebSocket 接收通知；
 3. 再扩充 `user.proto`，不在同一任务中实现全部用户业务；
 4. 依次整理 file、speech、transmite、message、friend、notify、gateway 协议。
 
-第一项完成结果：`base.proto` 已在提交 `83da6bc` 实现，并于 2026-08-05 在 Ubuntu 22.04 通过 CTest 38/38，验证脚本退出码为 0。其余协议尚未开始。
+第一项完成结果：`base.proto` 已在提交 `83da6bc` 实现，并于 2026-08-05 在 Ubuntu 22.04 通过 CTest 38/38，验证脚本退出码为 0；随后合并到 `master@bc1afe6`。当前开始第二项用户服务 RPC 协议，其余协议尚未开始。
 
 ### C. 按使用点建立公共模块
 
@@ -137,15 +137,16 @@ Qt 客户端通过 HTTP 向网关发起请求，通过 WebSocket 接收通知；
 
 当前唯一允许推进的任务是：
 
-> 记录 `base.proto` 的 Linux 验收结果，并将 `feature/base-proto` 合并到 `master`。
+> 学习、对齐并测试课程用户服务 RPC 协议。
 
-学习说明见 [base-protocol.md](base-protocol.md)。
+学习说明见 [user-protocol.md](user-protocol.md)。
 
-协议实现任务已经完成：
+本任务只包含：
 
-1. 理解用户、会话、消息和文件公共结构在 7 个服务之间的共享关系；
-2. 新增最小 `base.proto`；
-3. 补充序列化成功、截断失败、默认值、字段存在性和 oneof 边界测试；
-4. 在 Ubuntu 22.04 完成干净构建和完整 CTest。
+1. 理解认证、个人资料查询和资料修改三组接口，以及客户端/内部 RPC 边界；
+2. 对齐老师服务端 `user.proto` 的字段与 11 个 RPC；
+3. 处理 Protobuf 3.12.4 optional 生成和包名迁移；
+4. 补充描述符、序列化、字段存在性、map/repeated、二进制和截断边界测试；
+5. 保持现有真实注册 RPC 测试通过，并在 Ubuntu 22.04 完成完整 CTest。
 
-验收结果为 CTest 38/38、0 个失败、总耗时 0.60 秒，脚本退出码为 0。当前只完成验收记录和分支合并；合并前不扩展其他服务协议，不安装 Elasticsearch、ODB、cpp-httplib 或 websocketpp，不开始 RabbitMQ 业务封装，也不扩展新的微服务。
+本任务只定义协议契约，不实现新增用户业务；完成前不扩展其他服务协议，不安装 Elasticsearch、ODB、cpp-httplib 或 websocketpp，不开始 RabbitMQ 业务封装，也不扩展新的微服务。
