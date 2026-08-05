@@ -104,7 +104,7 @@ Qt 客户端通过 HTTP 向网关发起请求，通过 WebSocket 接收通知；
 3. 再扩充 `user.proto`，不在同一任务中实现全部用户业务；
 4. 依次整理 file、speech、transmite、message、friend、notify、gateway 协议。
 
-第一项 `base.proto` 已合并到 `master@bc1afe6`。第二项用户服务 RPC 协议在 `51436e6` 通过 CTest 45/45 后合并到 `master@cec1d62`。第三项中的文件服务协议已完成本地实现并等待 Linux 验收，其余协议尚未开始。
+第一项 `base.proto` 已合并到 `master@bc1afe6`。第二项用户服务 RPC 协议在 `51436e6` 通过 CTest 45/45 后合并到 `master@cec1d62`。第三项中的文件服务协议已在 `7917b25` 通过 CTest 52/52，当前等待合并；其余协议尚未开始。
 
 ### C. 按使用点建立公共模块
 
@@ -149,6 +149,6 @@ Qt 客户端通过 HTTP 向网关发起请求，通过 WebSocket 接收通知；
 4. 补充描述符、序列化、字段存在性、map/repeated、二进制和截断边界测试；
 5. 保持此前 45 项测试通过，并在 Ubuntu 22.04 完成完整 CTest。
 
-截至 2026-08-05，前 4 项已经完成本地静态验收；当前只等待第 5 项 Linux 干净构建和预计 52 项 CTest。
+截至 2026-08-05，以上 5 项均已完成：Ubuntu 22.04 干净构建通过 CTest 52/52、总耗时 0.60 秒，验证脚本退出码为 0；当前只提交验收记录并合并功能分支。
 
 本任务只定义文件协议契约，不实现文件存储业务；完成前不扩展其他服务协议，不安装 Elasticsearch、ODB、cpp-httplib 或 websocketpp，不开始 RabbitMQ 业务封装，也不扩展新的微服务。

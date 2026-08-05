@@ -6,15 +6,15 @@
 
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
-| 用户 | 阅读文件协议与契约测试，随后提供 Linux 验收结果 | 学习反馈、Linux 验收结果 | 待代码阅读与 Linux 验收 |
-| Codex | 已对齐老师文件协议、生成规则和契约测试 | `proto/rpc/file.proto`、相关测试、CMake 与文档 | 本地静态验收完成 |
+| 用户 | 提交验收记录并合并文件协议功能分支 | Git 提交、推送与分支合并 | 待合并 |
+| Codex | 已完成文件协议实现与 Linux 验收记录 | 验收记录与合并指导 | 已验收 |
 | 另一个 AI | 暂未分配；不得修改当前任务文件 | 暂不修改 | 待分配 |
 
 ## 当前项目位置
 
 老师最终仓库包含网关、用户、好友、文件、语音、消息转发和消息存储 7 个服务。当前项目还没有进入这些服务的完整联调阶段，真实位置是：
 
-> 基础构建与 RPC 能力已验证，`base.proto` 和用户服务 RPC 协议均已通过 Linux 验收并合并；文件服务 RPC 协议与契约测试已落地，等待 Linux 完整验收。
+> 基础构建与 RPC 能力已验证，`base.proto` 和用户服务 RPC 协议均已通过 Linux 验收并合并；文件服务 RPC 协议已通过 CTest 52/52，等待合并功能分支。
 
 已经完成：
 
@@ -29,6 +29,7 @@
 - [x] `feature/base-proto` 快进合并到 `master@bc1afe6` 并推送 Gitee
 - [x] `51436e6` 在 Ubuntu 22.04 干净构建并通过 CTest 45/45（新增 7 项用户协议测试）
 - [x] `feature/user-proto` 快进合并到 `master@cec1d62` 并推送 Gitee
+- [x] `7917b25` 在 Ubuntu 22.04 干净构建并通过 CTest 52/52（新增 7 项文件协议测试）
 
 尚未完成：
 
@@ -36,15 +37,14 @@
 - [ ] Etcd、MySQL/ODB、Redis、Elasticsearch 等正式数据与服务框架
 - [ ] 课程 7 个服务的业务闭环、网关、Qt 联调和 Docker 部署
 
-## 当前唯一任务：学习并对齐课程文件服务 RPC 协议
+## 当前唯一任务：收尾并合并课程文件服务 RPC 协议
 
-目标：先阅读 [docs/file-protocol.md](docs/file-protocol.md)，理解单个/批量上传下载、公共文件结构、optional、repeated/map 和二进制边界；随后只对齐协议、生成规则和契约测试，不实现文件存储业务。
+目标：文件协议学习、实现和 Linux 验收已经完成；记录准确结果并将 `feature/file-proto` 快进合并到 `master`，然后再领取下一项课程任务。
 
 允许修改：
 
-- 新增 `proto/rpc/file.proto` 及其生成规则；
-- 文件协议契约测试；
-- 与本任务直接相关的 CMake 和说明文档。
+- 当前验收记录和项目状态文档；
+- Git 提交、推送与 fast-forward 分支合并。
 
 验收条件：
 
@@ -64,7 +64,8 @@
 - [x] 完成文件协议学习材料和最小验收范围
 - [x] 用户完成学习验收问题
 - [x] 对齐协议、生成规则和契约测试
-- [ ] Ubuntu 22.04 干净构建和完整 CTest
+- [x] Ubuntu 22.04 干净构建和完整 CTest（52/52，退出码 0）
+- [ ] 提交验收记录并将 `feature/file-proto` 合并到 `master`
 
 ## 课程阶段队列
 
@@ -74,7 +75,8 @@
 
 - [x] 只新增并测试 `base.proto`：`UserInfo`、`ChatSessionInfo`、`MessageType`、`MessageContent`、`MessageInfo` 和文件数据结构
 - [x] 对齐并测试用户服务 RPC
-- [ ] 依次整理文件、语音、消息转发、消息存储、好友和通知 RPC
+- [x] 对齐并测试文件服务 RPC
+- [ ] 依次整理语音、消息转发、消息存储、好友和通知 RPC
 - [ ] 最后整理网关 HTTP 路径、请求/响应正文和 WebSocket 通知协议
 - [ ] 建立 Qt 可复用的公共协议生成入口，保持客户端与内部 RPC 边界
 
@@ -390,3 +392,14 @@
 - 静态验证：协议归一化比对通过，8 个消息、4 个 RPC、9 个 optional、7 个测试和 7 个中文函数尾注释计数正确，`git diff --check` 通过
 - 本地限制：当前 Windows 终端没有 CMake、Ninja 和 protoc，未声称完成本机编译
 - 剩余问题：用户阅读代码后同步功能分支，在 Ubuntu 22.04 干净构建并验证预计 52 项 CTest
+
+### 2026-08-05 - 用户 - 文件服务 RPC 协议 Ubuntu Linux 验收
+
+- 分支：`feature/file-proto`
+- 验收提交：`7917b25 feat(proto): 对齐文件服务RPC协议`
+- 环境：Ubuntu 22.04、brpc 1.16.0、Protobuf/protoc 3.12.4
+- 验证命令：`bash -n scripts/linux/verify_project_brpc.sh`、`IM_BUILD_JOBS=2 bash scripts/linux/verify_project_brpc.sh`、`echo $?`
+- 验证结果：CTest 52/52 通过，0 个失败，总测试时间 0.60 秒；验证脚本退出码为 `0`
+- 标签结果：`brpc` 与 `config` 标签各包含 8 项测试，原有真实 RPC 与配置测试未回退
+- 回归结论：新增 7 项文件协议契约测试全部通过，此前 45 项基础、Protobuf、Echo、配置、注册 RPC、`base.proto` 和用户协议测试未回退
+- 阶段结论：文件服务 RPC 协议的学习、实现和 Linux 验收门槛已关闭；剩余工作是提交本验收记录并将功能分支合并到 `master`
