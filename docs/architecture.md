@@ -126,4 +126,4 @@ flowchart LR
 
 项目已经验证 CMake、GTest、spdlog、gflags、Protobuf 和 brpc 基础链路，并完成用户注册 RPC 原型；尚未正式接入 Etcd、MySQL/ODB、Redis、Elasticsearch、RabbitMQ、HTTP 网关或 WebSocket。
 
-`51436e6` 已在 Ubuntu 22.04 完成干净构建并通过 CTest 45/45，其中包括新增的 7 项用户协议契约测试；`base.proto` 已合并到 `master@bc1afe6`，用户协议功能分支当前等待合并。此阶段未搭建新组件，也未实现新增用户业务。
+`51436e6` 已在 Ubuntu 22.04 完成干净构建并通过 CTest 45/45，其中包括新增的 7 项用户协议契约测试；相关修改已合并到 `master@cec1d62`。文件服务 RPC 协议、生成规则和 7 项契约测试已在 `feature/file-proto` 落地，等待 Linux 回归；本阶段不搭建文件存储、Etcd 或新的业务服务。

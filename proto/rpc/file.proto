@@ -1,0 +1,77 @@
+syntax = "proto3";
+
+package bite_im;
+
+import "base.proto";
+
+option cc_generic_services = true;
+
+// 下载单个文件。调用方既可以携带可信用户 ID，也可以携带待鉴权的会话 ID。
+message GetSingleFileReq {
+    string request_id = 1;
+    string file_id = 2;
+    optional string user_id = 3;
+    optional string session_id = 4;
+}
+
+message GetSingleFileRsp {
+    string request_id = 1;
+    bool success = 2;
+    string errmsg = 3;
+    // optional 用于区分“没有返回文件对象”和“返回了零字节文件”。
+    optional FileDownloadData file_data = 4;
+}
+
+// 批量下载保留请求中的文件 ID 顺序和重复项。
+message GetMultiFileReq {
+    string request_id = 1;
+    optional string user_id = 2;
+    optional string session_id = 3;
+    repeated string file_id_list = 4;
+}
+
+message GetMultiFileRsp {
+    string request_id = 1;
+    bool success = 2;
+    string errmsg = 3;
+    // 响应按文件 ID 建立索引；map 不承诺遍历顺序，也不保留重复键。
+    map<string, FileDownloadData> file_data = 4;
+}
+
+// 上传单个文件，文件名、声明大小和原始字节由公共协议统一描述。
+message PutSingleFileReq {
+    string request_id = 1;
+    optional string user_id = 2;
+    optional string session_id = 3;
+    FileUploadData file_data = 4;
+}
+
+message PutSingleFileRsp {
+    string request_id = 1;
+    bool success = 2;
+    string errmsg = 3;
+    // 上传成功后返回可供聊天消息引用的文件元信息。
+    FileMessageInfo file_info = 4;
+}
+
+// 批量上传的输入和输出均为有序列表，结果关联规则由后续业务层约定。
+message PutMultiFileReq {
+    string request_id = 1;
+    optional string user_id = 2;
+    optional string session_id = 3;
+    repeated FileUploadData file_data = 4;
+}
+
+message PutMultiFileRsp {
+    string request_id = 1;
+    bool success = 2;
+    string errmsg = 3;
+    repeated FileMessageInfo file_info = 4;
+}
+
+service FileService {
+    rpc GetSingleFile(GetSingleFileReq) returns (GetSingleFileRsp);
+    rpc GetMultiFile(GetMultiFileReq) returns (GetMultiFileRsp);
+    rpc PutSingleFile(PutSingleFileReq) returns (PutSingleFileRsp);
+    rpc PutMultiFile(PutMultiFileReq) returns (PutMultiFileRsp);
+}

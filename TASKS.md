@@ -6,15 +6,15 @@
 
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
-| 用户 | 已完成用户协议学习复述和 Linux 复验，下一步合并功能分支 | Git 提交、推送与分支合并 | 待合并 |
-| Codex | 已实现并验收老师用户协议、生成规则和契约测试 | 验收记录与合并指导 | 已验收 |
+| 用户 | 阅读文件协议与契约测试，随后提供 Linux 验收结果 | 学习反馈、Linux 验收结果 | 待代码阅读与 Linux 验收 |
+| Codex | 已对齐老师文件协议、生成规则和契约测试 | `proto/rpc/file.proto`、相关测试、CMake 与文档 | 本地静态验收完成 |
 | 另一个 AI | 暂未分配；不得修改当前任务文件 | 暂不修改 | 待分配 |
 
 ## 当前项目位置
 
 老师最终仓库包含网关、用户、好友、文件、语音、消息转发和消息存储 7 个服务。当前项目还没有进入这些服务的完整联调阶段，真实位置是：
 
-> 基础构建与 RPC 能力已验证，`UserRegister` 内存仓储原型、课程 `base.proto` 和用户服务 RPC 协议均已通过 Linux 验收；当前等待合并用户协议功能分支。
+> 基础构建与 RPC 能力已验证，`base.proto` 和用户服务 RPC 协议均已通过 Linux 验收并合并；文件服务 RPC 协议与契约测试已落地，等待 Linux 完整验收。
 
 已经完成：
 
@@ -28,6 +28,7 @@
 - [x] `83da6bc` 在 Ubuntu 22.04 干净构建并通过 CTest 38/38（新增 8 项 `base.proto` 测试）
 - [x] `feature/base-proto` 快进合并到 `master@bc1afe6` 并推送 Gitee
 - [x] `51436e6` 在 Ubuntu 22.04 干净构建并通过 CTest 45/45（新增 7 项用户协议测试）
+- [x] `feature/user-proto` 快进合并到 `master@cec1d62` 并推送 Gitee
 
 尚未完成：
 
@@ -35,36 +36,35 @@
 - [ ] Etcd、MySQL/ODB、Redis、Elasticsearch 等正式数据与服务框架
 - [ ] 课程 7 个服务的业务闭环、网关、Qt 联调和 Docker 部署
 
-## 当前唯一任务：收尾并合并课程用户服务 RPC 协议
+## 当前唯一任务：学习并对齐课程文件服务 RPC 协议
 
-目标：用户协议的学习、实现与 Linux 验收已经完成；记录准确结果，将 `feature/user-proto` 合并到 `master` 后再领取下一项课程任务。
+目标：先阅读 [docs/file-protocol.md](docs/file-protocol.md)，理解单个/批量上传下载、公共文件结构、optional、repeated/map 和二进制边界；随后只对齐协议、生成规则和契约测试，不实现文件存储业务。
 
 允许修改：
 
-- `proto/rpc/user.proto` 及其生成规则；
-- 用户协议契约测试，以及维持现有注册 RPC 编译所需的命名空间引用；
+- 新增 `proto/rpc/file.proto` 及其生成规则；
+- 文件协议契约测试；
 - 与本任务直接相关的 CMake 和说明文档。
 
 验收条件：
 
-- 用户能够说明认证、资料查询、资料修改三组接口，以及 `GetMultiUserInfo` 为什么是内部接口；
-- 能够解释 optional 的“未设置/显式空值”差异，以及 `package` 改动为什么会改变 C++ 命名空间和 brpc 服务全名；
-- 对齐老师服务端固定提交 `0238559` 的字段名称、类型、编号、imports 和 11 个 RPC；
+- 用户能够说明 4 个文件 RPC、上传/下载公共结构以及单个/批量接口的区别；
+- 能够解释 optional 文件数据、空文件、声明大小与真实字节数，以及 map/repeated 的语义差异；
+- 对齐老师服务端固定提交 `0238559` 的字段名称、类型、编号、imports 和 4 个 RPC；
 - Protobuf 3.12.4 能生成 C++，描述符、optional、repeated/map、二进制和截断边界测试通过；
-- 原有 Echo、配置、`base.proto` 和真实用户注册 RPC 测试不回退；
+- 原有 Echo、配置、`base.proto`、用户协议和真实用户注册 RPC 测试不回退；
 - 在 Ubuntu 22.04 完成干净构建和全部 CTest，并记录准确结果。
 
-本任务禁止：实现登录、验证码、资料查询或修改处理；接入 Etcd/ODB/Elasticsearch/Redis/RabbitMQ；安装 cpp-httplib/websocketpp；或同时创建其他服务协议。
+本任务禁止：实现文件读写或落盘；接入 Etcd/ODB/Elasticsearch/Redis/RabbitMQ；安装 cpp-httplib/websocketpp；或同时创建其他服务协议。
 
 当前实现状态：
 
-- [x] 创建 `feature/user-proto` 独立功能分支
-- [x] 核对老师服务端与 Qt 客户端 `user.proto` 的接口差异
-- [x] 完成用户协议学习材料和最小验收范围
+- [x] 创建 `feature/file-proto` 独立功能分支
+- [x] 核对老师服务端与 Qt 客户端 `file.proto` 的接口差异
+- [x] 完成文件协议学习材料和最小验收范围
 - [x] 用户完成学习验收问题
 - [x] 对齐协议、生成规则和契约测试
-- [x] Ubuntu 22.04 干净构建和完整 CTest（45/45，退出码 0）
-- [ ] 提交验收记录并将 `feature/user-proto` 合并到 `master`
+- [ ] Ubuntu 22.04 干净构建和完整 CTest
 
 ## 课程阶段队列
 
@@ -357,3 +357,36 @@
 - 标签结果：`brpc` 与 `config` 标签各包含 8 项测试，原有真实 RPC 与配置测试未回退
 - 回归结论：新增 7 项用户协议契约测试全部通过，此前 38 项基础、Protobuf、Echo、配置、注册 RPC 和 `base.proto` 测试未回退
 - 阶段结论：用户服务 RPC 协议的学习、实现和 Linux 验收门槛已关闭；剩余工作是提交本验收记录并将功能分支合并到 `master`
+
+### 2026-08-05 - 用户与 Codex - 用户协议合并与文件协议任务启动
+
+- 合并结果：`feature/user-proto` 以 fast-forward 方式合并并推送到 `master@cec1d62`
+- 新分支：从 `master@cec1d62` 创建 `feature/file-proto`
+- 老师核对基线：公开仓库固定提交 `0238559` 的服务端与 Qt 客户端 `file.proto`
+- 接口范围：单个下载、批量下载、单个上传和批量上传共 4 个 RPC
+- 差异结论：服务端批量下载响应使用以文件 ID 为键的 map，Qt 版本使用 repeated；单文件响应的 message presence 写法也不同
+- 当前边界：先学习并建立文件 RPC 协议契约，不实现文件存储、服务注册或其他业务协议
+
+### 2026-08-05 - 用户 - 文件服务 RPC 协议学习验收
+
+- 分支：`feature/file-proto`
+- 学习材料：`docs/file-protocol.md`
+- 上传响应：能够说明返回 `FileMessageInfo` 便于消息系统保存和转发文件引用，也避免重复回传完整内容
+- 大小边界：能够说明 Protobuf 不校验声明大小与真实字节数，必须由后续文件服务拒绝不一致输入
+- 容器语义：理解 repeated 保留顺序和重复元素，map 按唯一键查询且不保证顺序；重复键赋值会覆盖旧值
+- 兼容风险：理解服务端 map 与 Qt repeated 可能发生静默误解析，而不一定明确报错
+- 文件存在性：能够区分未返回 `file_data` 与返回了内容为空的零字节文件，并结合 `success`、`errmsg` 和 presence 判断
+- 验收结论：学习验收通过，进入协议、生成规则和契约测试实现阶段
+
+### 2026-08-05 - Codex - 文件服务 RPC 协议初版
+
+- 分支：`feature/file-proto`
+- 基线提交：`master@cec1d62`
+- 修改文件：`proto/rpc/file.proto`、`proto/CMakeLists.txt`、`tests/file_proto_contract_test.cpp`、`tests/CMakeLists.txt` 及本阶段说明文档
+- 课程对齐：采用老师公开仓库固定提交 `0238559` 的服务端版本，包含 8 个消息、4 个 RPC 和 9 个 proto3 optional 字段；去除注释与空白后逐 token 一致
+- 生成规则：新增 `im_rpc_file_proto` / `im::rpc_file_proto`，显式启用 Protobuf 3.12.4 的 optional 开关并依赖 `im::base_proto`
+- 测试覆盖：新增 7 项契约测试，覆盖描述符、关键字段、presence、含零字节的二进制与空文件、repeated/map、大小不一致仍可编码及截断失败
+- 业务边界：没有实现文件读写、大小和权限校验、Etcd 注册或文件服务进程
+- 静态验证：协议归一化比对通过，8 个消息、4 个 RPC、9 个 optional、7 个测试和 7 个中文函数尾注释计数正确，`git diff --check` 通过
+- 本地限制：当前 Windows 终端没有 CMake、Ninja 和 protoc，未声称完成本机编译
+- 剩余问题：用户阅读代码后同步功能分支，在 Ubuntu 22.04 干净构建并验证预计 52 项 CTest

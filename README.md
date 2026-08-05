@@ -8,9 +8,9 @@
 
 Ubuntu 22.04 已在提交 `51436e6` 完成干净构建，CTest 45/45 通过且脚本退出码为 0；其中包含此前 38 项回归测试和新增的 7 项用户协议契约测试。
 
-课程用户服务 RPC 协议的学习、实现和 Linux 验收已经完成。当前唯一任务是记录结果并将 `feature/user-proto` 合并到 `master`，合并前不横向安装或接入新的第三方组件。
+课程用户服务 RPC 协议的学习、实现、Linux 验收和分支合并已经完成。文件服务 RPC 协议的学习、字段对齐、生成规则和契约测试也已在功能分支完成，当前唯一剩余验收是 Ubuntu 22.04 干净构建与完整 CTest，不横向安装或接入新的第三方组件。
 
-`feature/user-proto@51436e6` 已对齐课程用户协议、迁移包名并通过 Ubuntu 22.04 完整验证，目前等待验收记录提交和分支合并；登录、资料修改等新业务处理以及 Etcd、ODB、Redis、Elasticsearch 暂不实现。
+用户协议已合并到 `master@cec1d62`。`feature/file-proto` 已按老师服务端固定版本加入单个/批量上传下载的 8 个消息、4 个 RPC 和 7 项契约测试；暂不实现文件落盘、大小限制、Etcd 注册或完整文件服务。
 
 ## 路线入口
 
@@ -135,6 +135,7 @@ g++ -std=c++17 -Wall -Wextra -Wpedantic apps\bootstrap\main.cpp -o build\manual\
 - `docs/user-registration-rpc.md`：第一个用户注册 RPC 的流程、边界和后续持久化替换点。
 - `docs/base-protocol.md`：公共用户、会话、消息、文件结构以及 optional/oneof 兼容规则。
 - `docs/user-protocol.md`：用户服务 RPC 分类、内外部接口、字段存在性和包名兼容边界。
+- `docs/file-protocol.md`：单个/批量文件 RPC、map/repeated 差异、二进制和大小校验边界。
 - `docs/collaboration.md`：日常协作和任务交接格式。
 
 客户端跟随老师仓库使用 Qt 6 + Qt Widgets，目标平台为 Windows；在公共协议稳定后创建骨架，并按网关开放的业务逐项接入。

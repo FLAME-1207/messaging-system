@@ -18,9 +18,11 @@ endif()
 include(GoogleTest)
 gtest_discover_tests(im_unit_tests DISCOVERY_MODE PRE_TEST)
 
-if(TARGET im_base_proto AND TARGET im_rpc_echo_proto AND TARGET im_rpc_user_proto)
+if(TARGET im_base_proto AND TARGET im_rpc_echo_proto AND TARGET im_rpc_user_proto
+   AND TARGET im_rpc_file_proto)
     add_executable(im_proto_tests
         base_proto_test.cpp
+        file_proto_contract_test.cpp
         protobuf_echo_test.cpp
         user_proto_contract_test.cpp
     )
@@ -29,6 +31,7 @@ if(TARGET im_base_proto AND TARGET im_rpc_echo_proto AND TARGET im_rpc_user_prot
         PRIVATE
             im::base_proto
             im::rpc_echo_proto
+            im::rpc_file_proto
             im::rpc_user_proto
             GTest::gtest_main
     )

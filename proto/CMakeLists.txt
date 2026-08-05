@@ -126,3 +126,56 @@ target_link_libraries(im_rpc_user_proto
         im::base_proto
         protobuf::libprotobuf
 )
+
+set(IM_RPC_FILE_PROTO
+    "${CMAKE_CURRENT_SOURCE_DIR}/rpc/file.proto"
+)
+
+set(IM_RPC_FILE_PROTO_SOURCES
+    "${CMAKE_CURRENT_BINARY_DIR}/file.pb.cc"
+)
+
+set(IM_RPC_FILE_PROTO_HEADERS
+    "${CMAKE_CURRENT_BINARY_DIR}/file.pb.h"
+)
+
+# file.proto 使用 proto3 optional；显式传入实验开关以兼容固定的 Protobuf 3.12.4。
+add_custom_command(
+    OUTPUT
+        ${IM_RPC_FILE_PROTO_SOURCES}
+        ${IM_RPC_FILE_PROTO_HEADERS}
+    COMMAND protobuf::protoc
+    ARGS
+        "--cpp_out=${CMAKE_CURRENT_BINARY_DIR}"
+        "--proto_path=${CMAKE_CURRENT_SOURCE_DIR}/rpc"
+        "--proto_path=${CMAKE_CURRENT_SOURCE_DIR}"
+        "--experimental_allow_proto3_optional"
+        "${IM_RPC_FILE_PROTO}"
+    DEPENDS
+        "${IM_RPC_FILE_PROTO}"
+        "${IM_BASE_PROTO}"
+        protobuf::protoc
+    COMMENT "Generating C++ sources for rpc/file.proto"
+    VERBATIM
+)
+
+add_library(im_rpc_file_proto STATIC
+    ${IM_RPC_FILE_PROTO_SOURCES}
+    ${IM_RPC_FILE_PROTO_HEADERS}
+)
+
+add_library(im::rpc_file_proto ALIAS im_rpc_file_proto)
+
+# file.pb.h 会包含生成的 base.pb.h，显式保证公共协议先完成生成。
+add_dependencies(im_rpc_file_proto im_base_proto)
+
+target_include_directories(im_rpc_file_proto
+    PUBLIC
+        "${CMAKE_CURRENT_BINARY_DIR}"
+)
+
+target_link_libraries(im_rpc_file_proto
+    PUBLIC
+        im::base_proto
+        protobuf::libprotobuf
+)
