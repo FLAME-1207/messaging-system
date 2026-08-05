@@ -6,11 +6,11 @@
 
 项目已完成 CMake、GTest、spdlog、gflags、Protobuf 与 brpc 基础闭环，并加入用户名注册 RPC、线程安全内存仓储和真实 brpc 集成测试。该实现只是验证分层与 RPC 的原型：数据不会持久化，也尚未接入老师用户服务使用的 MySQL/ODB、Redis、Elasticsearch、Etcd 和文件服务。
 
-Ubuntu 22.04 已在提交 `83da6bc` 完成干净构建，CTest 38/38 通过且脚本退出码为 0；其中包含原有 30 项回归测试和新增的 8 项 `base.proto` 契约测试。
+Ubuntu 22.04 已在提交 `51436e6` 完成干净构建，CTest 45/45 通过且脚本退出码为 0；其中包含此前 38 项回归测试和新增的 7 项用户协议契约测试。
 
-课程公共 `base.proto` 的学习、实现、Linux 验收和分支合并已经完成。当前唯一任务是学习、对齐并测试课程用户服务 RPC 协议，不横向安装或接入新的第三方组件。
+课程用户服务 RPC 协议的学习、实现和 Linux 验收已经完成。当前唯一任务是记录结果并将 `feature/user-proto` 合并到 `master`，合并前不横向安装或接入新的第三方组件。
 
-`master` 已快进到 `bc1afe6`。`feature/user-proto` 已对齐课程用户协议、迁移包名并新增 7 项契约测试，目前等待 Ubuntu 22.04 完整编译验证；登录、资料修改等新业务处理以及 Etcd、ODB、Redis、Elasticsearch 暂不实现。
+`feature/user-proto@51436e6` 已对齐课程用户协议、迁移包名并通过 Ubuntu 22.04 完整验证，目前等待验收记录提交和分支合并；登录、资料修改等新业务处理以及 Etcd、ODB、Redis、Elasticsearch 暂不实现。
 
 ## 路线入口
 
@@ -88,7 +88,7 @@ bash -n scripts/linux/verify_project_brpc.sh
 bash scripts/linux/verify_project_brpc.sh
 ```
 
-该脚本会干净构建项目，并运行基础、Protobuf、Echo、配置解析、用户注册真实 RPC 和 `base.proto` 契约测试。`83da6bc` 已在 Ubuntu 22.04 上通过 38/38 测试。`IM_ENABLE_BRPC` 默认仍为 `OFF`，不会影响 Windows 客户端和未安装 brpc 的基础构建。
+该脚本会干净构建项目，并运行基础、Protobuf、Echo、配置解析、用户注册真实 RPC、`base.proto` 和用户协议契约测试。`51436e6` 已在 Ubuntu 22.04 上通过 45/45 测试。`IM_ENABLE_BRPC` 默认仍为 `OFF`，不会影响 Windows 客户端和未安装 brpc 的基础构建。
 
 启用 brpc 时同时提供以下 gflags RPC 服务配置：
 
