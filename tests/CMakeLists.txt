@@ -18,13 +18,15 @@ endif()
 include(GoogleTest)
 gtest_discover_tests(im_unit_tests DISCOVERY_MODE PRE_TEST)
 
-if(TARGET im_rpc_echo_proto)
+if(TARGET im_base_proto AND TARGET im_rpc_echo_proto)
     add_executable(im_proto_tests
+        base_proto_test.cpp
         protobuf_echo_test.cpp
     )
 
     target_link_libraries(im_proto_tests
         PRIVATE
+            im::base_proto
             im::rpc_echo_proto
             GTest::gtest_main
     )

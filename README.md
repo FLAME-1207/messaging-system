@@ -6,7 +6,11 @@
 
 项目已完成 CMake、GTest、spdlog、gflags、Protobuf 与 brpc 基础闭环，并加入用户名注册 RPC、线程安全内存仓储和真实 brpc 集成测试。该实现只是验证分层与 RPC 的原型：数据不会持久化，也尚未接入老师用户服务使用的 MySQL/ODB、Redis、Elasticsearch、Etcd 和文件服务。
 
-当前唯一任务是在 Ubuntu 22.04 对提交 `cdf7053` 完成干净构建和全部 CTest 复验。复验通过后，从课程公共 `base.proto` 开始回到老师仓库路线，不继续横向安装或同时接入多个组件。
+Ubuntu 22.04 已在提交 `aad1ccc`（业务代码基线 `cdf7053`）完成干净构建，CTest 30/30 通过且脚本退出码为 0。用户注册 RPC 原型的验证门槛已经关闭。
+
+当前唯一任务是学习、对齐并测试课程公共 `base.proto`。本任务只处理公共数据结构、生成规则和序列化边界，不横向安装或接入新的第三方组件。
+
+`feature/base-proto` 已加入协议、独立生成目标和 8 项契约测试，目前等待学习复述和 Ubuntu 22.04 完整编译验证；在 Linux 结果返回前不标记完成。
 
 ## 路线入口
 
@@ -77,14 +81,14 @@ bash scripts/linux/verify_brpc_echo.sh
 
 脚本固定使用 brpc 1.16.0 与 Protobuf 3.12.4，构建并发不超过 2；第三方源码和构建产物保存在项目仓库相邻的 `im-brpc-work/`，不会进入本仓库。
 
-项目自己的 brpc RPC 集成测试也已接入。当前关闭 `cdf7053` 原型时统一执行：
+项目自己的 brpc RPC 集成测试也已接入。需要完整回归时统一执行：
 
 ```bash
 bash -n scripts/linux/verify_project_brpc.sh
 bash scripts/linux/verify_project_brpc.sh
 ```
 
-该脚本会干净构建项目，并运行 Echo、配置解析以及用户注册真实 RPC 测试。脚本全部通过并记录准确 CTest 数量后，才开始 `base.proto`。`IM_ENABLE_BRPC` 默认仍为 `OFF`，不会影响 Windows 客户端和未安装 brpc 的基础构建。
+该脚本会干净构建项目，并运行 Echo、配置解析以及用户注册真实 RPC 测试。`aad1ccc` 已在 Ubuntu 22.04 上通过 30/30 测试，因此 `base.proto` 任务已经解锁。`IM_ENABLE_BRPC` 默认仍为 `OFF`，不会影响 Windows 客户端和未安装 brpc 的基础构建。
 
 启用 brpc 时同时提供以下 gflags RPC 服务配置：
 
@@ -129,6 +133,7 @@ g++ -std=c++17 -Wall -Wextra -Wpedantic apps\bootstrap\main.cpp -o build\manual\
 - `docs/environment.md`：服务器环境、课程依赖版本和分阶段启用规则。
 - `docs/brpc-preparation.md`：brpc 课程内容、官方差异和后续接入验收顺序。
 - `docs/user-registration-rpc.md`：第一个用户注册 RPC 的流程、边界和后续持久化替换点。
+- `docs/base-protocol.md`：公共用户、会话、消息、文件结构以及 optional/oneof 兼容规则。
 - `docs/collaboration.md`：日常协作和任务交接格式。
 
 客户端跟随老师仓库使用 Qt 6 + Qt Widgets，目标平台为 Windows；在公共协议稳定后创建骨架，并按网关开放的业务逐项接入。

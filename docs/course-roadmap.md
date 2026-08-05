@@ -90,10 +90,12 @@ Qt 客户端通过 HTTP 向网关发起请求，通过 WebSocket 接收通知；
 
 ### A. 关闭当前原型
 
-1. 在 Ubuntu 22.04 对提交 `cdf7053` 执行干净构建；
+1. 在 Ubuntu 22.04 对提交 `aad1ccc`（业务代码基线 `cdf7053`）执行干净构建；
 2. 运行全部 CTest；
 3. 将准确命令和结果记录到 `TASKS.md`；
 4. 在验证完成前不修改公共协议或引入新组件。
+
+完成结果：CTest 30/30 通过，0 失败，总耗时 0.53 秒，验证脚本退出码为 0。本门槛已于 2026-08-04 关闭。
 
 ### B. 对齐公共协议
 
@@ -129,14 +131,19 @@ Qt 客户端通过 HTTP 向网关发起请求，通过 WebSocket 接收通知；
 3. 密码摘要、幂等消费、Publisher Confirm、失败重试等增强单独记录；
 4. 压测数据、故障演示和架构说明整理为简历材料。
 
-## 8. 当前唯一下一任务
+## 8. 当前唯一任务
 
 当前唯一允许推进的任务是：
 
-> 在 Ubuntu 22.04 对 `cdf7053` 完成干净构建和全部 CTest 复验。
+> 学习、对齐并测试课程公共协议 `base.proto`。
 
-该验收完成后的第一个代码任务是：
+学习说明见 [base-protocol.md](base-protocol.md)。
 
-> 新增并测试课程公共协议 `base.proto`。
+本任务只包含：
 
-除非当前任务达到验收条件，否则不安装 Elasticsearch、ODB、cpp-httplib 或 websocketpp，不开始 RabbitMQ 业务封装，也不扩展新的微服务。
+1. 理解用户、会话、消息和文件公共结构在 7 个服务之间的共享关系；
+2. 新增最小 `base.proto`；
+3. 补充序列化成功、截断失败、默认值、字段存在性和 oneof 边界测试；
+4. 在 Ubuntu 22.04 完成干净构建和完整 CTest。
+
+除非 `base.proto` 达到验收条件，否则不扩展其他服务协议，不安装 Elasticsearch、ODB、cpp-httplib 或 websocketpp，不开始 RabbitMQ 业务封装，也不扩展新的微服务。

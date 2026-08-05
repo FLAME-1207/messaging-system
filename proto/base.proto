@@ -1,0 +1,85 @@
+syntax = "proto3";
+
+package bite_im;
+
+// 用户公开资料。密码、会话令牌等敏感数据不得放入该结构。
+message UserInfo {
+    string user_id = 1;
+    string nickname = 2;
+    string description = 3;
+    string phone = 4;
+    bytes avatar = 5;
+}
+
+// 客户端展示聊天列表时需要的会话摘要。
+message ChatSessionInfo {
+    // 单聊时保存对方用户 ID；群聊时不设置。
+    optional string single_chat_friend_id = 1;
+    string chat_session_id = 2;
+    string chat_session_name = 3;
+    // 新会话可以没有上一条消息。
+    optional MessageInfo prev_message = 4;
+    // 单聊使用对方头像；群聊可以由客户端使用固定头像。
+    optional bytes avatar = 5;
+}
+
+// 消息正文类型。为保持课程协议兼容，默认值 0 表示文字消息。
+enum MessageType {
+    STRING = 0;
+    IMAGE = 1;
+    FILE = 2;
+    SPEECH = 3;
+}
+
+message StringMessageInfo {
+    string content = 1;
+}
+
+message ImageMessageInfo {
+    // 客户端发送时可以只携带图片数据，文件 ID 由服务端持久化后补充。
+    optional string file_id = 1;
+    optional bytes image_content = 2;
+}
+
+message FileMessageInfo {
+    optional string file_id = 1;
+    optional int64 file_size = 2;
+    optional string file_name = 3;
+    optional bytes file_contents = 4;
+}
+
+message SpeechMessageInfo {
+    optional string file_id = 1;
+    optional bytes file_contents = 2;
+}
+
+// oneof 保证一条消息最多只携带一种正文。
+message MessageContent {
+    MessageType message_type = 1;
+    oneof msg_content {
+        StringMessageInfo string_message = 2;
+        FileMessageInfo file_message = 3;
+        SpeechMessageInfo speech_message = 4;
+        ImageMessageInfo image_message = 5;
+    }
+}
+
+// 一条完整聊天消息。timestamp 使用 Unix 秒级时间戳，与课程实现保持一致。
+message MessageInfo {
+    string message_id = 1;
+    string chat_session_id = 2;
+    int64 timestamp = 3;
+    UserInfo sender = 4;
+    MessageContent message = 5;
+}
+
+message FileDownloadData {
+    string file_id = 1;
+    bytes file_content = 2;
+}
+
+message FileUploadData {
+    string file_name = 1;
+    int64 file_size = 2;
+    bytes file_content = 3;
+}

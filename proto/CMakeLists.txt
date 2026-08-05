@@ -1,3 +1,50 @@
+set(IM_BASE_PROTO
+    "${CMAKE_CURRENT_SOURCE_DIR}/base.proto"
+)
+
+set(IM_BASE_PROTO_SOURCES
+    "${CMAKE_CURRENT_BINARY_DIR}/base.pb.cc"
+)
+
+set(IM_BASE_PROTO_HEADERS
+    "${CMAKE_CURRENT_BINARY_DIR}/base.pb.h"
+)
+
+# Protobuf 3.12.4 的 proto3 optional 仍处于实验阶段，必须显式传入生成开关。
+add_custom_command(
+    OUTPUT
+        ${IM_BASE_PROTO_SOURCES}
+        ${IM_BASE_PROTO_HEADERS}
+    COMMAND protobuf::protoc
+    ARGS
+        "--cpp_out=${CMAKE_CURRENT_BINARY_DIR}"
+        "--proto_path=${CMAKE_CURRENT_SOURCE_DIR}"
+        "--experimental_allow_proto3_optional"
+        "${IM_BASE_PROTO}"
+    DEPENDS
+        "${IM_BASE_PROTO}"
+        protobuf::protoc
+    COMMENT "Generating C++ sources for base.proto"
+    VERBATIM
+)
+
+add_library(im_base_proto STATIC
+    ${IM_BASE_PROTO_SOURCES}
+    ${IM_BASE_PROTO_HEADERS}
+)
+
+add_library(im::base_proto ALIAS im_base_proto)
+
+target_include_directories(im_base_proto
+    PUBLIC
+        "${CMAKE_CURRENT_BINARY_DIR}"
+)
+
+target_link_libraries(im_base_proto
+    PUBLIC
+        protobuf::libprotobuf
+)
+
 set(IM_RPC_ECHO_PROTO
     "${CMAKE_CURRENT_SOURCE_DIR}/rpc/echo.proto"
 )

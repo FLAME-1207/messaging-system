@@ -6,15 +6,15 @@
 
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
-| 用户 | 在 Ubuntu 22.04 运行当前唯一验收并回传完整结果 | 服务器项目副本 | 等待执行 |
-| Codex | 已按老师仓库重整路线；收到输出后判断验收并更新记录 | `README.md`、`TASKS.md`、`docs/` | 等待 Linux 结果 |
+| 用户 | 已完成 `base.proto` 学习复述，下一步同步分支并提供 Linux 结果 | Git 同步、Linux 验收结果 | 待分支同步 |
+| Codex | 已实现 `base.proto` 初版、生成目标和契约测试 | `proto/`、相关测试、CMake 与文档 | 待 Linux 复验 |
 | 另一个 AI | 暂未分配；不得修改当前任务文件 | 暂不修改 | 待分配 |
 
 ## 当前项目位置
 
 老师最终仓库包含网关、用户、好友、文件、语音、消息转发和消息存储 7 个服务。当前项目还没有进入这些服务的完整联调阶段，真实位置是：
 
-> 基础构建与 RPC 能力已验证，`UserRegister` 内存仓储原型已完成；正式用户服务和课程公共协议仍待开始。
+> 基础构建与 RPC 能力已验证，`UserRegister` 内存仓储原型已完成；课程 `base.proto` 初版已实现，正在等待 Linux 验收。
 
 已经完成：
 
@@ -24,36 +24,42 @@
 - [x] 项目 brpc 成功、连接失败、超时与配置边界测试
 - [x] `UserRegisterReq`、`UserRegisterRsp`、`UserRegister` 原型
 - [x] 进程内线程安全昵称判重和真实 brpc 注册测试
+- [x] `aad1ccc` 在 Ubuntu 22.04 干净构建并通过 CTest 30/30（业务代码基线 `cdf7053`）
 
 尚未完成：
 
-- [ ] 提交 `cdf7053` 的 Ubuntu 22.04 干净复验
-- [ ] 课程 `base.proto` 和其余正式协议
+- [ ] 课程 `base.proto` 的 Linux 验收和其余正式协议
 - [ ] Etcd、MySQL/ODB、Redis、Elasticsearch 等正式数据与服务框架
 - [ ] 课程 7 个服务的业务闭环、网关、Qt 联调和 Docker 部署
 
-## 当前唯一任务：关闭用户注册 RPC 原型
+## 当前唯一任务：学习并实现课程 `base.proto`
 
-负责人：用户在服务器执行，Codex 根据完整输出验收。本任务不修改代码、不安装新组件。
+目标：先阅读 [docs/base-protocol.md](docs/base-protocol.md)，理解老师为什么把用户、会话、消息和文件公共结构放在 `base.proto`，再完成这一组公共结构及其测试的 Linux 验收。
 
-在服务器项目目录执行：
+允许修改：
 
-```bash
-git status --short --branch
-git pull --ff-only
-git rev-parse --short HEAD
-bash -n scripts/linux/verify_project_brpc.sh
-bash scripts/linux/verify_project_brpc.sh
-```
+- `proto/` 下本任务需要的公共协议；
+- 对应 Protobuf 生成规则和测试；
+- 与本任务直接相关的 CMake 和说明文档。
 
 验收条件：
 
-- `git rev-parse --short HEAD` 输出 `cdf7053`；
-- 脚本退出码为 0，CMake 配置和完整编译成功；
-- CTest 显示 100% 通过，包含用户注册成功、重复昵称、非法输入和原有 brpc 失败/超时路径；
-- 把执行命令、CTest 总数和结果追加到“任务交接记录”。
+- 用户能够说明 `UserInfo`、`ChatSessionInfo`、`MessageType`、`MessageContent`、`MessageInfo` 和文件数据结构分别解决什么问题；
+- 公共结构可由 protoc 生成 C++ 代码；
+- 覆盖序列化往返成功、截断数据解析失败、默认值、字段存在性及 oneof 边界（以老师协议的实际用法为准）；
+- 原有 Echo、配置和用户注册测试不回退；
+- 在 Ubuntu 22.04 完成干净构建和全部 CTest，并记录准确结果。
 
-本任务通过前，禁止修改 `base.proto`、安装 Elasticsearch/ODB/cpp-httplib/websocketpp、开始 RabbitMQ 业务封装或新增微服务。
+本任务禁止：扩展用户业务实现、接入 Etcd/ODB/Elasticsearch/Redis/RabbitMQ、安装 cpp-httplib/websocketpp，或同时创建其他服务协议。
+
+当前实现状态：
+
+- [x] 对齐老师服务端 `base.proto` 的字段名称、类型、编号和枚举值
+- [x] 为 Protobuf 3.12.4 显式加入 proto3 optional 生成开关
+- [x] 新增字段编号、二进制、optional、oneof、嵌套消息和截断失败共 8 项测试
+- [x] 完成协议结构对比、函数尾注释检查与 `git diff --check`
+- [x] 用户完成学习验收问题
+- [ ] Ubuntu 22.04 干净构建和完整 CTest
 
 ## 课程阶段队列
 
@@ -67,7 +73,7 @@ bash scripts/linux/verify_project_brpc.sh
 - [ ] 最后整理网关 HTTP 路径、请求/响应正文和 WebSocket 通知协议
 - [ ] 建立 Qt 可复用的公共协议生成入口，保持客户端与内部 RPC 边界
 
-验收：每次只改一组协议；C++ 生成成功；正常、截断和可选字段边界测试通过；Linux 干净构建通过。
+验收：每次只改一组协议；C++ 生成成功；正常、截断、字段存在性和 oneof 边界测试通过；Linux 干净构建通过。
 
 ### 阶段 2：公共模块与统一服务框架
 
@@ -261,3 +267,36 @@ bash scripts/linux/verify_project_brpc.sh
 - 验证命令：`git diff --check`，并检查修改文档的相对链接和行尾空白
 - 验证范围：本次只修改文档，未修改 C++/CMake、未安装或启动依赖，因此不执行代码构建和 CTest
 - 剩余问题：用户需在 Ubuntu 22.04 对 `cdf7053` 运行 `scripts/linux/verify_project_brpc.sh` 并回传完整输出
+
+### 2026-08-04 - 用户 - 用户注册 RPC 原型 Linux 复验
+
+- 分支：`master`
+- 验收提交：`aad1ccc 工作流程更改`；其中业务代码基线为父提交 `cdf7053 第一次用户注册实现`
+- 环境：Ubuntu 22.04、brpc 1.16.0、Protobuf/protoc 3.12.4
+- 验证命令：`bash -n scripts/linux/verify_project_brpc.sh`、`bash scripts/linux/verify_project_brpc.sh`、`echo $?`
+- 验证结果：CTest 30/30 通过，0 个失败，总测试时间 0.53 秒；`brpc`、`rpc` 和 `config` 标签各包含 8 项测试
+- 脚本结论：项目 CMake 已接入 brpc 1.16.0，并完成 Echo、配置和用户注册 RPC 测试
+- 退出状态：`0`
+- 阶段结论：用户注册 RPC 原型验证门槛已关闭；当前唯一任务切换为学习、实现并测试课程 `base.proto`
+
+### 2026-08-04 - Codex - base.proto 公共协议初版
+
+- 分支：`feature/base-proto`
+- 基线提交：`aad1ccc 工作流程更改`
+- 修改文件：`proto/base.proto`、`proto/CMakeLists.txt`、`tests/base_proto_test.cpp`、`tests/CMakeLists.txt`、`docs/base-protocol.md` 及当前任务文档
+- 协议范围：`UserInfo`、`ChatSessionInfo`、四类消息正文、`MessageContent`、`MessageInfo`、`FileUploadData`、`FileDownloadData`
+- 课程对齐：保留 `bite_im` 包、老师服务端字段名称/类型/编号/枚举值；不加入老师 Qt 目录中未发现实际使用的通用 `Message` 包装
+- 构建策略：通过 `protobuf::protoc` 显式传入 `--experimental_allow_proto3_optional`，兼容固定 Protobuf 3.12.4 和 CMake 3.22
+- 测试覆盖：字段编号与枚举值、包含零字节的头像/文件、optional presence、oneof 覆盖、类型与 oneof 不一致、嵌套往返和截断失败，共 8 项
+- 本地验证：`git diff --check` 通过；协议结构与老师服务端版本一致（仅注释/格式和无效 `cc_generic_services` 选项不同）；8 个 C++ 测试函数均有匹配的简体中文尾注释
+- 本地限制：当前 Windows 终端未找到 CMake、Ninja 和 protoc，因此未声称完成本机编译
+- 剩余问题：用户先完成 `docs/base-protocol.md` 的学习验收，再将分支同步到 Ubuntu 22.04，运行完整构建与 CTest
+
+### 2026-08-05 - 用户 - base.proto 学习验收
+
+- 分支：`feature/base-proto`
+- 学习材料：`docs/base-protocol.md`
+- 公共协议边界：能够说明 `base.proto` 为多个服务共享用户、会话、消息和文件结构，`user.proto` 负责用户服务 RPC；当前 `user.proto` 仅实现注册原型，其余用户资料接口将在后续正式用户服务阶段补充
+- 字段存在性：能够区分 `optional file_size` 未设置与显式设置为 `0`；前者可表示客户端漏传或未知，后者表示客户端明确提供零值，最终由业务规则决定是否接受
+- 消息边界：能够说明 `message_type` 与 `oneof` 在编码层面相互独立，因此接收端仍需验证二者是否匹配
+- 验收结论：学习验收通过；剩余工作是同步功能分支，并在 Ubuntu 22.04 完成干净构建与预计 38 项 CTest
