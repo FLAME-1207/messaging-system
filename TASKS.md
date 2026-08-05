@@ -6,15 +6,15 @@
 
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
-| 用户 | 已完成 `base.proto` 学习复述，下一步同步分支并提供 Linux 结果 | Git 同步、Linux 验收结果 | 待分支同步 |
-| Codex | 已实现 `base.proto` 初版、生成目标和契约测试 | `proto/`、相关测试、CMake 与文档 | 待 Linux 复验 |
+| 用户 | 已完成 `base.proto` 学习复述和 Linux 复验，下一步合并功能分支 | Git 提交、推送与分支合并 | 待合并 |
+| Codex | 已实现并验收 `base.proto`、生成目标和契约测试 | 验收记录与合并指导 | 已验收 |
 | 另一个 AI | 暂未分配；不得修改当前任务文件 | 暂不修改 | 待分配 |
 
 ## 当前项目位置
 
 老师最终仓库包含网关、用户、好友、文件、语音、消息转发和消息存储 7 个服务。当前项目还没有进入这些服务的完整联调阶段，真实位置是：
 
-> 基础构建与 RPC 能力已验证，`UserRegister` 内存仓储原型已完成；课程 `base.proto` 初版已实现，正在等待 Linux 验收。
+> 基础构建与 RPC 能力已验证，`UserRegister` 内存仓储原型和课程 `base.proto` 均已通过 Linux 验收；当前等待合并功能分支。
 
 已经完成：
 
@@ -25,16 +25,17 @@
 - [x] `UserRegisterReq`、`UserRegisterRsp`、`UserRegister` 原型
 - [x] 进程内线程安全昵称判重和真实 brpc 注册测试
 - [x] `aad1ccc` 在 Ubuntu 22.04 干净构建并通过 CTest 30/30（业务代码基线 `cdf7053`）
+- [x] `83da6bc` 在 Ubuntu 22.04 干净构建并通过 CTest 38/38（新增 8 项 `base.proto` 测试）
 
 尚未完成：
 
-- [ ] 课程 `base.proto` 的 Linux 验收和其余正式协议
+- [ ] 其余正式协议
 - [ ] Etcd、MySQL/ODB、Redis、Elasticsearch 等正式数据与服务框架
 - [ ] 课程 7 个服务的业务闭环、网关、Qt 联调和 Docker 部署
 
-## 当前唯一任务：学习并实现课程 `base.proto`
+## 当前唯一任务：收尾并合并课程 `base.proto`
 
-目标：先阅读 [docs/base-protocol.md](docs/base-protocol.md)，理解老师为什么把用户、会话、消息和文件公共结构放在 `base.proto`，再完成这一组公共结构及其测试的 Linux 验收。
+目标：课程 `base.proto` 的学习、实现与 Linux 验收已经完成；记录准确结果，将 `feature/base-proto` 合并到 `master` 后再领取下一项课程任务。
 
 允许修改：
 
@@ -59,7 +60,8 @@
 - [x] 新增字段编号、二进制、optional、oneof、嵌套消息和截断失败共 8 项测试
 - [x] 完成协议结构对比、函数尾注释检查与 `git diff --check`
 - [x] 用户完成学习验收问题
-- [ ] Ubuntu 22.04 干净构建和完整 CTest
+- [x] Ubuntu 22.04 干净构建和完整 CTest（38/38，退出码 0）
+- [ ] 提交验收记录并将 `feature/base-proto` 合并到 `master`
 
 ## 课程阶段队列
 
@@ -67,7 +69,7 @@
 
 ### 阶段 1：公共 Protobuf 协议
 
-- [ ] 只新增并测试 `base.proto`：`UserInfo`、`ChatSessionInfo`、`MessageType`、`MessageContent`、`MessageInfo` 和文件数据结构
+- [x] 只新增并测试 `base.proto`：`UserInfo`、`ChatSessionInfo`、`MessageType`、`MessageContent`、`MessageInfo` 和文件数据结构
 - [ ] 对齐并测试用户服务 RPC
 - [ ] 依次整理文件、语音、消息转发、消息存储、好友和通知 RPC
 - [ ] 最后整理网关 HTTP 路径、请求/响应正文和 WebSocket 通知协议
@@ -300,3 +302,13 @@
 - 字段存在性：能够区分 `optional file_size` 未设置与显式设置为 `0`；前者可表示客户端漏传或未知，后者表示客户端明确提供零值，最终由业务规则决定是否接受
 - 消息边界：能够说明 `message_type` 与 `oneof` 在编码层面相互独立，因此接收端仍需验证二者是否匹配
 - 验收结论：学习验收通过；剩余工作是同步功能分支，并在 Ubuntu 22.04 完成干净构建与预计 38 项 CTest
+
+### 2026-08-05 - 用户 - base.proto Ubuntu Linux 复验
+
+- 分支：`feature/base-proto`
+- 验收提交：`83da6bc feat(proto): 添加公共协议`
+- 环境：Ubuntu 22.04、brpc 1.16.0、Protobuf/protoc 3.12.4
+- 验证命令：`bash -n scripts/linux/verify_project_brpc.sh`、`IM_BUILD_JOBS=2 bash scripts/linux/verify_project_brpc.sh`、`echo $?`
+- 验证结果：CTest 38/38 通过，0 个失败，总测试时间 0.60 秒；验证脚本退出码为 `0`
+- 回归结论：新增 8 项 `base.proto` 契约测试全部通过，原有基础、Protobuf、Echo、配置和用户注册 RPC 共 30 项测试未回退
+- 阶段结论：`base.proto` 的学习、实现和 Linux 验收门槛已关闭；剩余工作是提交本验收记录并将功能分支合并到 `master`

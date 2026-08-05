@@ -104,6 +104,8 @@ Qt 客户端通过 HTTP 向网关发起请求，通过 WebSocket 接收通知；
 3. 再扩充 `user.proto`，不在同一任务中实现全部用户业务；
 4. 依次整理 file、speech、transmite、message、friend、notify、gateway 协议。
 
+第一项完成结果：`base.proto` 已在提交 `83da6bc` 实现，并于 2026-08-05 在 Ubuntu 22.04 通过 CTest 38/38，验证脚本退出码为 0。其余协议尚未开始。
+
 ### C. 按使用点建立公共模块
 
 1. 第一个正式服务前：ID/UUID、Etcd 注册发现、brpc Channel 管理和统一服务骨架；
@@ -135,15 +137,15 @@ Qt 客户端通过 HTTP 向网关发起请求，通过 WebSocket 接收通知；
 
 当前唯一允许推进的任务是：
 
-> 学习、对齐并测试课程公共协议 `base.proto`。
+> 记录 `base.proto` 的 Linux 验收结果，并将 `feature/base-proto` 合并到 `master`。
 
 学习说明见 [base-protocol.md](base-protocol.md)。
 
-本任务只包含：
+协议实现任务已经完成：
 
 1. 理解用户、会话、消息和文件公共结构在 7 个服务之间的共享关系；
 2. 新增最小 `base.proto`；
 3. 补充序列化成功、截断失败、默认值、字段存在性和 oneof 边界测试；
 4. 在 Ubuntu 22.04 完成干净构建和完整 CTest。
 
-除非 `base.proto` 达到验收条件，否则不扩展其他服务协议，不安装 Elasticsearch、ODB、cpp-httplib 或 websocketpp，不开始 RabbitMQ 业务封装，也不扩展新的微服务。
+验收结果为 CTest 38/38、0 个失败、总耗时 0.60 秒，脚本退出码为 0。当前只完成验收记录和分支合并；合并前不扩展其他服务协议，不安装 Elasticsearch、ODB、cpp-httplib 或 websocketpp，不开始 RabbitMQ 业务封装，也不扩展新的微服务。

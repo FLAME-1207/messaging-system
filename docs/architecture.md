@@ -126,4 +126,4 @@ flowchart LR
 
 项目已经验证 CMake、GTest、spdlog、gflags、Protobuf 和 brpc 基础链路，并完成用户注册 RPC 原型；尚未正式接入 Etcd、MySQL/ODB、Redis、Elasticsearch、RabbitMQ、HTTP 网关或 WebSocket。
 
-`aad1ccc` 已在 Ubuntu 22.04 完成干净构建并通过 CTest 30/30，其业务代码基线为 `cdf7053`。当前只学习、对齐和测试课程 `base.proto`，不在同一阶段搭建新组件或服务。
+`83da6bc` 已在 Ubuntu 22.04 完成干净构建并通过 CTest 38/38，其中包括新增的 8 项 `base.proto` 契约测试。公共协议阶段当前只剩功能分支合并；合并前不搭建新组件或服务。
