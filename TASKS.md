@@ -6,15 +6,15 @@
 
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
-| 用户 | 提交语音协议验收记录并将功能分支快进合并到 `master` | Git/Linux 输出 | Linux 验收已通过，待记录与合并 |
-| Codex | 记录语音协议 Linux 结果并维护阶段状态文档 | `README.md`、`TASKS.md`、`docs/` | 正在记录真实验收结果 |
+| 用户 | 核对阶段切换；随后阅读 `transmite` 学习材料并回答理解题 | 理解题与 Git/Linux 输出 | 语音协议已合并，待开始下一协议学习 |
+| Codex | 关闭语音阶段状态并核对老师固定提交中的 `transmite` 原始协议 | `README.md`、`TASKS.md`、`docs/transmite-protocol.md` 与相关状态文档 | 只推进学习说明 |
 | 另一个 AI | 暂未分配；不得修改当前任务文件 | 暂不修改 | 待分配 |
 
 ## 当前项目位置
 
 老师最终仓库包含网关、用户、好友、文件、语音、消息转发和消息存储 7 个服务。当前项目还没有进入这些服务的完整联调阶段，真实位置是：
 
-> 基础构建与 RPC 能力已验证，`base.proto`、用户服务 RPC 和文件服务 RPC 协议均已合并；语音识别 RPC 协议代码 `8e60edf` 已通过 Linux 59 项完整回归，当前只等待验收记录提交和快进合并。
+> 基础构建与 RPC 能力已验证，`base.proto`、用户服务、文件服务和语音识别 RPC 协议均已合并；语音协议代码 `8e60edf` 已通过 Linux 59 项完整回归，并随验收记录进入 `master@f99112a`。当前只进入 `transmite` 消息转发 RPC 协议学习。
 
 已经完成：
 
@@ -32,6 +32,7 @@
 - [x] `7917b25` 在 Ubuntu 22.04 干净构建并通过 CTest 52/52（新增 7 项文件协议测试）
 - [x] `feature/file-proto` 快进合并到 `master@0d7b8a5` 并推送 Gitee
 - [x] `8e60edf` 在 Ubuntu 22.04 干净构建并通过 CTest 59/59（新增 7 项语音协议测试）
+- [x] `feature/speech-proto` 快进合并到 `master@f99112a` 并推送 Gitee
 
 尚未完成：
 
@@ -39,34 +40,32 @@
 - [ ] Etcd、MySQL/ODB、Redis、Elasticsearch 等正式数据与服务框架
 - [ ] 课程 7 个服务的业务闭环、网关、Qt 联调和 Docker 部署
 
-## 当前唯一任务：记录并合并课程语音识别 RPC 协议
+## 当前唯一任务：学习课程 `transmite` 消息转发 RPC 协议
 
-目标：把 `feature/speech-proto@8e60edf` 的 Ubuntu 22.04 完整回归结果准确写入项目文档，由用户提交验收记录并以 fast-forward 方式合并到 `master`。合并完成前不领取下一份协议。
+目标：以课程协议合并节点 `master@f99112a` 和 Linux CTest 59/59 为基线，重新读取老师固定提交 `0238559` 的服务端与 Qt 原始 `transmite` 协议，形成最小学习说明并完成理解题；学习门槛关闭前不实现协议。
 
-协议说明与验收记录：[docs/speech-protocol.md](docs/speech-protocol.md)。
+当前学习材料将在核对原始协议后写入 `docs/transmite-protocol.md`；不能凭文件名、旧文档或记忆推测字段。
 
-允许修改：README、TASKS、语音学习说明、架构、路线、环境和跨账号交接等项目状态文档；语音协议、CMake 和测试代码在本阶段保持冻结。
+允许修改：本次阶段切换所需的 README、TASKS 和状态文档；进入学习后只新增 `docs/transmite-protocol.md` 并更新必要的任务记录。`proto/`、`tests/` 和 CMake 在学习阶段保持冻结。
 
 验收条件：
 
-- `8e60edf` 在 Ubuntu 22.04 使用固定 Protobuf 3.12.4 与 brpc 1.16.0 完成干净构建；
-- CTest 59/59、0 失败，总耗时 0.66 秒，验证脚本退出码为 0；
-- Linux 分支与提交核对为 `feature/speech-proto@8e60edf`，清理旧构建产物后工作树干净；
-- README、TASKS 和相关文档只记录真实输出；
-- 用户提交验收记录，将功能分支 fast-forward 合并到 `master` 并推送。
+- 准确定位并读取固定提交中的服务端与 Qt 原始协议，记录真实文件路径和差异；
+- 只依据原始协议解释请求、响应、公共消息结构、接收方集合和字段存在性；
+- 能够区分 brpc 传输失败、Protobuf 编解码失败和消息转发业务失败；
+- 能够说明消息转发与消息持久化的职责边界；
+- 用户完成 2～4 个理解题，确认理解后再定义协议实现与契约测试小步。
 
-本任务禁止：修改已经验收的语音协议与测试；实现 ASR 调用或语音服务进程；安装外部语音 SDK；接入新组件；或在合并完成前创建 `transmite` 协议。
+本任务禁止：凭记忆补写字段；提前创建或修改协议、CMake 和测试；实现消息转发服务；接入 RabbitMQ、Etcd 或其他新组件；安装语音 SDK；或并行启动 `message` 协议。
 
-当前实现状态：
+当前推进状态：
 
-- [x] 文件协议已合并到 `master@0d7b8a5`，当前基线 CTest 52/52
-- [x] 创建跨账号/新对话交接文档
-- [x] 新账号读取交接资料并核对 Git、TASKS 和多 AI 所有权
-- [x] 从干净 `master@bd10c31` 创建 `feature/speech-proto`
-- [x] 核对老师服务端与 Qt 客户端语音协议并完成学习验收
-- [x] 对齐协议、生成规则和契约测试
-- [x] Ubuntu 22.04 干净构建并通过完整 CTest 59/59
-- [ ] 提交 Linux 验收记录并将分支快进合并到 `master`
+- [x] 语音协议学习、实现、代码阅读和 Linux CTest 59/59 验收完成
+- [x] 语音协议随验收记录快进合并到 `master@f99112a` 并推送
+- [ ] 读取固定提交中的服务端与 Qt `transmite` 原始协议
+- [ ] 编写最小 `transmite` 协议学习说明
+- [ ] 用户完成理解题并通过学习验收
+- [ ] 学习验收后另行创建功能分支并实现协议、生成规则和契约测试
 
 ## 课程阶段队列
 
@@ -78,7 +77,8 @@
 - [x] 对齐并测试用户服务 RPC
 - [x] 对齐并测试文件服务 RPC
 - [x] 对齐并测试语音识别 RPC
-- [ ] 依次整理消息转发、消息存储、好友和通知 RPC
+- [ ] 学习并对齐 `transmite` 消息转发 RPC
+- [ ] 依次整理消息存储、好友和通知 RPC
 - [ ] 最后整理网关 HTTP 路径、请求/响应正文和 WebSocket 通知协议
 - [ ] 建立 Qt 可复用的公共协议生成入口，保持客户端与内部 RPC 边界
 
@@ -446,3 +446,10 @@
 - 回归结论：新增 7 项语音协议契约测试全部通过，此前 52 项基础、Protobuf、Echo、配置、注册 RPC、`base.proto`、用户协议和文件协议测试未回退
 - 工作树核对：旧的 `build-linux/` 与 `build-protobuf-linux/` 经 `realpath`、容量和 CMake 文件确认后删除；清理后 `git status --short --branch` 只显示干净的跟踪分支
 - 阶段结论：语音识别 RPC 协议的学习、实现、代码阅读和 Linux 验收门槛已关闭；剩余工作是提交本验收记录并快进合并到 `master`
+
+### 2026-08-06 - 用户 - 语音识别 RPC 协议 fast-forward 合并
+
+- 来源分支：`feature/speech-proto@f99112a`，包含语音协议代码 `8e60edf` 和 Linux 验收记录
+- 合并结果：`master`、`origin/master`、`feature/speech-proto` 与 `origin/feature/speech-proto` 均指向 `f99112a`
+- 合并方式：`git merge --ff-only feature/speech-proto`，随后推送 `master`
+- 阶段结论：语音识别 RPC 协议闭环完成；当前唯一任务切换为课程 `transmite` 消息转发 RPC 协议学习

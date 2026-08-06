@@ -71,7 +71,7 @@ pkg-config --modversion amqpcpp
 | `base.proto`（已完成） | 现有 Protobuf 3.12.4 工具链 | `83da6bc` 干净构建，CTest 38/38 |
 | 用户服务 RPC 协议（已完成） | Protobuf 3.12.4、brpc 1.16.0 | `51436e6` 干净构建，CTest 45/45 |
 | 文件服务 RPC 协议（已完成） | Protobuf 3.12.4、brpc 1.16.0 | `7917b25` 干净构建，CTest 52/52 |
-| 语音识别 RPC 协议（已验收，待合并） | Protobuf 3.12.4、brpc 1.16.0 | `8e60edf` 干净构建，CTest 59/59、0 失败、0.66 秒、退出码 0 |
+| 语音识别 RPC 协议（已完成） | Protobuf 3.12.4、brpc 1.16.0 | `8e60edf` 干净构建，CTest 59/59、0 失败、0.66 秒、退出码 0；合并节点 `f99112a` |
 | 公共协议与服务框架 | Protobuf、brpc、Etcd、UUID | 协议边界、注册发现、Channel 生命周期 |
 | 文件/语音服务 | 文件系统、可替换 ASR 模拟实现 | 二进制边界、失败路径、服务注册 |
 | 正式用户服务 | MySQL、ODB、Redis、Elasticsearch、文件服务 | 持久化、会话、用户搜索 |
