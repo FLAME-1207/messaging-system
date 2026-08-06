@@ -6,9 +6,9 @@
 
 项目已完成 CMake、GTest、spdlog、gflags、Protobuf 与 brpc 基础闭环，并加入用户名注册 RPC、线程安全内存仓储和真实 brpc 集成测试。该实现只是验证分层与 RPC 的原型：数据不会持久化，也尚未接入老师用户服务使用的 MySQL/ODB、Redis、Elasticsearch、Etcd 和文件服务。
 
-Ubuntu 22.04 已在消息存储协议代码提交 `1487057` 完成干净构建，CTest 73/73 通过、0 失败、总耗时 0.70 秒且脚本退出码为 0；其中包含此前 66 项回归测试和新增的 7 项消息存储协议契约测试。
+Ubuntu 22.04 已在好友协议代码提交 `c6c52ac` 完成干净构建，CTest 77/77 通过、0 失败、总耗时 0.67 秒且脚本退出码为 0；其中包含此前 73 项回归测试和新增的 4 项好友协议契约测试。
 
-课程用户、文件、语音、消息转发和消息存储 RPC 协议都已完成学习、实现、Linux 验收和分支合并；消息存储协议代码节点为 `1487057`，验收记录与 fast-forward 合并节点为 `888629e`。课程 `friend` 好友管理 RPC 的只读核对、学习说明、实现和代码阅读已经完成，`feature/friend-proto` 包含 canonical 协议、生成接线和 4 项核心契约测试；当前等待预计 77 项 Linux 正式验收。
+课程用户、文件、语音、消息转发、消息存储和好友 RPC 协议都已完成学习、实现、Linux 验收和 fast-forward 合并；好友协议代码节点为 `c6c52ac`。下一项只快速学习并对齐 `notify` 实时通知协议，不横向安装新组件。
 
 用户协议已合并到 `master@cec1d62`，文件协议已合并到 `master@0d7b8a5`，语音协议已合并到 `master@f99112a`，消息转发协议已在 `9cdff2e` 通过 66 项 Linux 回归并快进合并，消息存储协议已随 `888629e` 完成 73 项 Linux 回归与快进合并。当前仍未实现文件落盘、语音识别、消息转发或消息存储服务、Etcd 注册或完整用户服务，也未接入真实语音 SDK。
 
@@ -88,7 +88,7 @@ bash -n scripts/linux/verify_project_brpc.sh
 bash scripts/linux/verify_project_brpc.sh
 ```
 
-该脚本会干净构建项目，并运行基础、Protobuf、Echo、配置解析、用户注册真实 RPC、`base.proto`、用户协议、文件协议、语音协议、消息转发、消息存储和好友协议契约测试。消息存储协议代码 `1487057` 已在 Ubuntu 22.04 上通过 73/73 测试；好友协议分支新增 4 项测试，合计 77 项仍需 Linux 实测确认。`IM_ENABLE_BRPC` 默认仍为 `OFF`，不会影响 Windows 客户端和未安装 brpc 的基础构建。
+该脚本会干净构建项目，并运行基础、Protobuf、Echo、配置解析、用户注册真实 RPC、`base.proto`、用户协议、文件协议、语音协议、消息转发、消息存储和好友协议契约测试。好友协议代码 `c6c52ac` 已在 Ubuntu 22.04 上通过 77/77 测试。`IM_ENABLE_BRPC` 默认仍为 `OFF`，不会影响 Windows 客户端和未安装 brpc 的基础构建。
 
 启用 brpc 时同时提供以下 gflags RPC 服务配置：
 

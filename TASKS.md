@@ -6,15 +6,15 @@
 
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
-| 用户 | 在 Ubuntu 22.04 正式验收 `feature/friend-proto` | Linux 正式验收 | 等待命令 |
-| Codex | 提交并推送已通过代码阅读的 `friend` 协议实现 | 当前任务文件 | 进行中 |
+| 用户 | 等待精简版 `notify` 协议说明 | 1～2 个关键理解题 | 等待下一步 |
+| Codex | 完成 `friend` 验收记录与 fast-forward 合并；下一轮快速核对 `notify` | 必要协议学习与状态文档 | 收尾中 |
 | 另一个 AI | 暂未分配；不得修改当前任务文件 | 暂不修改 | 待分配 |
 
 ## 当前项目位置
 
 老师最终仓库包含网关、用户、好友、文件、语音、消息转发和消息存储 7 个服务。当前项目还没有进入这些服务的完整联调阶段，真实位置是：
 
-> 基础构建与 RPC 能力已验证，`base.proto`、用户、文件、语音、消息转发和消息存储 RPC 协议均已完成闭环。消息存储代码 `1487057` 已在 Ubuntu 22.04 通过 CTest 73/73，并随验收记录节点 `888629e` fast-forward 合并；课程 `friend` 好友管理 RPC 的学习、实现和代码阅读已经完成，当前等待提交推送与 Linux 验收，尚未把预计 77 项测试写成通过结果。
+> 基础构建与 RPC 能力已验证，`base.proto`、用户、文件、语音、消息转发、消息存储和好友 RPC 协议均已完成闭环。好友协议代码 `c6c52ac` 已在 Ubuntu 22.04 通过 CTest 77/77；下一项只快速学习并对齐 `notify` 通知协议。
 
 已经完成：
 
@@ -37,6 +37,8 @@
 - [x] `feature/transmite-proto` 快进合并到 `master`，合并节点为 `9cdff2e`
 - [x] `1487057` 在 Ubuntu 22.04 干净构建并通过 CTest 73/73（新增 7 项消息存储协议测试）
 - [x] `feature/message-proto` 随验收记录快进合并到 `master`，合并节点为 `888629e`
+- [x] `c6c52ac` 在 Ubuntu 22.04 干净构建并通过 CTest 77/77（新增 4 项好友协议测试）
+- [x] `feature/friend-proto` 随验收记录 fast-forward 合并到 `master`
 
 尚未完成：
 
@@ -44,32 +46,25 @@
 - [ ] Etcd、MySQL/ODB、Redis、Elasticsearch 等正式数据与服务框架
 - [ ] 课程 7 个服务的业务闭环、网关、Qt 联调和 Docker 部署
 
-## 当前唯一任务：对齐并测试课程 `friend` 好友管理 RPC 协议
+## 当前唯一任务：快速学习课程 `notify` 实时通知协议
 
-目标：以消息存储协议验收节点 `888629e` 和 Linux CTest 73/73 为稳定基线，在独立 `feature/friend-proto` 分支新增与老师固定提交 `0238559` 服务端 canonical 一致的 `friend.proto`，完成 Protobuf 3.12.4 生成接线及成功、失败、presence、repeated、业务非法组合和截断载荷契约测试。
+目标：以好友协议代码 `c6c52ac` 和 Linux CTest 77/77 为稳定基线，只读核对老师固定提交中的服务端/Qt `notify` schema、网关 WebSocket 推送方向和 Qt 接收入口，形成可直接实现的最小契约结论。
 
-允许修改：`proto/rpc/friend.proto`、`proto/CMakeLists.txt`、`tests/friend_proto_contract_test.cpp`、`tests/CMakeLists.txt`、`docs/friend-protocol.md`、`TASKS.md` 和必要阶段状态文档。老师仓库只读；已验收的 `base/user/file/speech/transmite/message` 协议、测试和业务代码保持冻结。
+允许修改：精简的 `notify` 学习说明、`TASKS.md` 和必要状态文档。老师仓库只读；已验收协议、CMake、测试与业务代码保持冻结。
 
-实现验收条件：
+学习验收条件：
 
-- schema 去掉注释和空白后与老师服务端 canonical 完全一致，并固定 19 个消息、73 个字段、21 个 optional、6 个 repeated 和 9 个 RPC；
-- CMake 使用两个 proto 查找根、optional 实验开关，并显式依赖和链接 `im::base_proto`；
-- 测试覆盖描述符、身份 presence、申请/处理响应、成功空列表、repeated 顺序与重复、嵌套会话 presence、业务非法组合和截断解析失败；
-- 所有手写 C++ 测试函数实现尾部使用简体中文“函数名：作用”注释；
-- Windows 完成可行的静态核对，随后在 Ubuntu 22.04 进行干净配置、完整构建和 CTest。
+- 说明消息数量、关键字段、oneof/presence 和服务端/Qt wire 差异；
+- 说明哪些通知由网关主动推送、Qt 如何分发，以及 HTTP 成功与通知送达的区别；
+- 默认只保留简短说明和 1～2 个理解题，不提前写实现或扩展业务设计。
 
-本任务禁止：实现好友服务；接入 MySQL/ODB、Elasticsearch、Etcd、Redis、网关或 Qt 工程；修改已验收协议；或并行启动 `notify` 协议。
+本任务禁止：实现通知协议或服务；接入 websocketpp、网关或 Qt 工程；修改已验收协议；安装新依赖。
 
 当前推进状态：
 
-- [x] `message` 协议学习、实现、代码阅读、Linux CTest 73/73 和 fast-forward 合并完成
-- [x] 读取固定提交中的服务端与 Qt `friend` 原始协议及关键调用点
-- [x] 编写 Qt 初学者可读的最小学习说明
-- [x] 用户完成理解题并通过学习验收
-- [x] 提交并推送学习记录 `7d04118`，创建独立 `feature/friend-proto` 分支
-- [x] 实现 canonical 协议、生成接线和 4 项核心契约测试
-- [x] 用户完成精简版代码阅读
-- [ ] 用户在 Ubuntu 22.04 运行正式验收
+- [x] `friend` 学习、实现、代码阅读、Linux CTest 77/77 和 fast-forward 合并完成
+- [ ] 只读核对固定提交中的服务端与 Qt `notify` 协议及关键调用点
+- [ ] 用最短材料完成 1～2 个理解题后再进入实现
 
 ## 课程阶段队列
 
@@ -83,7 +78,8 @@
 - [x] 对齐并测试语音识别 RPC
 - [x] 学习并对齐 `transmite` 消息转发 RPC
 - [x] 学习并对齐 `message` 消息存储 RPC
-- [ ] 依次整理好友和通知 RPC
+- [x] 对齐并测试好友管理 RPC
+- [ ] 快速学习并对齐通知 RPC
 - [ ] 最后整理网关 HTTP 路径、请求/响应正文和 WebSocket 通知协议
 - [ ] 建立 Qt 可复用的公共协议生成入口，保持客户端与内部 RPC 边界
 
@@ -621,3 +617,19 @@
 - 分层理解：能够区分自加好友由业务层拒绝，截断载荷由 Protobuf 解析器拒绝
 - 验收结论：精简版代码阅读门槛通过，由 Codex 提交推送功能分支并提供预计 77 项 Linux 验收命令
 - 节奏调整：后续默认只讲关键链路、提 1～2 个理解题，并保留 3～4 项高价值测试；除高风险兼容协议外，不再逐字段堆叠 GTest
+
+### 2026-08-06 - 用户 - `friend` 协议 Ubuntu Linux 验收
+
+- 分支与代码提交：`feature/friend-proto@c6c52ac`；最终状态显示与 `origin/feature/friend-proto` 同步且无跟踪文件改动
+- 验证方式：执行项目正式验证脚本并回传最终输出与退出码
+- 验证结果：CTest 77/77 通过，0 个失败，总测试时间 0.67 秒；验证脚本退出码为 `0`
+- 标签结果：`brpc` 与 `config` 标签各包含 8 项测试
+- 回归结论：新增 4 项好友协议契约测试全部通过，此前 73 项基础、RPC 与已完成公共协议测试未回退
+
+### 2026-08-06 - Codex - `friend` 协议 fast-forward 合并
+
+- 来源分支：`feature/friend-proto`，好友协议代码节点为 `c6c52ac`，并包含本次 Linux 验收记录
+- 合并前基线：`master/origin/master@7d04118`
+- 合并方式：核对祖先关系后执行 `git merge --ff-only feature/friend-proto`，再推送 `master`
+- 保留文件：未跟踪的用户文件 `myrealize.md` 未读取、未暂存、未提交
+- 阶段结论：好友 RPC 协议闭环完成；下一项唯一任务切换为精简学习 `notify` 实时通知协议
