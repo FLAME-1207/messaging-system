@@ -364,3 +364,5 @@ Windows 当前缺少 CMake、Ninja、protoc 和生成头文件，因此尚未配
 - 最终 `git status --short --branch` 显示功能分支与 `origin/feature/message-proto` 同步且无工作区改动。
 
 新增 7 项消息存储协议测试与此前 66 项回归全部通过。该结果只关闭协议、生成和契约测试阶段，不表示消息存储服务、RabbitMQ、数据库、Elasticsearch、文件服务、网关或 Qt 已实现。
+
+验收记录提交为 `888629e`，已通过 `git merge --ff-only feature/message-proto` 纳入 `master`；未创建合并提交，也未改写历史。

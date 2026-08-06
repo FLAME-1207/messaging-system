@@ -104,7 +104,7 @@ Qt 客户端通过 HTTP 向网关发起请求，通过 WebSocket 接收通知；
 3. 再扩充 `user.proto`，不在同一任务中实现全部用户业务；
 4. 依次整理 file、speech、transmite、message、friend、notify、gateway 协议。
 
-第一项 `base.proto` 已合并到 `master@bc1afe6`。第二项用户服务 RPC 协议在 `51436e6` 通过 CTest 45/45 后合并到 `master@cec1d62`。文件服务协议在 `7917b25` 通过 CTest 52/52 后合并到 `master@0d7b8a5`。语音识别 RPC 协议代码 `8e60edf` 通过 CTest 59/59 后随验收记录合并到 `master@f99112a`。消息转发 RPC 协议代码 `9cdff2e` 通过 CTest 66/66 后 fast-forward 合并；消息存储 RPC 代码 `1487057` 已通过 Linux CTest 73/73，正在完成验收记录与 fast-forward 收尾。
+第一项 `base.proto` 已合并到 `master@bc1afe6`。第二项用户服务 RPC 协议在 `51436e6` 通过 CTest 45/45 后合并到 `master@cec1d62`。文件服务协议在 `7917b25` 通过 CTest 52/52 后合并到 `master@0d7b8a5`。语音识别 RPC 协议代码 `8e60edf` 通过 CTest 59/59 后随验收记录合并到 `master@f99112a`。消息转发 RPC 协议代码 `9cdff2e` 通过 CTest 66/66 后 fast-forward 合并；消息存储 RPC 代码 `1487057` 通过 Linux CTest 73/73 后随验收记录节点 `888629e` fast-forward 合并，下一步学习 `friend` 协议。
 
 ### C. 按使用点建立公共模块
 
@@ -137,13 +137,13 @@ Qt 客户端通过 HTTP 向网关发起请求，通过 WebSocket 接收通知；
 
 当前唯一允许推进的任务是：
 
-> 记录 `feature/message-proto@1487057` 的 Linux CTest 73/73 结果并完成经核对的 fast-forward 收尾。
+> 在 `master` 上先核对并学习课程 `friend` 好友管理 RPC 协议，不进入实现。
 
-`transmite` 已完成协议实现、代码阅读、Linux CTest 66/66 和 fast-forward 合并。`message` 的原始资料核对、学习验收、协议初版、代码阅读和 Linux 73/73 已完成，当前任务只包含：
+`message` 已完成协议实现、代码阅读、Linux CTest 73/73 和 fast-forward 合并。当前学习任务只包含：
 
-1. 写入并提交真实 Linux 结果；
-2. 推送验收记录并核对四个本地/远端分支指针；
-3. 使用 `--ff-only` 合并并推送 `master`；
-4. 收尾完成后再进入 `friend` 协议学习。
+1. 读取老师固定提交中的服务端与 Qt `friend` 原始协议和关键调用点；
+2. 核对消息、字段、RPC、import、optional、repeated/map 与两端差异；
+3. 说明好友服务与用户、消息、网关和 Qt 的职责边界；
+4. 编写最小学习说明，并在用户回答理解题后再决定实现范围。
 
-本任务不实现消息存储服务，不接入 RabbitMQ、MySQL/ODB、Elasticsearch、Etcd、文件服务或 Qt 工程，不安装新依赖，也不使用真实密钥。后续协议仍按 `message → friend → notify → gateway` 逐份完成。
+本任务不实现好友服务，不接入 MySQL/ODB、Elasticsearch、Etcd、Redis、网关或 Qt 工程，不安装新依赖，也不使用真实密钥。后续协议仍按 `friend → notify → gateway` 逐份完成。

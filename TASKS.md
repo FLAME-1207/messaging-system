@@ -6,15 +6,15 @@
 
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
-| 用户 | 等待 `message` 协议完成安全合并 | 暂不修改 | Linux 73/73 验收已完成 |
-| Codex | 记录 Linux 结果并完成 `feature/message-proto` fast-forward 收尾 | 验收文档与 Git 分支 | 提交关系已核对 |
+| 用户 | 阅读下一份 `friend` 协议学习说明并回答理解题 | 学习反馈 | 等待学习材料 |
+| Codex | 核对课程 `friend` 服务端/Qt 原始协议和调用边界，准备最小学习说明 | 老师资料只读核对、`docs/friend-protocol.md`、`TASKS.md` 及必要状态文档 | 待开始 |
 | 另一个 AI | 暂未分配；不得修改当前任务文件 | 暂不修改 | 待分配 |
 
 ## 当前项目位置
 
 老师最终仓库包含网关、用户、好友、文件、语音、消息转发和消息存储 7 个服务。当前项目还没有进入这些服务的完整联调阶段，真实位置是：
 
-> 基础构建与 RPC 能力已验证，`base.proto`、用户服务、文件服务、语音识别和消息转发 RPC 协议均已完成闭环。`message` 消息存储协议代码 `1487057` 已在 Ubuntu 22.04 通过 CTest 73/73、0 失败、总耗时 0.70 秒且脚本退出码为 0；当前只剩验收记录与 fast-forward 合并收尾。
+> 基础构建与 RPC 能力已验证，`base.proto`、用户、文件、语音、消息转发和消息存储 RPC 协议均已完成闭环。消息存储代码 `1487057` 已在 Ubuntu 22.04 通过 CTest 73/73，并随验收记录节点 `888629e` fast-forward 合并；下一步只学习课程 `friend` 好友管理 RPC 协议。
 
 已经完成：
 
@@ -36,6 +36,7 @@
 - [x] `9cdff2e` 在 Ubuntu 22.04 干净构建并通过 CTest 66/66（新增 7 项消息转发协议测试）
 - [x] `feature/transmite-proto` 快进合并到 `master`，合并节点为 `9cdff2e`
 - [x] `1487057` 在 Ubuntu 22.04 干净构建并通过 CTest 73/73（新增 7 项消息存储协议测试）
+- [x] `feature/message-proto` 随验收记录快进合并到 `master`，合并节点为 `888629e`
 
 尚未完成：
 
@@ -43,31 +44,29 @@
 - [ ] Etcd、MySQL/ODB、Redis、Elasticsearch 等正式数据与服务框架
 - [ ] 课程 7 个服务的业务闭环、网关、Qt 联调和 Docker 部署
 
-## 当前唯一任务：完成课程 `message` 消息存储 RPC 协议收尾
+## 当前唯一任务：学习课程 `friend` 好友管理 RPC 协议
 
-目标：把 Ubuntu 22.04 的 73/73 真实结果写入项目文档，提交并推送验收记录；再次核对 `master` 与功能分支关系后执行 `git merge --ff-only`，不改写历史。
+目标：以消息存储协议验收节点 `888629e` 和 Linux CTest 73/73 为基线，重新读取老师固定提交 `0238559` 中服务端与 Qt 的好友管理原始协议及关键调用点，形成 Qt 初学者可读的最小学习说明；用户理解验收通过前不创建实现分支、不修改公共协议或 CMake。
 
-允许修改：`README.md`、`TASKS.md`、`docs/message-protocol.md` 和必要阶段状态文档。协议、CMake、测试和业务代码保持冻结。
+允许修改：`docs/friend-protocol.md`、`TASKS.md` 和必要阶段状态文档。老师仓库只读；已验收的 `base/user/file/speech/transmite/message` 协议、测试和业务代码保持冻结。
 
-收尾验收条件：
+学习验收条件：
 
-- 只记录截图中真实出现的 73/73、0 失败、0.70 秒、退出码 0 和标签结果；
-- 功能代码节点、本地/远端功能分支和 Linux 验收提交均锁定为 `1487057`；
-- `master` 必须是验收分支的祖先，合并必须使用 `--ff-only`；
-- 合并和推送完成后再次核对本地/远端 `master`，再把当前唯一任务切换为学习 `friend` 协议。
+- 逐项核对服务端与 Qt 协议的消息、字段、RPC、optional、repeated/map 和 import，不凭名称推断；
+- 说明好友搜索、申请处理、好友列表、会话创建与消息服务之间的职责边界；
+- 区分 Qt → 网关的 HTTP 消息与网关/内部服务使用的 brpc 接口；
+- 涉及 Qt 时继续从信号槽、事件循环、异步网络和 QtProtobuf 生成 API 讲解；
+- 用户完成 2～4 个理解题后，才决定独立实现分支和契约测试范围。
 
-本任务禁止：修改已验收协议或测试；实现消息存储服务；接入新组件；在收尾完成前启动 `friend` 协议。
+本任务禁止：实现好友服务；接入 MySQL/ODB、Elasticsearch、Etcd、Redis、网关或 Qt 工程；修改已验收协议；或并行启动 `notify` 协议。
 
 当前推进状态：
 
-- [x] 核对服务端/Qt 原始协议、真实调用链并完成学习说明
-- [x] 用户完成理解题并通过学习验收
-- [x] 提交并推送学习验收记录 `e23fedd`，在其上创建 `feature/message-proto`
-- [x] 实现协议、生成接线和 7 项契约测试并完成三路独立复审
-- [x] 用户完成代码阅读验收
-- [x] Ubuntu 22.04 干净构建和完整 CTest 73/73 验收
-- [ ] 提交并推送 Linux 验收记录
-- [ ] 经核对后 fast-forward 合并并推送 `master`
+- [x] `message` 协议学习、实现、代码阅读、Linux CTest 73/73 和 fast-forward 合并完成
+- [ ] 读取固定提交中的服务端与 Qt `friend` 原始协议及关键调用点
+- [ ] 编写 Qt 初学者可读的最小学习说明
+- [ ] 用户完成理解题并通过学习验收
+- [ ] 学习验收后创建独立功能分支并确定协议测试范围
 
 ## 课程阶段队列
 
@@ -80,7 +79,7 @@
 - [x] 对齐并测试文件服务 RPC
 - [x] 对齐并测试语音识别 RPC
 - [x] 学习并对齐 `transmite` 消息转发 RPC
-- [ ] 学习并对齐 `message` 消息存储 RPC
+- [x] 学习并对齐 `message` 消息存储 RPC
 - [ ] 依次整理好友和通知 RPC
 - [ ] 最后整理网关 HTTP 路径、请求/响应正文和 WebSocket 通知协议
 - [ ] 建立 Qt 可复用的公共协议生成入口，保持客户端与内部 RPC 边界
@@ -566,3 +565,12 @@
 - 验证结果：CTest 73/73 通过，0 个失败，总测试时间 0.70 秒；验证脚本退出码为 `0`
 - 标签结果：`brpc` 与 `config` 标签各包含 8 项测试
 - 回归结论：新增 7 项消息存储协议契约测试全部通过，此前 66 项基础、Protobuf、Echo、配置、注册 RPC 及已完成公共协议测试未回退
+
+### 2026-08-06 - Codex - `message` 协议 fast-forward 合并
+
+- 来源分支：`feature/message-proto@888629e`，其中协议代码节点为 `1487057`；本地与 `origin/feature/message-proto` 一致
+- 合并前基线：`master/origin/master@e23fedd`，且祖先检查 `git merge-base --is-ancestor master feature/message-proto` 返回 0
+- 合并方式：在仅保留未跟踪私人文件的 `master` 上执行 `git merge --ff-only feature/message-proto`，没有创建合并提交
+- 合并节点：`888629e docs(project): 记录消息存储协议Linux验收`
+- 保留文件：未跟踪的用户文件 `myrealize.md` 未读取、未暂存、未提交
+- 阶段结论：消息存储 RPC 协议闭环完成；当前唯一任务切换为学习课程 `friend` 好友管理 RPC 协议

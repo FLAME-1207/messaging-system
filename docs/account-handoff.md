@@ -1,6 +1,6 @@
 # 跨账号与新对话交接说明
 
-> 最近核对时间：2026-08-06。消息存储协议代码 `1487057` 已在 Ubuntu 22.04 通过 CTest 73/73、0 失败、总耗时 0.70 秒、退出码 0；当前正在记录验收并完成经核对的 fast-forward 收尾。后续提交与合并会继续移动 HEAD，因此新对话必须以实际 `git status`、`git log` 和 `TASKS.md` 为准。
+> 最近核对时间：2026-08-06。消息存储协议代码 `1487057` 已在 Ubuntu 22.04 通过 CTest 73/73、0 失败、总耗时 0.70 秒、退出码 0，并随验收记录节点 `888629e` fast-forward 合并；下一项唯一任务是学习 `friend` 好友管理 RPC 协议。后续交接提交会继续移动 HEAD，因此新对话必须以实际 `git status`、`git log` 和 `TASKS.md` 为准。
 
 ## 1. 可直接粘贴到新对话的启动提示词
 
@@ -21,7 +21,7 @@ C:\Users\FLAME\Documents\基于微服务的即时通讯系统
    git log -5 --oneline --decorate
 4. 检查 TASKS.md 中用户、Codex 和另一个 AI 的职责，确认没有文件范围冲突。
 5. 用简体中文向我报告：当前分支和 HEAD、工作区是否干净、最近完成的阶段、66 项 Linux 测试基线、尚未实现的边界、下一项唯一小任务。若提示词、文档和仓库事实不一致，以仓库为准并明确指出差异。
-6. 等我确认后，再按“一次一个小闭环、先学习后实现”的方式继续。不要重做已完成的 base/user/file/speech/transmite 协议；下一步只学习 `message` 消息存储 RPC 协议。不要直接开始完整服务，也不要一次性接入全部第三方组件。
+6. 等我确认后，再按“一次一个小闭环、先学习后实现”的方式继续。不要重做已完成的 base/user/file/speech/transmite/message 协议；下一步只学习 `friend` 好友管理 RPC 协议。不要直接开始完整服务，也不要一次性接入全部第三方组件。
 
 固定协作方式：
 
@@ -68,10 +68,10 @@ C:\Users\FLAME\Documents\基于微服务的即时通讯系统
 |---|---|
 | Windows 工作区 | `C:\Users\FLAME\Documents\基于微服务的即时通讯系统` |
 | Git 远程 | 私有 Gitee：`https://gitee.com/FLAME-1207/messaging-system.git` |
-| 最近稳定分支 | `master` 已纳入消息转发协议合并节点 `9cdff2e`；实际文档 HEAD 以 `git log` 为准 |
-| 最近课程协议合并节点 | `9cdff2e feat(proto): 对齐消息转发RPC协议` |
-| 最近完成协议 | 消息转发协议 `9cdff2e`，Linux 66/66、0 失败、总耗时 0.66 秒、退出码 0 |
-| 当前分支 | `master`；`feature/transmite-proto@9cdff2e` 已 fast-forward 合并 |
+| 最近稳定分支 | `master` 已纳入消息存储协议验收与合并节点 `888629e`；实际文档 HEAD 以 `git log` 为准 |
+| 最近课程协议代码节点 | `1487057 feat(proto): 对齐消息存储RPC协议` |
+| 最近完成协议 | 消息存储协议 `1487057`，Linux 73/73、0 失败、总耗时 0.70 秒、退出码 0 |
+| 当前分支 | `master`；`feature/message-proto@888629e` 已 fast-forward 合并 |
 | Linux 仓库 | `~/git/messaging-system` |
 | Linux 环境 | Ubuntu 22.04.5、GCC 11.4.0、CMake 3.22.1 |
 | 服务器资源 | 2 核、约 1.9 GiB 内存、2 GiB Swap；构建并发最多 2 |
@@ -93,8 +93,9 @@ C:\Users\FLAME\Documents\基于微服务的即时通讯系统
 | 文件服务 RPC 协议 | `7917b25` | `0d7b8a5` | CTest 52/52，0 失败，总耗时 0.60 秒，退出码 0 |
 | 语音识别 RPC 协议 | `8e60edf` | `f99112a` | CTest 59/59，0 失败，总耗时 0.66 秒，退出码 0 |
 | 消息转发 RPC 协议 | `9cdff2e` | `9cdff2e`（fast-forward 合并节点） | CTest 66/66，0 失败，总耗时 0.66 秒，退出码 0 |
+| 消息存储 RPC 协议 | `1487057` | `888629e`（含验收记录的 fast-forward 合并节点） | CTest 73/73，0 失败，总耗时 0.70 秒，退出码 0 |
 
-当前 66 项测试包括基础测试、配置测试、Protobuf/Echo、真实 brpc 成功/失败/超时、内存版用户注册 RPC，以及 `base.proto`、用户、文件、语音和消息转发协议契约测试。`brpc` 与 `config` 标签各有 8 项。
+当前 73 项测试包括基础测试、配置测试、Protobuf/Echo、真实 brpc 成功/失败/超时、内存版用户注册 RPC，以及 `base.proto`、用户、文件、语音、消息转发和消息存储协议契约测试。`brpc` 与 `config` 标签各有 8 项。
 
 正式 Linux 验证命令是：
 
@@ -208,15 +209,15 @@ echo $?
 
 ## 10. 下一阶段建议路线
 
-消息转发 RPC 协议已在 `9cdff2e` 通过 Linux CTest 66/66 并 fast-forward 合并。`message` 消息存储 RPC 代码 `1487057` 已通过 Linux CTest 73/73，当前唯一任务是完成验收与 Git 收尾：
+消息存储 RPC 协议代码 `1487057` 已通过 Linux CTest 73/73，并随验收记录 `888629e` fast-forward 合并。当前唯一任务切换为学习 `friend` 好友管理 RPC 协议：
 
-1. 把 73/73、0 失败、0.70 秒和退出码 0 写入项目文档；
-2. 提交并推送功能分支验收记录；
-3. 再次核对 `master` 是验收分支祖先后执行 `git merge --ff-only`；
-4. 推送并核对 `master`，然后只进入 `friend` 协议学习；
+1. 重新读取老师固定提交 `0238559` 的服务端与 Qt `friend` 原始协议及关键调用点；
+2. 先说明好友搜索、好友申请、好友列表、会话创建和消息查询的职责边界；
+3. 记录两端 schema、生成 API 与 HTTP/brpc 调用方式差异，并按 Qt 初学者视角解释；
+4. 用户完成 2～4 个理解题前，不创建实现分支，不修改协议、CMake 或测试；
 5. 暂不接入 RabbitMQ、MySQL/ODB、Elasticsearch、Etcd、文件服务或 Qt 工程，也不实现消息存储服务。
 
-后续公共协议按 `message → friend → notify → gateway` 分开完成。公共协议阶段结束后，再按使用点实现 UUID/ID、Etcd 注册发现、brpc Channel 管理和统一服务骨架，然后实现可替换的语音模拟服务、文件服务和正式用户服务。真实语音 SDK 必须继续等待核心聊天链路稳定；RabbitMQ、HTTP/WebSocket、MySQL/ODB、Redis、Elasticsearch 也只在紧邻使用它们的业务阶段接入。
+后续公共协议按 `friend → notify → gateway` 分开完成。公共协议阶段结束后，再按使用点实现 UUID/ID、Etcd 注册发现、brpc Channel 管理和统一服务骨架，然后实现可替换的语音模拟服务、文件服务和正式用户服务。真实语音 SDK 必须继续等待核心聊天链路稳定；RabbitMQ、HTTP/WebSocket、MySQL/ODB、Redis、Elasticsearch 也只在紧邻使用它们的业务阶段接入。
 
 当前本地老师参考仓库可能是部分克隆，部分后续文件对象尚未缓存。正式实施前必须重新读取固定提交的原始协议；若读取触发网络失败，应报告阻塞并在网络恢复后重试，不能凭文件名或记忆补写字段。
 
@@ -230,8 +231,8 @@ echo $?
 - [ ] 已确认 `master` 与 `origin/master` 的真实关系；
 - [ ] 已读取 `TASKS.md` 的唯一任务和多 AI 所有权；
 - [ ] 已区分“协议完成”“业务实现完成”“组件已接入”三种状态；
-- [ ] 已确认当前 Linux 完整回归基线为 66/66，消息转发协议合并节点为 `9cdff2e`；
-- [ ] 已确认当前分支为 `master`，下一项唯一任务是学习 `message` 消息存储 RPC 协议；
+- [ ] 已确认当前 Linux 完整回归基线为 73/73，消息存储协议代码节点为 `1487057`、合并节点为 `888629e`；
+- [ ] 已确认当前分支为 `master`，下一项唯一任务是学习 `friend` 好友管理 RPC 协议；
 - [ ] 已确认 Linux 正式验证目录和 2 并发限制；
 - [ ] 已说明当前小任务、明确不做项和验收标准；
 - [ ] 获得用户确认前没有修改代码、安装组件或创建 Git 提交。

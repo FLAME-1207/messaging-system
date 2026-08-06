@@ -126,4 +126,4 @@ flowchart LR
 
 项目已经验证 CMake、GTest、spdlog、gflags、Protobuf 和 brpc 基础链路，并完成用户注册 RPC 原型；尚未正式接入 Etcd、MySQL/ODB、Redis、Elasticsearch、RabbitMQ、HTTP 网关或 WebSocket。
 
-用户协议已合并到 `master@cec1d62`，文件服务 RPC 协议已合并到 `master@0d7b8a5`，语音识别 RPC 协议已合并到 `master@f99112a`。消息转发 RPC 协议代码 `9cdff2e` 在 Ubuntu 22.04 通过 CTest 66/66 并已合并；消息存储 RPC 代码 `1487057` 已在 Ubuntu 22.04 通过 CTest 73/73、0 失败、总耗时 0.70 秒、脚本退出码 0，正在完成 fast-forward 收尾。尚未搭建文件/语音/消息转发/消息存储服务、Etcd 或新的业务服务，也未接入 RabbitMQ 和真实语音 SDK。
+用户协议已合并到 `master@cec1d62`，文件服务 RPC 协议已合并到 `master@0d7b8a5`，语音识别 RPC 协议已合并到 `master@f99112a`。消息转发 RPC 协议代码 `9cdff2e` 在 Ubuntu 22.04 通过 CTest 66/66 并已合并；消息存储 RPC 代码 `1487057` 在 Ubuntu 22.04 通过 CTest 73/73、0 失败、总耗时 0.70 秒、脚本退出码 0，并随 `888629e` fast-forward 合并；当前进入 `friend` 好友管理协议学习阶段。尚未搭建文件/语音/消息转发/消息存储/好友服务、Etcd 或新的业务服务，也未接入 RabbitMQ 和真实语音 SDK。
