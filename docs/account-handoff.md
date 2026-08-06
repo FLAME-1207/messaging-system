@@ -1,6 +1,6 @@
 # 跨账号与新对话交接说明
 
-> 最近核对时间：2026-08-06。稳定基线 `master@e23fedd` 已纳入 `message` 学习验收记录；当前分支 `feature/message-proto` 已完成消息存储 RPC 协议、生成接线、7 项契约测试、三路静态复审和代码阅读验收，下一步在 Ubuntu 22.04 正式验证。Linux 已验证基线仍为 66/66、总耗时 0.66 秒、退出码 0；73 项仅为待验证预期。后续提交会继续移动 HEAD，因此新对话必须以实际 `git status`、`git log` 和 `TASKS.md` 为准。
+> 最近核对时间：2026-08-06。消息存储协议代码 `1487057` 已在 Ubuntu 22.04 通过 CTest 73/73、0 失败、总耗时 0.70 秒、退出码 0；当前正在记录验收并完成经核对的 fast-forward 收尾。后续提交与合并会继续移动 HEAD，因此新对话必须以实际 `git status`、`git log` 和 `TASKS.md` 为准。
 
 ## 1. 可直接粘贴到新对话的启动提示词
 
@@ -208,12 +208,12 @@ echo $?
 
 ## 10. 下一阶段建议路线
 
-消息转发 RPC 协议已在 `9cdff2e` 通过 Linux CTest 66/66 并 fast-forward 合并。`message` 消息存储 RPC 学习验收提交为 `e23fedd`；当前 `feature/message-proto` 已完成协议、生成接线、7 项契约测试与代码阅读验收，当前唯一任务是正式验证：
+消息转发 RPC 协议已在 `9cdff2e` 通过 Linux CTest 66/66 并 fast-forward 合并。`message` 消息存储 RPC 代码 `1487057` 已通过 Linux CTest 73/73，当前唯一任务是完成验收与 Git 收尾：
 
-1. Codex 提交并推送 `feature/message-proto`；
-2. Linux 同步功能分支并核对准确提交；
-3. 在 Ubuntu 22.04 以最多 2 个编译任务执行干净构建和完整 CTest；
-4. 预计 73 项，但只能把真实输出记录为验收结果；
+1. 把 73/73、0 失败、0.70 秒和退出码 0 写入项目文档；
+2. 提交并推送功能分支验收记录；
+3. 再次核对 `master` 是验收分支祖先后执行 `git merge --ff-only`；
+4. 推送并核对 `master`，然后只进入 `friend` 协议学习；
 5. 暂不接入 RabbitMQ、MySQL/ODB、Elasticsearch、Etcd、文件服务或 Qt 工程，也不实现消息存储服务。
 
 后续公共协议按 `message → friend → notify → gateway` 分开完成。公共协议阶段结束后，再按使用点实现 UUID/ID、Etcd 注册发现、brpc Channel 管理和统一服务骨架，然后实现可替换的语音模拟服务、文件服务和正式用户服务。真实语音 SDK 必须继续等待核心聊天链路稳定；RabbitMQ、HTTP/WebSocket、MySQL/ODB、Redis、Elasticsearch 也只在紧邻使用它们的业务阶段接入。

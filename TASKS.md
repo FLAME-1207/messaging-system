@@ -6,15 +6,15 @@
 
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
-| 用户 | 在 Ubuntu 22.04 执行 `message` 协议正式验证并返回完整输出 | Linux 验收反馈 | 代码阅读验收已通过，等待命令 |
-| Codex | 提交推送 `feature/message-proto` 并准备 Linux 验证命令 | 当前协议/CMake/测试/文档改动 | 代码阅读验收已通过 |
+| 用户 | 等待 `message` 协议完成安全合并 | 暂不修改 | Linux 73/73 验收已完成 |
+| Codex | 记录 Linux 结果并完成 `feature/message-proto` fast-forward 收尾 | 验收文档与 Git 分支 | 提交关系已核对 |
 | 另一个 AI | 暂未分配；不得修改当前任务文件 | 暂不修改 | 待分配 |
 
 ## 当前项目位置
 
 老师最终仓库包含网关、用户、好友、文件、语音、消息转发和消息存储 7 个服务。当前项目还没有进入这些服务的完整联调阶段，真实位置是：
 
-> 基础构建与 RPC 能力已验证，`base.proto`、用户服务、文件服务、语音识别和消息转发 RPC 协议均已完成闭环；消息转发代码 `9cdff2e` 已通过 Linux CTest 66/66 并快进合并。`message` 消息存储协议、生成接线和 7 项契约测试已经完成静态复审与代码阅读验收，下一步在 Ubuntu 22.04 验证预计 73 项完整 CTest。
+> 基础构建与 RPC 能力已验证，`base.proto`、用户服务、文件服务、语音识别和消息转发 RPC 协议均已完成闭环。`message` 消息存储协议代码 `1487057` 已在 Ubuntu 22.04 通过 CTest 73/73、0 失败、总耗时 0.70 秒且脚本退出码为 0；当前只剩验收记录与 fast-forward 合并收尾。
 
 已经完成：
 
@@ -35,6 +35,7 @@
 - [x] `feature/speech-proto` 快进合并到 `master@f99112a` 并推送 Gitee
 - [x] `9cdff2e` 在 Ubuntu 22.04 干净构建并通过 CTest 66/66（新增 7 项消息转发协议测试）
 - [x] `feature/transmite-proto` 快进合并到 `master`，合并节点为 `9cdff2e`
+- [x] `1487057` 在 Ubuntu 22.04 干净构建并通过 CTest 73/73（新增 7 项消息存储协议测试）
 
 尚未完成：
 
@@ -42,21 +43,20 @@
 - [ ] Etcd、MySQL/ODB、Redis、Elasticsearch 等正式数据与服务框架
 - [ ] 课程 7 个服务的业务闭环、网关、Qt 联调和 Docker 部署
 
-## 当前唯一任务：实现课程 `message` 消息存储 RPC 协议
+## 当前唯一任务：完成课程 `message` 消息存储 RPC 协议收尾
 
-目标：以老师固定提交 `0238559` 的服务端 `message.proto` 为 canonical，在独立 `feature/message-proto` 分支新增消息存储 RPC 协议、CMake 生成目标和契约测试；只验证 wire 契约与生成 API，不实现消息存储服务。
+目标：把 Ubuntu 22.04 的 73/73 真实结果写入项目文档，提交并推送验收记录；再次核对 `master` 与功能分支关系后执行 `git merge --ff-only`，不改写历史。
 
-允许修改：`proto/rpc/message.proto`、`proto/CMakeLists.txt`、`tests/message_proto_contract_test.cpp`、`tests/CMakeLists.txt`、`docs/message-protocol.md`、`TASKS.md` 和必要阶段状态文档。已验收的 `base/user/file/speech/transmite` 协议、测试和业务代码保持冻结。
+允许修改：`README.md`、`TASKS.md`、`docs/message-protocol.md` 和必要阶段状态文档。协议、CMake、测试和业务代码保持冻结。
 
-实现验收条件：
+收尾验收条件：
 
-- schema 与老师服务端固定提交逐字段一致，并正确导入公共 `base.proto`；
-- 锁定 6 个消息、29 个字段、7 个 optional、3 个 repeated、1 个 service 和 3 个 RPC；
-- 覆盖正常往返、业务失败、成功空列表、optional presence、repeated 顺序/重复、业务非法组合和截断载荷；
-- 修改 CMake 后执行 Linux 干净配置、完整编译和全部 CTest；Windows 缺少正式工具链时只做静态验证，不伪造通过结果；
-- 用户阅读实现并通过代码理解验收后，由 Codex 自主提交、推送并给出 Linux 正式验收命令。
+- 只记录截图中真实出现的 73/73、0 失败、0.70 秒、退出码 0 和标签结果；
+- 功能代码节点、本地/远端功能分支和 Linux 验收提交均锁定为 `1487057`；
+- `master` 必须是验收分支的祖先，合并必须使用 `--ff-only`；
+- 合并和推送完成后再次核对本地/远端 `master`，再把当前唯一任务切换为学习 `friend` 协议。
 
-本任务禁止：实现消息存储服务；接入 RabbitMQ、MySQL/ODB、Elasticsearch、Etcd、文件服务或 Qt 工程；修改已验收协议；或并行启动 `friend` 协议。
+本任务禁止：修改已验收协议或测试；实现消息存储服务；接入新组件；在收尾完成前启动 `friend` 协议。
 
 当前推进状态：
 
@@ -65,7 +65,9 @@
 - [x] 提交并推送学习验收记录 `e23fedd`，在其上创建 `feature/message-proto`
 - [x] 实现协议、生成接线和 7 项契约测试并完成三路独立复审
 - [x] 用户完成代码阅读验收
-- [ ] Ubuntu 22.04 干净构建和完整 CTest 验收
+- [x] Ubuntu 22.04 干净构建和完整 CTest 73/73 验收
+- [ ] 提交并推送 Linux 验收记录
+- [ ] 经核对后 fast-forward 合并并推送 `master`
 
 ## 课程阶段队列
 
@@ -555,3 +557,12 @@
 - repeated：能够说明成功空列表表示查询成功但没有符合条件的消息，列表只保留生产者插入顺序和重复项，不自动规定数据库查询排序
 - 校验边界：能够区分反向时间等合法 wire 由业务层拒绝，截断 length-delimited 载荷由 Protobuf 解析器拒绝
 - 验收结论：代码阅读门槛通过；由 Codex 提交推送 `feature/message-proto`，随后在 Ubuntu 22.04 执行预计 73 项完整 CTest
+
+### 2026-08-06 - 用户 - `message` 协议 Ubuntu Linux 验收
+
+- 分支与代码提交：`feature/message-proto@1487057`；Linux 最终状态显示与 `origin/feature/message-proto` 同步且无工作区改动
+- 环境门槛：验证脚本成功接入 brpc 1.16.0，并按脚本固定规则校验 Protobuf/protoc 3.12.4 与最多 2 个编译任务
+- 验证命令：`bash -n scripts/linux/verify_project_brpc.sh`、`IM_BUILD_JOBS=2 bash scripts/linux/verify_project_brpc.sh`、`echo $?`
+- 验证结果：CTest 73/73 通过，0 个失败，总测试时间 0.70 秒；验证脚本退出码为 `0`
+- 标签结果：`brpc` 与 `config` 标签各包含 8 项测试
+- 回归结论：新增 7 项消息存储协议契约测试全部通过，此前 66 项基础、Protobuf、Echo、配置、注册 RPC 及已完成公共协议测试未回退

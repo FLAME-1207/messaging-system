@@ -350,4 +350,17 @@ Windows 当前缺少 CMake、Ninja、protoc 和生成头文件，因此尚未配
 - `success == true` 且空列表表示查询成功但没有结果，`repeated` 保留生产者插入顺序和重复项，却不定义数据库查询排序；
 - 反向时间等合法 wire 组合由业务层校验，截断载荷由 Protobuf 解析器拒绝。
 
-代码阅读验收通过。下一步提交推送 `feature/message-proto`，再在 Ubuntu 22.04 执行预计 73 项完整 CTest；真实结果返回前不得标记 Linux 验收完成或合并到 `master`。
+代码阅读验收通过；随后完成的 Ubuntu 22.04 正式结果见第 17 节。
+
+## 17. Ubuntu Linux 正式验收记录
+
+2026-08-06，用户在 `feature/message-proto@1487057` 执行正式验证：
+
+- `bash -n scripts/linux/verify_project_brpc.sh` 通过；
+- `IM_BUILD_JOBS=2 bash scripts/linux/verify_project_brpc.sh` 完成干净配置、完整编译与 CTest；
+- CTest 73/73 通过，0 个失败，总测试时间 0.70 秒；
+- 验证脚本退出码为 `0`；
+- `brpc` 与 `config` 标签各包含 8 项测试；
+- 最终 `git status --short --branch` 显示功能分支与 `origin/feature/message-proto` 同步且无工作区改动。
+
+新增 7 项消息存储协议测试与此前 66 项回归全部通过。该结果只关闭协议、生成和契约测试阶段，不表示消息存储服务、RabbitMQ、数据库、Elasticsearch、文件服务、网关或 Qt 已实现。
