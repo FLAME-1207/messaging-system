@@ -6,8 +6,8 @@
 
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
-| 用户 | 核对阶段切换；随后阅读 `transmite` 学习材料并回答理解题 | 理解题与 Git/Linux 输出 | 语音协议已合并，待开始下一协议学习 |
-| Codex | 关闭语音阶段状态并核对老师固定提交中的 `transmite` 原始协议 | `README.md`、`TASKS.md`、`docs/transmite-protocol.md` 与相关状态文档 | 只推进学习说明 |
+| 用户 | 提交并推送 `transmite` 学习记录，随后创建实现分支 | Git 输出 | 学习验收已通过，待同步记录 |
+| Codex | 记录学习验收；分支就绪后只实现当前协议和契约测试 | `README.md`、`TASKS.md`、`docs/transmite-protocol.md`，后续范围另行登记 | 等待学习记录同步 |
 | 另一个 AI | 暂未分配；不得修改当前任务文件 | 暂不修改 | 待分配 |
 
 ## 当前项目位置
@@ -44,7 +44,7 @@
 
 目标：以课程协议合并节点 `master@f99112a` 和 Linux CTest 59/59 为基线，重新读取老师固定提交 `0238559` 的服务端与 Qt 原始 `transmite` 协议，形成最小学习说明并完成理解题；学习门槛关闭前不实现协议。
 
-当前学习材料将在核对原始协议后写入 `docs/transmite-protocol.md`；不能凭文件名、旧文档或记忆推测字段。
+当前学习材料：[docs/transmite-protocol.md](docs/transmite-protocol.md)。文档只依据固定提交中的原始协议和最少调用点，不能凭文件名、旧文档或记忆推测字段。
 
 允许修改：本次阶段切换所需的 README、TASKS 和状态文档；进入学习后只新增 `docs/transmite-protocol.md` 并更新必要的任务记录。`proto/`、`tests/` 和 CMake 在学习阶段保持冻结。
 
@@ -62,9 +62,10 @@
 
 - [x] 语音协议学习、实现、代码阅读和 Linux CTest 59/59 验收完成
 - [x] 语音协议随验收记录快进合并到 `master@f99112a` 并推送
-- [ ] 读取固定提交中的服务端与 Qt `transmite` 原始协议
-- [ ] 编写最小 `transmite` 协议学习说明
-- [ ] 用户完成理解题并通过学习验收
+- [x] 读取固定提交中的服务端与 Qt `transmite` 原始协议
+- [x] 编写最小 `transmite` 协议学习说明，并按 Qt 零基础补充客户端调用链
+- [x] 用户完成理解题并通过学习验收
+- [ ] 提交并推送学习说明与验收记录
 - [ ] 学习验收后另行创建功能分支并实现协议、生成规则和契约测试
 
 ## 课程阶段队列
@@ -453,3 +454,24 @@
 - 合并结果：`master`、`origin/master`、`feature/speech-proto` 与 `origin/feature/speech-proto` 均指向 `f99112a`
 - 合并方式：`git merge --ff-only feature/speech-proto`，随后推送 `master`
 - 阶段结论：语音识别 RPC 协议闭环完成；当前唯一任务切换为课程 `transmite` 消息转发 RPC 协议学习
+
+### 2026-08-06 - Codex - `transmite` 原始协议核对与学习说明
+
+- 启动基线：`master@5e46501`，跟踪 `origin/master`；Linux 完整回归基线保持 CTest 59/59
+- 老师核对基线：固定提交 `0238559` 的服务端 `code/server/proto/transmite.proto` 与 Qt `code/client/ChatClient/proto/message_transmit.proto`
+- 主协议结论：两端 package、import、3 个消息、全部字段编号/类型/optional/repeated、唯一服务和唯一 RPC 完全一致；文件名与注释不同
+- 依赖差异：两端均 import `base.proto`，但 Qt 版本的 `FileMessageInfo.file_size/file_name` 没有 optional，且额外定义通用 `Message` 包装；本项目继续使用服务端 canonical
+- 双边界结论：Qt 通过 HTTP 使用 `NewMessageReq/NewMessageRsp`；网关通过 brpc 使用 `NewMessageReq/GetTransmitTargetRsp`，Qt 不直接创建 brpc Stub
+- 身份结论：Qt 设置 `session_id`，网关从 Redis 鉴权后补充 `user_id`；optional presence 不替代鉴权和组合合法性校验
+- Qt 教学调整：用户没有 Qt 基础，学习说明从信号槽、事件循环、`QString`/`QByteArray`、QtProtobuf 和异步 HTTP 回调讲起
+- 修改范围：只新增 `docs/transmite-protocol.md` 并更新 README、TASKS 和交接偏好；未修改协议、CMake、测试或业务代码，未安装依赖
+- 下一步：用户阅读学习说明并回答 4 个理解题；通过前不创建 `transmite` 协议实现
+
+### 2026-08-06 - 用户 - `transmite` 协议学习验收
+
+- 身份边界：能够说明客户端 `user_id` 可被伪造，Qt 应提交 `session_id`，由网关鉴权后补充可信 `user_id`
+- 双响应边界：能够区分 Qt ↔ 网关的 `NewMessageRsp` 与网关 ↔ 转发服务的 `GetTransmitTargetRsp`
+- 消息结构：经纠正后能够说明 `MessageContent` 是客户端正文，`MessageInfo` 由转发服务组织；其中会话 ID 从请求带入，消息 ID、服务端时间戳和发送者资料由服务端生成或可信补全
+- 服务职责：能够区分网关鉴权/协议转换、转发服务组织消息与目标、存储服务持久化和查询
+- Qt 异步边界：经零基础讲解后能够说明 `QNetworkReply::finished` 只表示网络请求结束；解析成功且 `success == true` 后才发出本地 `sendMessageDone` 信号
+- 验收结论：学习门槛通过；先提交学习记录，再创建独立功能分支实现协议、生成规则和契约测试

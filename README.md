@@ -138,6 +138,7 @@ g++ -std=c++17 -Wall -Wextra -Wpedantic apps\bootstrap\main.cpp -o build\manual\
 - `docs/user-protocol.md`：用户服务 RPC 分类、内外部接口、字段存在性和包名兼容边界。
 - `docs/file-protocol.md`：单个/批量文件 RPC、map/repeated 差异、二进制和大小校验边界。
 - `docs/speech-protocol.md`：语音二进制、身份 presence、服务端/Qt 差异和三层失败边界。
+- `docs/transmite-protocol.md`：消息发送的 HTTP/brpc 双边界、完整消息与目标列表，以及 Qt 零基础异步调用链。
 - `docs/collaboration.md`：日常协作和任务交接格式。
 
 客户端跟随老师仓库使用 Qt 6 + Qt Widgets，目标平台为 Windows；在公共协议稳定后创建骨架，并按网关开放的业务逐项接入。
