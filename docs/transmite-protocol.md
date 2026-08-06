@@ -1,6 +1,6 @@
 # 消息转发 RPC 协议学习与契约说明
 
-> 核对基线：老师仓库固定提交 `0238559de87edc8abf2206df2144abecde98c8b3`。学习验收已进入 `master@57b4100`，当前在 `feature/transmite-proto` 实现协议契约；现有 Linux 回归基线为 CTest 59/59。
+> 核对基线：老师仓库固定提交 `0238559de87edc8abf2206df2144abecde98c8b3`。协议实现提交为 `9cdff2e`，已在 Ubuntu 22.04 通过 CTest 66/66 并 fast-forward 合并。
 
 ## 1. 本阶段在整体链路中的位置
 
@@ -196,7 +196,7 @@ Qt 只知道“我要在某会话发送这段正文”，不应自行决定可�
 6. Protobuf 可编码但业务矛盾的身份、正文和响应组合；
 7. 截断的非空嵌套载荷解析失败。
 
-当前 Windows 环境缺少 CMake、Ninja 和 protoc，因此只完成 schema 等价、CMake 接线、字段数量和函数尾注释等静态检查。原有 59 项加上新增 7 项后，完整 CTest 预期为 66 项；Ubuntu 22.04 返回真实输出前不能声称已经通过。
+Windows 环境缺少 CMake、Ninja 和 protoc，因此本地只完成 schema 等价、CMake 接线、字段数量和函数尾注释等静态检查。随后在 Ubuntu 22.04 对提交 `9cdff2e` 执行干净构建，原有 59 项与新增 7 项共 66 项 CTest 全部通过。
 
 ## 11. 理解题
 
@@ -238,7 +238,7 @@ Qt 只知道“我要在某会话发送这段正文”，不应自行决定可�
 - 静态计数为 3 个消息、13 个字段、2 个 optional、1 个 repeated、1 个 RPC、7 个测试和 7 个简体中文函数尾注释；
 - 本机缺少 CMake、Ninja 和 protoc，尚未执行生成、编译或 CTest。
 
-代码阅读验收已经完成。下一步由 Codex 自主提交并推送功能分支，再由用户在 Ubuntu 22.04 执行干净构建和完整回归。消息转发业务、RabbitMQ、Etcd、MySQL 和 Qt 接入仍不属于本阶段。
+代码阅读验收和 Linux 完整回归都已完成。消息转发业务、RabbitMQ、Etcd、MySQL 和 Qt 接入仍不属于本协议阶段。
 
 ## 15. 代码阅读验收记录
 
@@ -249,4 +249,16 @@ Qt 只知道“我要在某会话发送这段正文”，不应自行决定可�
 - 能区分 optional 未设置和显式空值，并说明 presence 不能替代网关鉴权；
 - 能说明 Protobuf 不验证跨字段业务约束，这些约束需由网关和转发业务层按各自边界检查。
 
-代码阅读门槛已经关闭；Linux 返回真实结果前，CTest 仍只能写作预计 66 项。
+代码阅读门槛已经关闭；随后 Linux 正式回归确认 CTest 66/66 通过。
+
+## 16. Linux 验收与合并记录
+
+2026-08-06，Ubuntu 22.04 对 `feature/transmite-proto@9cdff2e` 完成正式验收：
+
+- 使用 brpc 1.16.0、Protobuf/protoc 3.12.4 和 2 个构建任务；
+- 执行 `IM_BUILD_JOBS=2 bash scripts/linux/verify_project_brpc.sh`；
+- CTest 66/66 通过、0 失败，总测试时间 0.66 秒；
+- `brpc` 与 `config` 标签各有 8 项，验证脚本退出码为 0；
+- 原有 59 项回归未退化，新增 7 项消息转发协议契约测试全部通过。
+
+Codex 核对 `master@57b4100` 是 `9cdff2e` 的祖先后，以 `git merge --ff-only feature/transmite-proto` 完成合并。协议阶段闭环结束，下一步进入 `message` 消息存储 RPC 协议学习。

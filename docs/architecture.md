@@ -126,4 +126,4 @@ flowchart LR
 
 项目已经验证 CMake、GTest、spdlog、gflags、Protobuf 和 brpc 基础链路，并完成用户注册 RPC 原型；尚未正式接入 Etcd、MySQL/ODB、Redis、Elasticsearch、RabbitMQ、HTTP 网关或 WebSocket。
 
-用户协议已合并到 `master@cec1d62`，文件服务 RPC 协议已合并到 `master@0d7b8a5`；语音识别 RPC 协议代码 `8e60edf` 在 Ubuntu 22.04 通过 CTest 59/59、脚本退出码为 0，并随验收记录合并到 `master@f99112a`。`transmite` 学习门槛已关闭，当前在 `feature/transmite-proto` 对齐协议、生成规则和契约测试；尚未搭建文件/语音/消息转发服务、Etcd 或新的业务服务，也未接入 RabbitMQ 和真实语音 SDK。
+用户协议已合并到 `master@cec1d62`，文件服务 RPC 协议已合并到 `master@0d7b8a5`，语音识别 RPC 协议已合并到 `master@f99112a`。消息转发 RPC 协议代码 `9cdff2e` 在 Ubuntu 22.04 通过 CTest 66/66、0 失败、总耗时 0.66 秒、脚本退出码为 0，并已 fast-forward 合并；当前进入 `message` 消息存储协议学习阶段。尚未搭建文件/语音/消息转发/消息存储服务、Etcd 或新的业务服务，也未接入 RabbitMQ 和真实语音 SDK。

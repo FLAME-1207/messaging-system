@@ -6,11 +6,11 @@
 
 项目已完成 CMake、GTest、spdlog、gflags、Protobuf 与 brpc 基础闭环，并加入用户名注册 RPC、线程安全内存仓储和真实 brpc 集成测试。该实现只是验证分层与 RPC 的原型：数据不会持久化，也尚未接入老师用户服务使用的 MySQL/ODB、Redis、Elasticsearch、Etcd 和文件服务。
 
-Ubuntu 22.04 已在提交 `8e60edf` 完成干净构建，CTest 59/59 通过、总耗时 0.66 秒且脚本退出码为 0；其中包含此前 52 项回归测试和新增的 7 项语音协议契约测试。
+Ubuntu 22.04 已在提交 `9cdff2e` 完成干净构建，CTest 66/66 通过、0 失败、总耗时 0.66 秒且脚本退出码为 0；其中包含此前 59 项回归测试和新增的 7 项消息转发协议契约测试。
 
-课程用户服务、文件服务和语音识别 RPC 协议都已完成学习、实现、Linux 验收和分支合并；`transmite` 学习验收已进入 `master@57b4100`，当前在 `feature/transmite-proto` 只实现消息转发协议、生成规则和 7 项契约测试，不横向安装或接入新的第三方组件。
+课程用户服务、文件服务、语音识别和消息转发 RPC 协议都已完成学习、实现、Linux 验收和分支合并；消息转发协议的合并节点为 `9cdff2e`。当前下一小步是学习课程 `message` 消息存储 RPC 协议，不横向安装或接入新的第三方组件。
 
-用户协议已合并到 `master@cec1d62`，文件协议已合并到 `master@0d7b8a5`，语音协议已合并到 `master@f99112a` 并通过 59 项 Linux 回归。`transmite` 初版已完成静态审查和代码阅读验收，但尚未执行 Linux 构建；当前仍未实现文件落盘、语音识别服务、消息转发服务、Etcd 注册或完整用户服务，也未接入真实语音 SDK。
+用户协议已合并到 `master@cec1d62`，文件协议已合并到 `master@0d7b8a5`，语音协议已合并到 `master@f99112a`，消息转发协议已在 `9cdff2e` 通过 66 项 Linux 回归并快进合并。当前仍未实现文件落盘、语音识别服务、消息转发服务、Etcd 注册或完整用户服务，也未接入真实语音 SDK。
 
 ## 路线入口
 
@@ -88,7 +88,7 @@ bash -n scripts/linux/verify_project_brpc.sh
 bash scripts/linux/verify_project_brpc.sh
 ```
 
-该脚本会干净构建项目，并运行基础、Protobuf、Echo、配置解析、用户注册真实 RPC、`base.proto`、用户协议、文件协议和语音协议契约测试。`8e60edf` 已在 Ubuntu 22.04 上通过 59/59 测试。`IM_ENABLE_BRPC` 默认仍为 `OFF`，不会影响 Windows 客户端和未安装 brpc 的基础构建。
+该脚本会干净构建项目，并运行基础、Protobuf、Echo、配置解析、用户注册真实 RPC、`base.proto`、用户协议、文件协议、语音协议和消息转发协议契约测试。`9cdff2e` 已在 Ubuntu 22.04 上通过 66/66 测试。`IM_ENABLE_BRPC` 默认仍为 `OFF`，不会影响 Windows 客户端和未安装 brpc 的基础构建。
 
 启用 brpc 时同时提供以下 gflags RPC 服务配置：
 

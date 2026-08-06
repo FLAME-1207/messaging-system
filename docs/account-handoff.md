@@ -1,6 +1,6 @@
 # 跨账号与新对话交接说明
 
-> 最近核对时间：2026-08-06。当前稳定基线是 `master@57b4100`，Linux 完整回归基线为 59/59；`transmite` 学习验收已关闭，当前在 `feature/transmite-proto` 实现协议、生成规则和 7 项契约测试。新增后的 66 项仍是预期，未经过 Linux 验证。后续提交会继续移动 HEAD，因此新对话必须以实际 `git status`、`git log` 和 `TASKS.md` 为准。
+> 最近核对时间：2026-08-06。`master` 已纳入消息转发协议合并节点 `9cdff2e`，Linux 完整回归基线为 66/66、总耗时 0.66 秒、退出码 0；下一项唯一任务是学习 `message` 消息存储 RPC 协议。后续验收文档提交会继续移动 HEAD，因此新对话必须以实际 `git status`、`git log` 和 `TASKS.md` 为准。
 
 ## 1. 可直接粘贴到新对话的启动提示词
 
@@ -20,8 +20,8 @@ C:\Users\FLAME\Documents\基于微服务的即时通讯系统
    git status --short --branch
    git log -5 --oneline --decorate
 4. 检查 TASKS.md 中用户、Codex 和另一个 AI 的职责，确认没有文件范围冲突。
-5. 用简体中文向我报告：当前分支和 HEAD、工作区是否干净、最近完成的阶段、59 项 Linux 测试基线、尚未实现的边界、下一项唯一小任务。若提示词、文档和仓库事实不一致，以仓库为准并明确指出差异。
-6. 等我确认后，再按“一次一个小闭环、先学习后实现”的方式继续。不要重做已完成的 base/user/file/speech 协议；`transmite` 学习已通过，当前只完成协议、生成规则、契约测试和代码阅读验收。不要直接开始完整服务，也不要一次性接入全部第三方组件。
+5. 用简体中文向我报告：当前分支和 HEAD、工作区是否干净、最近完成的阶段、66 项 Linux 测试基线、尚未实现的边界、下一项唯一小任务。若提示词、文档和仓库事实不一致，以仓库为准并明确指出差异。
+6. 等我确认后，再按“一次一个小闭环、先学习后实现”的方式继续。不要重做已完成的 base/user/file/speech/transmite 协议；下一步只学习 `message` 消息存储 RPC 协议。不要直接开始完整服务，也不要一次性接入全部第三方组件。
 
 固定协作方式：
 
@@ -68,10 +68,10 @@ C:\Users\FLAME\Documents\基于微服务的即时通讯系统
 |---|---|
 | Windows 工作区 | `C:\Users\FLAME\Documents\基于微服务的即时通讯系统` |
 | Git 远程 | 私有 Gitee：`https://gitee.com/FLAME-1207/messaging-system.git` |
-| 最近稳定分支 | `master@57b4100`，跟踪 `origin/master` |
-| 最近课程协议合并节点 | `f99112a docs(project): 记录语音协议Linux验收` |
-| 最近完成协议 | 语音协议代码 `8e60edf`，Linux 59/59；已随验收记录合并到 `master@f99112a` |
-| 当前功能分支 | `feature/transmite-proto`，从 `master@57b4100` 创建；协议和 7 项测试已完成静态审查与用户代码阅读验收 |
+| 最近稳定分支 | `master` 已纳入消息转发协议合并节点 `9cdff2e`；实际文档 HEAD 以 `git log` 为准 |
+| 最近课程协议合并节点 | `9cdff2e feat(proto): 对齐消息转发RPC协议` |
+| 最近完成协议 | 消息转发协议 `9cdff2e`，Linux 66/66、0 失败、总耗时 0.66 秒、退出码 0 |
+| 当前分支 | `master`；`feature/transmite-proto@9cdff2e` 已 fast-forward 合并 |
 | Linux 仓库 | `~/git/messaging-system` |
 | Linux 环境 | Ubuntu 22.04.5、GCC 11.4.0、CMake 3.22.1 |
 | 服务器资源 | 2 核、约 1.9 GiB 内存、2 GiB Swap；构建并发最多 2 |
@@ -92,8 +92,9 @@ C:\Users\FLAME\Documents\基于微服务的即时通讯系统
 | 用户服务 RPC 协议 | `51436e6` | `cec1d62` | CTest 45/45，0 失败，总耗时 0.55 秒，退出码 0 |
 | 文件服务 RPC 协议 | `7917b25` | `0d7b8a5` | CTest 52/52，0 失败，总耗时 0.60 秒，退出码 0 |
 | 语音识别 RPC 协议 | `8e60edf` | `f99112a` | CTest 59/59，0 失败，总耗时 0.66 秒，退出码 0 |
+| 消息转发 RPC 协议 | `9cdff2e` | `9cdff2e`（fast-forward 合并节点） | CTest 66/66，0 失败，总耗时 0.66 秒，退出码 0 |
 
-当前 59 项测试包括基础测试、配置测试、Protobuf/Echo、真实 brpc 成功/失败/超时、内存版用户注册 RPC，以及 `base.proto`、用户协议、文件协议和语音协议契约测试。`brpc` 与 `config` 标签各有 8 项。
+当前 66 项测试包括基础测试、配置测试、Protobuf/Echo、真实 brpc 成功/失败/超时、内存版用户注册 RPC，以及 `base.proto`、用户、文件、语音和消息转发协议契约测试。`brpc` 与 `config` 标签各有 8 项。
 
 正式 Linux 验证命令是：
 
@@ -114,7 +115,7 @@ echo $?
 - spdlog 日志封装、gflags RPC 配置解析；
 - Protobuf 生成链路和 brpc Echo/失败/超时验证；
 - `base.proto` 公共用户、会话、消息和文件结构；
-- 老师服务端版本的完整 `user.proto`、`file.proto` 和 `speech.proto` RPC 契约；
+- 老师服务端版本的完整 `user.proto`、`file.proto`、`speech.proto` 和 `transmite.proto` RPC 契约；
 - `UserRegister` 的昵称/密码输入检查、线程安全内存昵称判重和真实 brpc 集成测试。
 
 必须避免的误判：
@@ -123,15 +124,16 @@ echo $?
 - 注册原型使用 `InMemoryUserRepository`，不会持久化，不保存完整正式用户数据，重启后清空，也没有真实验证码校验。
 - `file.proto` 的 4 个 RPC 已生成并测试，不表示文件服务已启动；没有文件落盘、ID 生成、权限、大小限制或 Etcd 注册。
 - `speech.proto` 的 1 个 RPC 已生成并测试，不表示语音服务已启动；没有模拟或真实 ASR、音频业务校验、Etcd 注册、外部 SDK 或真实密钥。
+- `transmite.proto` 的 1 个 RPC 已生成并测试，不表示消息转发服务已启动；没有成员查询、完整消息业务构造、RabbitMQ 发布、Etcd 注册或网关 WebSocket 推送。
 - 学习过 ES、cpp-httplib、websocketpp、ODB 和 RabbitMQ 的作用与常用接口，不表示它们已经加入 CMake 或业务代码。
 - Qt 是正式交付的一部分，但当前尚未建立 `client/qt/` 骨架。
 
 主要代码入口：
 
-- `proto/base.proto`、`proto/rpc/user.proto`、`proto/rpc/file.proto`、`proto/rpc/speech.proto`：当前公共与内部 RPC 契约；
+- `proto/base.proto`、`proto/rpc/user.proto`、`proto/rpc/file.proto`、`proto/rpc/speech.proto`、`proto/rpc/transmite.proto`：当前公共与内部 RPC 契约；
 - `services/user/`：唯一已有的业务服务原型；
 - `common/logging/`、`common/config/`：已接入的公共模块；
-- `tests/`：59 项测试的源代码；
+- `tests/`：65 项 GTest 的源代码；连同顶层 CMake 注册的 `bootstrap_runs`，完整 CTest 为 66 项；
 - `scripts/linux/verify_project_brpc.sh`：正式 Linux 验收入口。
 
 ## 6. 已建立的关键技术理解
@@ -206,16 +208,15 @@ echo $?
 
 ## 10. 下一阶段建议路线
 
-语音识别 RPC 协议已经闭环；`transmite` 学习验收也已进入 `master@57b4100`。当前唯一任务是在 `feature/transmite-proto` 完成协议契约：
+消息转发 RPC 协议已在 `9cdff2e` 通过 Linux CTest 66/66 并 fast-forward 合并。当前唯一任务切换为学习 `message` 消息存储 RPC 协议：
 
-1. 以老师固定提交 `0238559` 的服务端 `transmite.proto` 为 canonical，保持 3 个消息、13 个字段和唯一 RPC；
-2. 接入依赖 `base.proto` 且兼容 Protobuf 3.12.4 optional 的 CMake 生成目标；
-3. 用 7 项测试覆盖描述符、presence、嵌套二进制、两种响应、业务非法组合和截断解析失败；
-4. 代码阅读验收已经完成；Codex 同步功能分支后，由用户执行 Ubuntu 22.04 完整回归；
-5. 暂不实现消息转发服务，不接入 RabbitMQ、Etcd、MySQL 或 Qt 工程；
-6. 真实 66/66 回归通过并 fast-forward 合并后，才进入 `message` 协议。
+1. 重新读取老师固定提交 `0238559` 的服务端与 Qt 原始协议及关键调用点，不凭记忆补字段；
+2. 先说明消息存储与消息转发、文件服务、网关和 Qt 的职责边界；
+3. 记录两端 schema、生成 API 与调用方式差异，并按 Qt 初学者视角解释；
+4. 用户完成 2～4 个理解题前，不创建实现分支，不修改协议、CMake 或测试；
+5. 暂不接入 RabbitMQ、MySQL/ODB、Elasticsearch、Etcd、文件服务或 Qt 工程，也不实现消息存储服务。
 
-后续公共协议按 `transmite → message → friend → notify → gateway` 分开完成。公共协议阶段结束后，再按使用点实现 UUID/ID、Etcd 注册发现、brpc Channel 管理和统一服务骨架，然后实现可替换的语音模拟服务、文件服务和正式用户服务。真实语音 SDK 必须继续等待核心聊天链路稳定；RabbitMQ、HTTP/WebSocket、MySQL/ODB、Redis、Elasticsearch 也只在紧邻使用它们的业务阶段接入。
+后续公共协议按 `message → friend → notify → gateway` 分开完成。公共协议阶段结束后，再按使用点实现 UUID/ID、Etcd 注册发现、brpc Channel 管理和统一服务骨架，然后实现可替换的语音模拟服务、文件服务和正式用户服务。真实语音 SDK 必须继续等待核心聊天链路稳定；RabbitMQ、HTTP/WebSocket、MySQL/ODB、Redis、Elasticsearch 也只在紧邻使用它们的业务阶段接入。
 
 当前本地老师参考仓库可能是部分克隆，部分后续文件对象尚未缓存。正式实施前必须重新读取固定提交的原始协议；若读取触发网络失败，应报告阻塞并在网络恢复后重试，不能凭文件名或记忆补写字段。
 
@@ -229,8 +230,8 @@ echo $?
 - [ ] 已确认 `master` 与 `origin/master` 的真实关系；
 - [ ] 已读取 `TASKS.md` 的唯一任务和多 AI 所有权；
 - [ ] 已区分“协议完成”“业务实现完成”“组件已接入”三种状态；
-- [ ] 已确认当前 Linux 完整回归基线为 59/59，语音协议已在课程合并节点 `master@f99112a` 完成闭环；
-- [ ] 已确认当前功能分支为 `feature/transmite-proto`，新增后的 66 项仍是待验证预期；
+- [ ] 已确认当前 Linux 完整回归基线为 66/66，消息转发协议合并节点为 `9cdff2e`；
+- [ ] 已确认当前分支为 `master`，下一项唯一任务是学习 `message` 消息存储 RPC 协议；
 - [ ] 已确认 Linux 正式验证目录和 2 并发限制；
 - [ ] 已说明当前小任务、明确不做项和验收标准；
 - [ ] 获得用户确认前没有修改代码、安装组件或创建 Git 提交。

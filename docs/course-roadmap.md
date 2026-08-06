@@ -104,7 +104,7 @@ Qt 客户端通过 HTTP 向网关发起请求，通过 WebSocket 接收通知；
 3. 再扩充 `user.proto`，不在同一任务中实现全部用户业务；
 4. 依次整理 file、speech、transmite、message、friend、notify、gateway 协议。
 
-第一项 `base.proto` 已合并到 `master@bc1afe6`。第二项用户服务 RPC 协议在 `51436e6` 通过 CTest 45/45 后合并到 `master@cec1d62`。文件服务协议在 `7917b25` 通过 CTest 52/52 后合并到 `master@0d7b8a5`。语音识别 RPC 协议代码 `8e60edf` 通过 CTest 59/59 后随验收记录合并到 `master@f99112a`；`transmite` 学习验收已进入 `master@57b4100`，当前只实现该协议、生成规则和契约测试。
+第一项 `base.proto` 已合并到 `master@bc1afe6`。第二项用户服务 RPC 协议在 `51436e6` 通过 CTest 45/45 后合并到 `master@cec1d62`。文件服务协议在 `7917b25` 通过 CTest 52/52 后合并到 `master@0d7b8a5`。语音识别 RPC 协议代码 `8e60edf` 通过 CTest 59/59 后随验收记录合并到 `master@f99112a`。消息转发 RPC 协议代码 `9cdff2e` 通过 CTest 66/66 后 fast-forward 合并；下一步学习 `message` 消息存储 RPC 协议。
 
 ### C. 按使用点建立公共模块
 
@@ -137,13 +137,13 @@ Qt 客户端通过 HTTP 向网关发起请求，通过 WebSocket 接收通知；
 
 当前唯一允许推进的任务是：
 
-> 在 `feature/transmite-proto` 对齐课程 `transmite` 消息转发 RPC 协议、Protobuf 生成规则和契约测试。
+> 在 `master` 上先核对并学习课程 `message` 消息存储 RPC 协议，不进入实现。
 
-`transmite` 原始协议核对、理解题和代码阅读验收已经完成。本任务只包含：
+`transmite` 已完成协议实现、代码阅读、Linux CTest 66/66 和 fast-forward 合并。当前学习任务只包含：
 
-1. 保持老师服务端 canonical 的 3 个消息、13 个字段和唯一 RPC；
-2. 接入依赖 `base.proto` 且兼容 Protobuf 3.12.4 optional 的生成目标；
-3. 用 7 项契约测试覆盖描述符、presence、嵌套二进制、两种响应、业务非法组合和截断解析失败；
-4. Codex 自主提交并推送功能分支后，由用户在 Ubuntu 22.04 干净构建并运行完整 CTest。
+1. 读取老师固定提交中的服务端与 Qt `message` 原始协议和关键调用点；
+2. 核对消息、字段、RPC、import、optional、repeated/map 与两端差异；
+3. 说明消息存储服务和转发、文件、网关、Qt 的职责边界；
+4. 编写最小学习说明，并在用户回答理解题后再决定实现范围。
 
-本任务不实现消息转发服务，不接入 RabbitMQ、Etcd、MySQL 或 Qt 工程，不安装语音 SDK，也不使用真实密钥。Linux 真实结果返回前，新增后的 66 项只能写作预期。后续协议仍按 `transmite → message → friend → notify → gateway` 逐份完成。
+本任务不实现消息存储服务，不接入 RabbitMQ、MySQL/ODB、Elasticsearch、Etcd、文件服务或 Qt 工程，不安装新依赖，也不使用真实密钥。后续协议仍按 `message → friend → notify → gateway` 逐份完成。
