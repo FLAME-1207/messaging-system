@@ -6,15 +6,15 @@
 
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
-| 用户 | 阅读后续 `message` 协议代码并反馈理解 | 学习反馈 | 协议学习验收已通过，等待实现 |
-| Codex | 实现课程 `message` 消息存储 RPC 协议与契约测试 | `proto/rpc/message.proto`、相关 CMake/测试/文档 | 准备独立功能分支 |
+| 用户 | 在 Ubuntu 22.04 执行 `message` 协议正式验证并返回完整输出 | Linux 验收反馈 | 代码阅读验收已通过，等待命令 |
+| Codex | 提交推送 `feature/message-proto` 并准备 Linux 验证命令 | 当前协议/CMake/测试/文档改动 | 代码阅读验收已通过 |
 | 另一个 AI | 暂未分配；不得修改当前任务文件 | 暂不修改 | 待分配 |
 
 ## 当前项目位置
 
 老师最终仓库包含网关、用户、好友、文件、语音、消息转发和消息存储 7 个服务。当前项目还没有进入这些服务的完整联调阶段，真实位置是：
 
-> 基础构建与 RPC 能力已验证，`base.proto`、用户服务、文件服务、语音识别和消息转发 RPC 协议均已完成闭环；消息转发代码 `9cdff2e` 已通过 Linux CTest 66/66 并快进合并，`message` 消息存储协议学习验收已经通过，下一步仅实现该协议、生成接线和契约测试。
+> 基础构建与 RPC 能力已验证，`base.proto`、用户服务、文件服务、语音识别和消息转发 RPC 协议均已完成闭环；消息转发代码 `9cdff2e` 已通过 Linux CTest 66/66 并快进合并。`message` 消息存储协议、生成接线和 7 项契约测试已经完成静态复审与代码阅读验收，下一步在 Ubuntu 22.04 验证预计 73 项完整 CTest。
 
 已经完成：
 
@@ -62,9 +62,9 @@
 
 - [x] 核对服务端/Qt 原始协议、真实调用链并完成学习说明
 - [x] 用户完成理解题并通过学习验收
-- [ ] 提交并推送学习验收记录，在其上创建 `feature/message-proto`
-- [ ] 实现协议、生成接线和契约测试并完成独立复审
-- [ ] 用户完成代码阅读验收
+- [x] 提交并推送学习验收记录 `e23fedd`，在其上创建 `feature/message-proto`
+- [x] 实现协议、生成接线和 7 项契约测试并完成三路独立复审
+- [x] 用户完成代码阅读验收
 - [ ] Ubuntu 22.04 干净构建和完整 CTest 验收
 
 ## 课程阶段队列
@@ -534,3 +534,24 @@
 - 身份边界：能够说明 Qt 设置 `session_id`、网关从 Redis 补可信 `user_id`、好友服务两者都不设置，并理解 optional presence 不等于鉴权或会话成员授权
 - Qt 异步边界：能够准确列出关键词/时间搜索请求与路径，并区分 `finished`、网络无错误、反序列化成功和业务成功
 - 验收结论：学习门槛通过；先提交并推送学习记录，再创建 `feature/message-proto` 实现协议、生成接线和契约测试
+
+### 2026-08-06 - Codex - `message` 消息存储 RPC 协议初版
+
+- 分支与基线：`feature/message-proto`，基线为已推送的学习验收提交 `master@e23fedd`
+- 协议文件：新增 `proto/rpc/message.proto`；去掉注释和空白后与老师服务端固定提交 `0238559` 完全一致
+- 生成接线：新增 `im_rpc_message_proto` / `im::rpc_message_proto`，使用两个 proto 查找根、Protobuf 3.12.4 optional 实验开关，并显式依赖和链接 `im::base_proto`
+- 测试范围：新增 7 项契约测试，覆盖 package/import/3 个 RPC、6 个消息/29 个字段、7 个 optional、3 个 repeated、三类请求、成功空列表、完整成功/失败响应、二进制嵌套与重复顺序、业务非法组合和截断解析失败
+- 独立复审：服务端 schema/CMake、测试编译与覆盖、Qt/wire 边界三路复审均无阻塞问题；补强完整响应、oneof 和嵌套 presence 断言后再次复核通过
+- 静态验证：schema 归一化两边长度均为 1023 且完全一致；7 个 TEST 与 7 条简体中文函数尾注释一一对应；括号/花括号和尾随空白检查通过
+- 本地限制：Windows 仅发现 `g++`，缺少 CMake、Ninja、protoc 和生成头文件，尚未配置、编译或运行 CTest；73 项仅为 66 项基线上新增 7 项后的待验证预期
+- 业务边界：未实现消息存储服务，未接入 RabbitMQ、MySQL/ODB、Elasticsearch、Etcd、文件服务、网关或 Qt 工程
+- 下一步：用户按建议顺序阅读协议、生成接线和测试并完成代码理解验收，再由 Codex 决定提交推送并提供 Linux 正式验证命令
+
+### 2026-08-06 - 用户 - `message` 协议代码阅读验收
+
+- 生成查找：能够说明两个 `--proto_path` 分别让 protoc 找到 `rpc/message.proto` 和其导入的顶层 `base.proto`
+- 构建依赖：能够区分 `add_dependencies` 保证先生成 `base.pb.h`，`target_link_libraries` 提供公共协议与 Protobuf 运行库链接
+- presence：能够说明普通 `msg_count = 0` 无法区分未设置，而 optional `cur_time = 0` 可通过 `has_cur_time()` 判断是否显式设置
+- repeated：能够说明成功空列表表示查询成功但没有符合条件的消息，列表只保留生产者插入顺序和重复项，不自动规定数据库查询排序
+- 校验边界：能够区分反向时间等合法 wire 由业务层拒绝，截断 length-delimited 载荷由 Protobuf 解析器拒绝
+- 验收结论：代码阅读门槛通过；由 Codex 提交推送 `feature/message-proto`，随后在 Ubuntu 22.04 执行预计 73 项完整 CTest

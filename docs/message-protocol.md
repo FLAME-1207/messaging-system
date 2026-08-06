@@ -1,6 +1,6 @@
 # 消息存储 RPC 协议学习说明
 
-> 核对基线：老师仓库固定提交 `0238559de87edc8abf2206df2144abecde98c8b3`。当前项目稳定基线为 `master@c05e7d0`，Ubuntu 22.04 完整回归为 CTest 66/66。本阶段只学习协议和真实调用链，不创建实现分支，不修改 Protobuf、CMake 或业务代码。
+> 核对基线：老师仓库固定提交 `0238559de87edc8abf2206df2144abecde98c8b3`。学习阶段以 `master@c05e7d0` 和 Ubuntu 22.04 CTest 66/66 为基线，只读核对协议和真实调用链；学习验收记录已提交为 `e23fedd`，当前实现状态见第 15 节。
 
 ## 1. 它在聊天链路中的位置
 
@@ -326,3 +326,28 @@ Qt 异步请求至少要区分四层结果：
 - Qt 历史搜索能够区分 `finished`、网络无错误、Protobuf 反序列化成功和业务成功四层结果。
 
 学习验收通过，允许进入独立 `feature/message-proto` 协议实现分支；仍不实现消息存储服务或接入正式数据组件。
+
+## 15. 协议初版实现记录
+
+2026-08-06，Codex 在 `feature/message-proto`（基线 `master@e23fedd`）完成初版：
+
+- 新增 `proto/rpc/message.proto`，有效 schema 与老师服务端固定提交完全一致；
+- 新增 `im_rpc_message_proto` / `im::rpc_message_proto`，显式依赖公共 `base.proto` 并使用 Protobuf 3.12.4 optional 实验开关；
+- 把 `tests/message_proto_contract_test.cpp` 接入 `im_proto_tests`，新增 7 项测试；
+- 覆盖 3 个 RPC、6 个消息、29 个字段、7 个 optional、3 个 repeated、三类请求、成功空列表、完整成功/失败响应、含零字节二进制与重复项、业务非法组合及截断解析失败；
+- 服务端 schema/CMake、测试编译与覆盖、Qt/wire 边界三路独立静态复审均无阻塞问题；
+- 归一化 schema 长度均为 1023 且内容完全一致，7 个 TEST 与 7 条简体中文函数尾注释一一对应。
+
+Windows 当前缺少 CMake、Ninja、protoc 和生成头文件，因此尚未配置、编译或运行 CTest。预计完整测试数为 73，只能在 Ubuntu 22.04 正式运行后确认。本初版不包含 brpc 服务、数据库、Elasticsearch、RabbitMQ、文件服务、网关或 Qt 接入。
+
+## 16. 用户代码阅读验收记录
+
+2026-08-06，用户完成协议初版阅读并能够说明：
+
+- 两个 `--proto_path` 分别用于定位 `rpc/message.proto` 和它导入的顶层 `base.proto`；
+- `add_dependencies` 保证公共生成头先产生，`target_link_libraries` 提供公共协议和 Protobuf 运行库链接；
+- 普通 `msg_count = 0` 没有 presence，而 optional `cur_time = 0` 可通过 `has_cur_time()` 区分显式设置；
+- `success == true` 且空列表表示查询成功但没有结果，`repeated` 保留生产者插入顺序和重复项，却不定义数据库查询排序；
+- 反向时间等合法 wire 组合由业务层校验，截断载荷由 Protobuf 解析器拒绝。
+
+代码阅读验收通过。下一步提交推送 `feature/message-proto`，再在 Ubuntu 22.04 执行预计 73 项完整 CTest；真实结果返回前不得标记 Linux 验收完成或合并到 `master`。
