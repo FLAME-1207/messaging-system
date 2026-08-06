@@ -20,10 +20,12 @@ gtest_discover_tests(im_unit_tests DISCOVERY_MODE PRE_TEST)
 
 if(TARGET im_base_proto AND TARGET im_rpc_echo_proto AND TARGET im_rpc_user_proto
    AND TARGET im_rpc_file_proto AND TARGET im_rpc_speech_proto
-   AND TARGET im_rpc_transmite_proto AND TARGET im_rpc_message_proto)
+   AND TARGET im_rpc_transmite_proto AND TARGET im_rpc_message_proto
+   AND TARGET im_rpc_friend_proto)
     add_executable(im_proto_tests
         base_proto_test.cpp
         file_proto_contract_test.cpp
+        friend_proto_contract_test.cpp
         message_proto_contract_test.cpp
         protobuf_echo_test.cpp
         speech_proto_contract_test.cpp
@@ -36,6 +38,7 @@ if(TARGET im_base_proto AND TARGET im_rpc_echo_proto AND TARGET im_rpc_user_prot
             im::base_proto
             im::rpc_echo_proto
             im::rpc_file_proto
+            im::rpc_friend_proto
             im::rpc_message_proto
             im::rpc_speech_proto
             im::rpc_transmite_proto

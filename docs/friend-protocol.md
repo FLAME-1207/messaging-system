@@ -1,6 +1,6 @@
 # 好友管理 RPC 协议学习说明
 
-> 核对基线：本项目 `master@b44634b`，最近一次 Ubuntu 22.04 完整回归为 CTest 73/73；老师仓库固定提交为 `0238559de87edc8abf2206df2144abecde98c8b3`。服务端、网关和 Qt 调用链已完成只读核对，用户理解验收已通过；下一步只实现协议、生成接线和契约测试，不实现好友服务，也不接入数据库、搜索、网关或 Qt 工程。
+> 核对基线：学习记录已提交到本项目 `master@7d04118`，当前实现分支为 `feature/friend-proto`；最近一次 Ubuntu 22.04 完整回归仍为 CTest 73/73，新增后的 77/77 尚待实测。老师仓库固定提交为 `0238559de87edc8abf2206df2144abecde98c8b3`。协议、生成接线和契约测试初版已经完成，尚未实现好友服务，也未接入数据库、搜索、网关或 Qt 工程。
 
 ## 1. 好友协议在系统中的位置
 
@@ -52,7 +52,7 @@ flowchart LR
 - import：`base.proto`；
 - option：`cc_generic_services = true`；
 - 19 个 message、73 个字段；
-- 21 个 proto3 optional、6 个 repeated、0 个 map、0 个 oneof；
+- 21 个 proto3 optional、6 个 repeated、0 个 map、0 个显式 oneof；生成描述符中的 optional synthetic oneof 不计入 schema 的显式 oneof；
 - 1 个 service、9 个 RPC。
 
 Qt 主协议有相同的 19 个 message、73 个字段、6 个 repeated 和 9 个 RPC，但只有 20 个 optional。`friend.proto` 文件自身的唯一差异正是少掉的这一处 optional：
@@ -305,21 +305,21 @@ Protobuf 能保证字段按约定的编号和 wire type 编解码，也能拒绝
 17. **好友申请校验不足**：课程服务不阻止自加好友，不先确认目标用户存在，也没有正确解决反向交叉申请和并发重复申请；申请对缺少数据库唯一约束。
 18. **网关用户资料检查不完整**：辅助函数只检查 brpc 传输失败，没有检查用户服务响应的 `success`，业务失败也可能被当作有效资料继续使用。
 
-## 11. 后续契约测试应锁定什么
+## 11. 当前契约测试锁定了什么
 
-用户通过本页理解题后，下一阶段才创建独立功能分支。最小契约测试建议覆盖：
+`feature/friend-proto` 已新增 4 项核心契约测试，当前锁定：
 
-- package、`base.proto` import、19 个消息、73 个字段、21 个 optional、6 个 repeated 和 9 个 RPC；
+- package、`base.proto` import、19 个消息、73 个字段总数、21 个 optional、6 个 repeated 和 9 个 RPC；
 - 九种请求中不同编号的 `session_id/user_id`，防止误以为身份字段 tag 固定；
 - `FriendEvent.event_id` 的 presence、字段号 2 空缺和 `sender = 3`；
 - `new_session_id`、`chat_session_info`、`prev_message` 等嵌套或 scalar presence；
-- 成功空好友、搜索、申请、会话和成员列表；
-- repeated 保留插入顺序和重复项，但不把业务排序写成 Protobuf 保证；
+- 成功空搜索列表，以及 6 个 repeated 字段的形状、插入顺序和重复项；
+- 单聊/群聊会话、`prev_message`、发送者、消息 oneof 和含零字节头像的完整嵌套往返；
 - 正常成功、正常失败、矛盾但可解析的业务组合，以及截断载荷解析失败；
 - Qt 的 `event_id` 普通 string 与服务端 optional string 的 wire 兼容边界；
 - `FriendAddRsp` 与 `FriendAddProcessRsp` 必须按真实类型使用，不能因为当前 wire 形状相似就混用。
 
-这些只是协议测试，不代表好友业务、MySQL、Elasticsearch、Redis、Etcd、网关、WebSocket 或 Qt 已经实现。
+描述符中的显式 optional 会生成 synthetic oneof；测试按 `proto3_optional` 和 `containing_oneof()` 一起核对，保证普通字段没有被误放进真实 oneof。上述内容仍只是协议测试，不代表好友业务、MySQL、Elasticsearch、Redis、Etcd、网关、WebSocket 或 Qt 已经实现。
 
 ## 12. 本阶段理解题
 
@@ -329,3 +329,13 @@ Protobuf 能保证字段按约定的编号和 wire type 编解码，也能拒绝
 2. 理想的好友申请处理为什么同时需要 `notify_event_id` 和 `apply_user_id`？课程 Qt 没有提交事件 ID 却仍可能成功，真正原因是什么？
 3. 创建群聊时为什么 `member_id_list` 必须包含创建者？HTTP 返回 `success == true` 后，为什么 Qt 的会话列表仍可能暂时看不到新群聊？
 4. `QNetworkReply::finished` 之后，至少还要依次确认哪些层次，才能安全地更新 DataCenter 并通知界面？课程 Qt 的申请处理响应类型具体错在哪里？
+
+## 13. 实现状态与验证边界
+
+- 学习验收记录已提交并推送到 `master@7d04118`，当前实现分支为 `feature/friend-proto`；
+- `proto/rpc/friend.proto` 去掉注释和空白后与老师服务端固定提交 `0238559` 完全一致；
+- CMake 已增加 `im_rpc_friend_proto` / `im::rpc_friend_proto`，并锁定两个 proto 查找根、optional 实验开关、公共协议生成依赖和链接传播；
+- 4 项测试覆盖协议统计、关键字段、代表性 optional、申请处理响应类型、repeated、嵌套会话、业务非法组合和截断载荷；
+- 已删除 73 条字段逐项硬编码和同类路径的重复测试，保留最能防止协议回退的检查；
+- Windows 当前缺少 CMake、Ninja、protoc 和生成头文件，因此没有在本机声称编译或 CTest 通过；Linux 已通过基线仍是 73/73，新增后 77/77 只是待验证预期；
+- 用户已完成精简版代码阅读；下一步提交推送功能分支并在 Ubuntu 22.04 执行正式干净构建。

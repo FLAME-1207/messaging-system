@@ -1,0 +1,159 @@
+syntax = "proto3";
+
+package bite_im;
+
+import "base.proto";
+
+option cc_generic_services = true;
+
+// 获取当前用户的好友列表。
+message GetFriendListReq {
+    string request_id = 1;
+    optional string user_id = 2;
+    optional string session_id = 3;
+}
+
+message GetFriendListRsp {
+    string request_id = 1;
+    bool success = 2;
+    string errmsg = 3;
+    repeated UserInfo friend_list = 4;
+}
+
+// 删除指定好友以及对应的单聊关系。
+message FriendRemoveReq {
+    string request_id = 1;
+    optional string user_id = 2;
+    optional string session_id = 3;
+    string peer_id = 4;
+}
+
+message FriendRemoveRsp {
+    string request_id = 1;
+    bool success = 2;
+    string errmsg = 3;
+}
+
+// 向指定用户发起好友申请。
+message FriendAddReq {
+    string request_id = 1;
+    optional string session_id = 2;
+    optional string user_id = 3;
+    string respondent_id = 4;
+}
+
+message FriendAddRsp {
+    string request_id = 1;
+    bool success = 2;
+    string errmsg = 3;
+    string notify_event_id = 4;
+}
+
+// 同意或拒绝一项好友申请。
+message FriendAddProcessReq {
+    string request_id = 1;
+    string notify_event_id = 2;
+    bool agree = 3;
+    string apply_user_id = 4;
+    optional string session_id = 5;
+    optional string user_id = 6;
+}
+
+message FriendAddProcessRsp {
+    string request_id = 1;
+    bool success = 2;
+    string errmsg = 3;
+    optional string new_session_id = 4;
+}
+
+// 获取当前用户尚未处理的好友申请。
+message GetPendingFriendEventListReq {
+    string request_id = 1;
+    optional string session_id = 2;
+    optional string user_id = 3;
+}
+
+message FriendEvent {
+    optional string event_id = 1;
+    UserInfo sender = 3;
+}
+
+message GetPendingFriendEventListRsp {
+    string request_id = 1;
+    bool success = 2;
+    string errmsg = 3;
+    repeated FriendEvent event = 4;
+}
+
+// 搜索自己和现有好友之外的用户。
+message FriendSearchReq {
+    string request_id = 1;
+    string search_key = 2;
+    optional string session_id = 3;
+    optional string user_id = 4;
+}
+
+message FriendSearchRsp {
+    string request_id = 1;
+    bool success = 2;
+    string errmsg = 3;
+    repeated UserInfo user_info = 4;
+}
+
+// 获取当前用户参与的单聊和群聊会话。
+message GetChatSessionListReq {
+    string request_id = 1;
+    optional string session_id = 2;
+    optional string user_id = 3;
+}
+
+message GetChatSessionListRsp {
+    string request_id = 1;
+    bool success = 2;
+    string errmsg = 3;
+    repeated ChatSessionInfo chat_session_info_list = 4;
+}
+
+// 创建群聊；成员列表必须由调用方包含创建者本人。
+message ChatSessionCreateReq {
+    string request_id = 1;
+    optional string session_id = 2;
+    optional string user_id = 3;
+    string chat_session_name = 4;
+    repeated string member_id_list = 5;
+}
+
+message ChatSessionCreateRsp {
+    string request_id = 1;
+    bool success = 2;
+    string errmsg = 3;
+    optional ChatSessionInfo chat_session_info = 4;
+}
+
+// 获取指定聊天会话的完整成员资料。
+message GetChatSessionMemberReq {
+    string request_id = 1;
+    optional string session_id = 2;
+    optional string user_id = 3;
+    string chat_session_id = 4;
+}
+
+message GetChatSessionMemberRsp {
+    string request_id = 1;
+    bool success = 2;
+    string errmsg = 3;
+    repeated UserInfo member_info_list = 4;
+}
+
+service FriendService {
+    rpc GetFriendList(GetFriendListReq) returns (GetFriendListRsp);
+    rpc FriendRemove(FriendRemoveReq) returns (FriendRemoveRsp);
+    rpc FriendAdd(FriendAddReq) returns (FriendAddRsp);
+    rpc FriendAddProcess(FriendAddProcessReq) returns (FriendAddProcessRsp);
+    rpc FriendSearch(FriendSearchReq) returns (FriendSearchRsp);
+    rpc GetChatSessionList(GetChatSessionListReq) returns (GetChatSessionListRsp);
+    rpc ChatSessionCreate(ChatSessionCreateReq) returns (ChatSessionCreateRsp);
+    rpc GetChatSessionMember(GetChatSessionMemberReq) returns (GetChatSessionMemberRsp);
+    rpc GetPendingFriendEventList(GetPendingFriendEventListReq)
+        returns (GetPendingFriendEventListRsp);
+}

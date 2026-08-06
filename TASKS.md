@@ -6,15 +6,15 @@
 
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
-| 用户 | 等待 `friend` 协议实现后的代码阅读与 Ubuntu 22.04 验收命令 | 学习反馈、Linux 正式验收 | 等待实现 |
-| Codex | 记录 `friend` 学习验收，并在独立分支实现 canonical 协议、CMake 接线和契约测试 | `proto/rpc/friend.proto`、相关 CMake/测试、`docs/friend-protocol.md` 及必要状态文档 | 进行中 |
+| 用户 | 在 Ubuntu 22.04 正式验收 `feature/friend-proto` | Linux 正式验收 | 等待命令 |
+| Codex | 提交并推送已通过代码阅读的 `friend` 协议实现 | 当前任务文件 | 进行中 |
 | 另一个 AI | 暂未分配；不得修改当前任务文件 | 暂不修改 | 待分配 |
 
 ## 当前项目位置
 
 老师最终仓库包含网关、用户、好友、文件、语音、消息转发和消息存储 7 个服务。当前项目还没有进入这些服务的完整联调阶段，真实位置是：
 
-> 基础构建与 RPC 能力已验证，`base.proto`、用户、文件、语音、消息转发和消息存储 RPC 协议均已完成闭环。消息存储代码 `1487057` 已在 Ubuntu 22.04 通过 CTest 73/73，并随验收记录节点 `888629e` fast-forward 合并；课程 `friend` 好友管理 RPC 学习验收已通过，下一步只实现其协议、生成接线和契约测试。
+> 基础构建与 RPC 能力已验证，`base.proto`、用户、文件、语音、消息转发和消息存储 RPC 协议均已完成闭环。消息存储代码 `1487057` 已在 Ubuntu 22.04 通过 CTest 73/73，并随验收记录节点 `888629e` fast-forward 合并；课程 `friend` 好友管理 RPC 的学习、实现和代码阅读已经完成，当前等待提交推送与 Linux 验收，尚未把预计 77 项测试写成通过结果。
 
 已经完成：
 
@@ -66,9 +66,10 @@
 - [x] 读取固定提交中的服务端与 Qt `friend` 原始协议及关键调用点
 - [x] 编写 Qt 初学者可读的最小学习说明
 - [x] 用户完成理解题并通过学习验收
-- [ ] 提交并推送学习记录，创建独立 `feature/friend-proto` 分支
-- [ ] 实现 canonical 协议、生成接线和契约测试
-- [ ] 用户完成代码阅读并在 Ubuntu 22.04 运行正式验收
+- [x] 提交并推送学习记录 `7d04118`，创建独立 `feature/friend-proto` 分支
+- [x] 实现 canonical 协议、生成接线和 4 项核心契约测试
+- [x] 用户完成精简版代码阅读
+- [ ] 用户在 Ubuntu 22.04 运行正式验收
 
 ## 课程阶段队列
 
@@ -599,3 +600,24 @@
 - Qt 类型边界：能够确认申请处理应解析 `FriendAddProcessRsp`，课程 Qt 错误地解析为 `FriendAddRsp`
 - 异步分层：能够列出网络层、Protobuf 层、业务层、契约层、本地缓存层和通知层六层检查
 - 验收结论：学习门槛通过；先提交并推送学习记录，再创建 `feature/friend-proto` 实现 canonical 协议、CMake 接线和契约测试
+
+### 2026-08-06 - Codex - `friend` 好友管理 RPC 协议初版
+
+- 分支与基线：`feature/friend-proto`，基线为已提交并推送的学习验收节点 `master@7d04118`
+- 协议文件：新增 `proto/rpc/friend.proto`；去掉注释和空白后与老师服务端固定提交 `0238559` 完全一致
+- 生成接线：新增 `im_rpc_friend_proto` / `im::rpc_friend_proto`，使用 `rpc/` 与顶层 `proto/` 两个查找根、Protobuf 3.12.4 optional 实验开关，并显式依赖和链接 `im::base_proto`
+- 测试范围：按用户“少而精”的反馈保留 4 项核心契约测试；统计锁定 19 个消息、73 个字段、21 个 optional、6 个 repeated 和 9 个 RPC，并覆盖关键字段号、代表性 presence、申请处理响应类型、成功空搜索、列表顺序与重复、嵌套会话、业务非法组合和截断解析失败
+- 关键边界：测试证明 `FriendAddProcessRsp` 被错误解析成 `FriendAddRsp` 时可能在线格式层成功但会把新会话 ID 误读成事件 ID；普通 `agree=false` 与未设置在线上不可区分；显式 optional 只产生 synthetic oneof，不代表协议声明了真实 oneof
+- 精简说明：删除 73 条字段逐项硬编码和同类响应的重复往返，只保留协议骨架、关键语义及成功/失败/边界路径，降低后续阅读和维护成本
+- 精简复审：补齐身份 optional presence，并为关键字段查找增加判空后，Protobuf 3.12.4/GTest API 与断言稳定性复审无必须修正项
+- Windows 静态验证：canonical schema、19/73/21/6/9 统计、CMake 标记、4 个 TEST 与 4 条简体中文函数尾注释、括号花括号及尾随空白检查通过；补齐身份 presence 与字段判空后，测试文件由 803 行降至 289 行
+- 本地限制：Windows 当前缺少 CMake、Ninja、protoc 和生成头文件，尚未配置、编译或运行 CTest；77 项只是 73 项 Linux 基线上新增 4 项后的待验证预期
+- 业务边界：未实现好友服务，未接入 MySQL/ODB、Elasticsearch、Etcd、Redis、网关、WebSocket 或 Qt 工程，也未安装新依赖
+- 下一步：用户按建议顺序阅读协议、生成接线和测试并完成代码理解验收，再由 Codex 提交推送功能分支并给出 Ubuntu 22.04 正式验收命令
+
+### 2026-08-06 - 用户 - `friend` 协议代码阅读验收与节奏调整
+
+- 构建理解：能够说明 `target_link_libraries` 用于链接所需库；已补充说明 `add_dependencies` 负责生成先后，链接目标还传播头文件路径与依赖符号
+- 分层理解：能够区分自加好友由业务层拒绝，截断载荷由 Protobuf 解析器拒绝
+- 验收结论：精简版代码阅读门槛通过，由 Codex 提交推送功能分支并提供预计 77 项 Linux 验收命令
+- 节奏调整：后续默认只讲关键链路、提 1～2 个理解题，并保留 3～4 项高价值测试；除高风险兼容协议外，不再逐字段堆叠 GTest

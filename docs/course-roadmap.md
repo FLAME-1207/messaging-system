@@ -104,7 +104,7 @@ Qt 客户端通过 HTTP 向网关发起请求，通过 WebSocket 接收通知；
 3. 再扩充 `user.proto`，不在同一任务中实现全部用户业务；
 4. 依次整理 file、speech、transmite、message、friend、notify、gateway 协议。
 
-第一项 `base.proto` 已合并到 `master@bc1afe6`。第二项用户服务 RPC 协议在 `51436e6` 通过 CTest 45/45 后合并到 `master@cec1d62`。文件服务协议在 `7917b25` 通过 CTest 52/52 后合并到 `master@0d7b8a5`。语音识别 RPC 协议代码 `8e60edf` 通过 CTest 59/59 后随验收记录合并到 `master@f99112a`。消息转发 RPC 协议代码 `9cdff2e` 通过 CTest 66/66 后 fast-forward 合并；消息存储 RPC 代码 `1487057` 通过 Linux CTest 73/73 后随验收记录节点 `888629e` fast-forward 合并，下一步学习 `friend` 协议。
+第一项 `base.proto` 已合并到 `master@bc1afe6`。第二项用户服务 RPC 协议在 `51436e6` 通过 CTest 45/45 后合并到 `master@cec1d62`。文件服务协议在 `7917b25` 通过 CTest 52/52 后合并到 `master@0d7b8a5`。语音识别 RPC 协议代码 `8e60edf` 通过 CTest 59/59 后随验收记录合并到 `master@f99112a`。消息转发 RPC 协议代码 `9cdff2e` 通过 CTest 66/66 后 fast-forward 合并；消息存储 RPC 代码 `1487057` 通过 Linux CTest 73/73 后随验收记录节点 `888629e` fast-forward 合并。`friend` 协议学习、实现和代码阅读已完成，当前等待提交推送与 Linux 验收。
 
 ### C. 按使用点建立公共模块
 
@@ -137,13 +137,13 @@ Qt 客户端通过 HTTP 向网关发起请求，通过 WebSocket 接收通知；
 
 当前唯一允许推进的任务是：
 
-> 先提交 `friend` 学习验收记录，再在独立 `feature/friend-proto` 分支对齐并测试好友管理 RPC 协议。
+> 提交推送已通过代码阅读的 `feature/friend-proto`，并完成 Ubuntu 22.04 正式验收。
 
-`message` 已完成协议实现、代码阅读、Linux CTest 73/73 和 fast-forward 合并。`friend` 的服务端/Qt schema 与关键调用点已经核对，Qt 初学者学习说明已写入 `docs/friend-protocol.md`，用户已通过理解验收。当前实现任务范围是：
+`message` 已完成协议实现、代码阅读、Linux CTest 73/73 和 fast-forward 合并。`friend` 的服务端/Qt schema 与关键调用点已经核对，Qt 初学者学习说明已写入 `docs/friend-protocol.md`，用户已通过理解验收；学习记录已经提交到 `master@7d04118`，功能分支初版也已完成。当前任务范围是：
 
 1. 已读取老师固定提交中的服务端与 Qt `friend` 原始协议和关键调用点；
 2. 已核对消息、字段、RPC、import、optional、repeated/map 与两端差异；
 3. 已说明好友服务与用户、消息、网关和 Qt 的职责边界；
-4. 已编写学习说明并完成理解验收；下一步只实现 canonical schema、CMake 生成接线和契约测试。
+4. 已实现 canonical schema、CMake 生成接线和 4 项核心契约测试，并通过代码阅读；下一步只做提交推送与 Ubuntu 22.04 正式验收。
 
 本任务不实现好友服务，不接入 MySQL/ODB、Elasticsearch、Etcd、Redis、网关或 Qt 工程，不安装新依赖，也不使用真实密钥。`friend` 通过 Linux 验收并合并后，才继续独立学习 `notify`。
