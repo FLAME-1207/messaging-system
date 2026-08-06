@@ -6,15 +6,15 @@
 
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
-| 用户 | 提交并推送 `transmite` 学习记录，随后创建实现分支 | Git 输出 | 学习验收已通过，待同步记录 |
-| Codex | 记录学习验收；分支就绪后只实现当前协议和契约测试 | `README.md`、`TASKS.md`、`docs/transmite-protocol.md`，后续范围另行登记 | 等待学习记录同步 |
+| 用户 | 在 Ubuntu 22.04 执行 Codex 提供的命令并回传完整输出 | Linux 验收输出 | 代码阅读验收通过，待 Linux 验收 |
+| Codex | 自主提交并推送 `transmite` 功能分支，准备 Linux 验收 | 当前任务文件、Git 功能分支及验收文档 | 实现和代码阅读验收完成，正在同步分支 |
 | 另一个 AI | 暂未分配；不得修改当前任务文件 | 暂不修改 | 待分配 |
 
 ## 当前项目位置
 
 老师最终仓库包含网关、用户、好友、文件、语音、消息转发和消息存储 7 个服务。当前项目还没有进入这些服务的完整联调阶段，真实位置是：
 
-> 基础构建与 RPC 能力已验证，`base.proto`、用户服务、文件服务和语音识别 RPC 协议均已合并；语音协议代码 `8e60edf` 已通过 Linux 59 项完整回归，并随验收记录进入 `master@f99112a`。当前只进入 `transmite` 消息转发 RPC 协议学习。
+> 基础构建与 RPC 能力已验证，`base.proto`、用户服务、文件服务和语音识别 RPC 协议均已合并；`transmite` 学习验收已在 `master@57b4100` 关闭，当前在 `feature/transmite-proto` 只实现消息转发协议、生成规则和契约测试。
 
 已经完成：
 
@@ -40,23 +40,24 @@
 - [ ] Etcd、MySQL/ODB、Redis、Elasticsearch 等正式数据与服务框架
 - [ ] 课程 7 个服务的业务闭环、网关、Qt 联调和 Docker 部署
 
-## 当前唯一任务：学习课程 `transmite` 消息转发 RPC 协议
+## 当前唯一任务：实现课程 `transmite` 消息转发 RPC 协议
 
-目标：以课程协议合并节点 `master@f99112a` 和 Linux CTest 59/59 为基线，重新读取老师固定提交 `0238559` 的服务端与 Qt 原始 `transmite` 协议，形成最小学习说明并完成理解题；学习门槛关闭前不实现协议。
+目标：以 `master@57b4100` 和 Linux CTest 59/59 为基线，在 `feature/transmite-proto` 精确对齐老师服务端 canonical 协议，接入 Protobuf 3.12.4 生成规则，并用 7 项契约测试覆盖成功、失败和边界路径。
 
-当前学习材料：[docs/transmite-protocol.md](docs/transmite-protocol.md)。文档只依据固定提交中的原始协议和最少调用点，不能凭文件名、旧文档或记忆推测字段。
+协议与实现说明：[docs/transmite-protocol.md](docs/transmite-protocol.md)。协议字段仍以老师固定提交 `0238559` 的服务端 `code/server/proto/transmite.proto` 为 canonical。
 
-允许修改：本次阶段切换所需的 README、TASKS 和状态文档；进入学习后只新增 `docs/transmite-protocol.md` 并更新必要的任务记录。`proto/`、`tests/` 和 CMake 在学习阶段保持冻结。
+允许修改：`proto/rpc/transmite.proto`、两处相关 CMake、`tests/transmite_proto_contract_test.cpp`、学习说明、TASKS 和必要的阶段状态文档。已验收的 `base/user/file/speech` 协议与测试保持冻结。
 
 验收条件：
 
-- 准确定位并读取固定提交中的服务端与 Qt 原始协议，记录真实文件路径和差异；
-- 只依据原始协议解释请求、响应、公共消息结构、接收方集合和字段存在性；
-- 能够区分 brpc 传输失败、Protobuf 编解码失败和消息转发业务失败；
-- 能够说明消息转发与消息持久化的职责边界；
-- 用户完成 2～4 个理解题，确认理解后再定义协议实现与契约测试小步。
+- schema 保持 `bite_im`、`base.proto` import、3 个消息、13 个字段、2 个 optional、1 个 repeated、1 个服务和 1 个 RPC；
+- `GetTransmitTarget` 的返回类型必须是 `GetTransmitTargetRsp`，不能误用网关 HTTP 的 `NewMessageRsp`；
+- 生成目标显式依赖并链接 `im::base_proto`，同时传入 Protobuf 3.12.4 optional 实验开关；
+- 7 项测试覆盖描述符、presence、嵌套二进制、两种响应、业务非法组合和截断解析失败；
+- 每个手写 C++ 测试函数结尾具有函数名与作用的简体中文尾注释；
+- 用户完成代码阅读验收，随后在 Ubuntu 22.04 干净构建并确保原有 59 项不回退；新增后完整 CTest 预期为 66 项，真实运行前不得写成已通过。
 
-本任务禁止：凭记忆补写字段；提前创建或修改协议、CMake 和测试；实现消息转发服务；接入 RabbitMQ、Etcd 或其他新组件；安装语音 SDK；或并行启动 `message` 协议。
+本任务禁止：实现消息转发服务；接入 RabbitMQ、Etcd、MySQL 或 Qt 工程；安装语音 SDK；修改已验收协议；或并行启动 `message` 协议。
 
 当前推进状态：
 
@@ -65,8 +66,13 @@
 - [x] 读取固定提交中的服务端与 Qt `transmite` 原始协议
 - [x] 编写最小 `transmite` 协议学习说明，并按 Qt 零基础补充客户端调用链
 - [x] 用户完成理解题并通过学习验收
-- [ ] 提交并推送学习说明与验收记录
-- [ ] 学习验收后另行创建功能分支并实现协议、生成规则和契约测试
+- [x] 学习说明与验收记录提交并推送到 `master@57b4100`
+- [x] 从 `master@57b4100` 创建 `feature/transmite-proto`
+- [x] 新增协议、Protobuf 生成目标和 7 项契约测试初版
+- [x] 静态核对 schema 与老师服务端一致，3 个消息、2 个 optional、1 个 RPC、7 个测试和 7 个中文函数尾注释计数正确
+- [x] 完成独立代码审查并修正发现的问题
+- [x] 用户完成代码阅读验收
+- [ ] Ubuntu 22.04 干净构建和完整 CTest
 
 ## 课程阶段队列
 
@@ -475,3 +481,24 @@
 - 服务职责：能够区分网关鉴权/协议转换、转发服务组织消息与目标、存储服务持久化和查询
 - Qt 异步边界：经零基础讲解后能够说明 `QNetworkReply::finished` 只表示网络请求结束；解析成功且 `success == true` 后才发出本地 `sendMessageDone` 信号
 - 验收结论：学习门槛通过；先提交学习记录，再创建独立功能分支实现协议、生成规则和契约测试
+
+### 2026-08-06 - Codex - `transmite` 消息转发 RPC 协议初版
+
+- 分支：`feature/transmite-proto`，基线为 `master@57b4100`
+- 修改文件：`proto/rpc/transmite.proto`、`proto/CMakeLists.txt`、`tests/transmite_proto_contract_test.cpp`、`tests/CMakeLists.txt`、`docs/transmite-protocol.md`、`README.md`、`TASKS.md` 及阶段状态文档
+- 协议范围：`NewMessageReq`、`NewMessageRsp`、`GetTransmitTargetRsp` 和 `MsgTransmitService.GetTransmitTarget`；有效 schema 与老师服务端固定提交 `0238559` 一致
+- 生成规则：新增 `im_rpc_transmite_proto` / `im::rpc_transmite_proto`，显式依赖并链接 `im::base_proto`，传入 Protobuf 3.12.4 optional 实验开关
+- 测试覆盖：新增 7 项契约测试，覆盖 package/import/唯一 RPC、13 个字段、optional 与嵌套消息 presence、含零字节正文、两类响应的成功失败、业务非法组合和截断解析失败
+- 独立复审：补齐 `NewMessageRsp` 正常成功、`GetTransmitTargetRsp` 正常失败及完整成功响应断言后再次复审，无阻塞问题
+- 静态验证：schema 归一化比对、CMake 接线、7 个测试与 7 个简体中文函数尾注释核对通过，`git diff --check` 通过
+- 本地限制：Windows 当前缺少 CMake、Ninja 和 protoc，尚未执行生成、编译或 CTest；完整测试数 66 仅为待验证预期
+- 业务边界：未实现消息转发服务，未接入 RabbitMQ、Etcd、MySQL、Qt 或语音 SDK
+- 剩余问题：功能分支同步后，在 Ubuntu 22.04 以 2 个并发任务执行干净构建和完整 CTest
+
+### 2026-08-06 - 用户 - `transmite` 协议代码阅读验收
+
+- 生成依赖：能够说明 `transmite.proto` 位于 `rpc/`，但导入位于公共 `proto/` 的 `base.proto` 并使用其中的消息类型，因此生成时需要两个查找路径并依赖公共协议目标
+- 双响应边界：能够说明 `GetTransmitTargetRsp` 必须携带服务端组织的完整 `MessageInfo` 和目标用户列表，而 `NewMessageRsp` 只是网关返回 Qt 的简化业务结果
+- presence 与鉴权：能够区分 optional 字段未设置与显式设置为空，但理解 Protobuf 能解析这两种状态，不会自动验证身份，仍需网关按登录会话鉴权
+- 业务校验：能够说明字段组合矛盾仍可能通过 Protobuf 编解码，需由网关和转发业务层按各自边界拒绝；转发服务不得生成矛盾内部响应，网关也应防御性检查
+- 验收结论：代码阅读验收通过；由 Codex 自主同步功能分支，再执行 Ubuntu 22.04 干净构建和预计 66 项完整 CTest

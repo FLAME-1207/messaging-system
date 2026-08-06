@@ -1,6 +1,6 @@
-# 消息转发 RPC 协议学习说明
+# 消息转发 RPC 协议学习与契约说明
 
-> 核对基线：老师仓库固定提交 `0238559de87edc8abf2206df2144abecde98c8b3`。本学习任务从项目 `master@5e46501` 启动，现有 Linux 回归基线为 CTest 59/59。
+> 核对基线：老师仓库固定提交 `0238559de87edc8abf2206df2144abecde98c8b3`。学习验收已进入 `master@57b4100`，当前在 `feature/transmite-proto` 实现协议契约；现有 Linux 回归基线为 CTest 59/59。
 
 ## 1. 本阶段在整体链路中的位置
 
@@ -23,7 +23,7 @@ flowchart LR
     NC -->|Qt 信号| UI
 ```
 
-本阶段只学习并锁定协议边界，不创建 `proto/rpc/transmite.proto`，不修改 CMake 或测试，不实现消息转发服务，也不接入 RabbitMQ、Etcd、MySQL 或 Qt 工程。
+本阶段只锁定 `proto/rpc/transmite.proto`、Protobuf 生成规则和契约测试，不实现消息转发服务，也不接入 RabbitMQ、Etcd、MySQL 或 Qt 工程。
 
 ## 2. 原始资料与权威版本
 
@@ -184,20 +184,19 @@ Qt 只知道“我要在某会话发送这段正文”，不应自行决定可�
 
 这些组合需要业务规则决定是否拒绝。与之不同，截断的非空嵌套消息可能直接导致 Protobuf 解析失败，业务代码不应把解析失败当成普通 `success == false`。
 
-## 10. 后续协议实现阶段的最小测试方向
+## 10. 当前契约测试范围
 
-学习验收通过后，才另建功能分支并计划覆盖：
+学习验收通过后，`feature/transmite-proto` 已新增 7 项契约测试，覆盖：
 
 1. package、import、服务全名、唯一 RPC 和输入输出类型；
-2. 三个消息的字段编号、类型、optional 和 repeated 契约；
-3. `MessageContent` 与 `MessageInfo` 的嵌套往返；
-4. `user_id`、`session_id` 未设置和显式空值的 presence；
-5. 文字与含零字节二进制正文的成功往返；
-6. Protobuf 可编码但业务矛盾的响应和目标列表边界；
-7. 截断的非空嵌套载荷解析失败；
-8. 原有 59 项测试不回退，并在 Ubuntu 22.04 完成干净构建与完整 CTest。
+2. 三个消息共 13 个字段的编号、类型、optional、嵌套消息和 repeated 契约；
+3. `user_id`、`session_id` 与嵌套消息未设置和显式空值的 presence；
+4. 含零字节文件正文的新消息请求嵌套往返；
+5. 网关与内部响应的正常成功、正常失败、完整消息、目标顺序和重复目标；
+6. Protobuf 可编码但业务矛盾的身份、正文和响应组合；
+7. 截断的非空嵌套载荷解析失败。
 
-以上只是后续验收设计，不表示协议或测试已经实现。
+当前 Windows 环境缺少 CMake、Ninja 和 protoc，因此只完成 schema 等价、CMake 接线、字段数量和函数尾注释等静态检查。原有 59 项加上新增 7 项后，完整 CTest 预期为 66 项；Ubuntu 22.04 返回真实输出前不能声称已经通过。
 
 ## 11. 理解题
 
@@ -206,9 +205,9 @@ Qt 只知道“我要在某会话发送这段正文”，不应自行决定可�
 3. `MessageContent` 与 `MessageInfo` 的职责有什么不同？消息 ID、时间戳和发送者资料为什么不应由 Qt 决定？消息转发服务与消息存储服务又分别负责什么？
 4. 在 Qt 代码中，`QNetworkReply::finished` 与 `DataCenter::sendMessageDone` 分别表示什么？为什么 `emit sendMessageDone` 不等于又发了一次网络消息？
 
-## 12. 当前验收门槛
+## 12. 学习验收门槛
 
-完成本说明并不代表已经实现消息转发协议。当前只要求：
+实现前的学习验收要求：
 
 - 能准确复述两条传输边界和三个消息的职责；
 - 能解释身份字段、公共消息结构和转发/存储边界；
@@ -226,4 +225,28 @@ Qt 只知道“我要在某会话发送这段正文”，不应自行决定可�
 - 能区分网关、消息转发服务和消息存储服务的职责；
 - 能说明 `QNetworkReply::finished` 只代表异步网络请求结束，经过解析和业务成功检查后才发出本地 `sendMessageDone` 信号。
 
-学习门槛已经关闭，但协议、CMake 和契约测试仍未实现。下一步先提交本学习记录，再从同步后的 `master` 创建独立功能分支。
+学习门槛已经关闭，学习记录已进入 `master@57b4100`，并已从该提交创建 `feature/transmite-proto`。
+
+## 14. 协议实现记录
+
+2026-08-06，`feature/transmite-proto` 完成协议初版与静态审计：
+
+- 新增 `proto/rpc/transmite.proto`，有效 schema 与老师服务端固定提交一致；
+- 新增 `im_rpc_transmite_proto` / `im::rpc_transmite_proto`，显式依赖 `im::base_proto` 并传入 Protobuf 3.12.4 optional 实验开关；
+- 新增 7 项契约测试并接入现有 `im_proto_tests`；
+- 独立复审补齐了网关正常成功、内部正常失败和完整消息关键字段断言；
+- 静态计数为 3 个消息、13 个字段、2 个 optional、1 个 repeated、1 个 RPC、7 个测试和 7 个简体中文函数尾注释；
+- 本机缺少 CMake、Ninja 和 protoc，尚未执行生成、编译或 CTest。
+
+代码阅读验收已经完成。下一步由 Codex 自主提交并推送功能分支，再由用户在 Ubuntu 22.04 执行干净构建和完整回归。消息转发业务、RabbitMQ、Etcd、MySQL 和 Qt 接入仍不属于本阶段。
+
+## 15. 代码阅读验收记录
+
+2026-08-06，用户完成实现代码阅读并通过验收：
+
+- 能说明 `rpc/` 与公共 `proto/` 两个查找路径及 `im::base_proto` 依赖的原因；
+- 能区分网关简化响应 `NewMessageRsp` 与转发服务内部响应 `GetTransmitTargetRsp`；
+- 能区分 optional 未设置和显式空值，并说明 presence 不能替代网关鉴权；
+- 能说明 Protobuf 不验证跨字段业务约束，这些约束需由网关和转发业务层按各自边界检查。
+
+代码阅读门槛已经关闭；Linux 返回真实结果前，CTest 仍只能写作预计 66 项。

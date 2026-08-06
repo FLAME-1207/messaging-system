@@ -1,0 +1,36 @@
+syntax = "proto3";
+
+package bite_im;
+
+import "base.proto";
+
+option cc_generic_services = true;
+
+// Qt 到网关时携带会话身份；网关鉴权后补充可信用户 ID，再复用该请求调用内部服务。
+message NewMessageReq {
+    string request_id = 1;
+    optional string user_id = 2;
+    optional string session_id = 3;
+    string chat_session_id = 4;
+    MessageContent message = 5;
+}
+
+// 网关通过 HTTP 返回给 Qt 的简化业务结果，不是内部 brpc RPC 的返回类型。
+message NewMessageRsp {
+    string request_id = 1;
+    bool success = 2;
+    string errmsg = 3;
+}
+
+// 消息转发服务返回完整消息与应通知的会话成员列表。
+message GetTransmitTargetRsp {
+    string request_id = 1;
+    bool success = 2;
+    string errmsg = 3;
+    MessageInfo message = 4;
+    repeated string target_id_list = 5;
+}
+
+service MsgTransmitService {
+    rpc GetTransmitTarget(NewMessageReq) returns (GetTransmitTargetRsp);
+}
