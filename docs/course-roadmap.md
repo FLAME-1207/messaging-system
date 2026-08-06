@@ -104,7 +104,7 @@ Qt 客户端通过 HTTP 向网关发起请求，通过 WebSocket 接收通知；
 3. 再扩充 `user.proto`，不在同一任务中实现全部用户业务；
 4. 依次整理 file、speech、transmite、message、friend、notify、gateway 协议。
 
-第一项 `base.proto` 已合并到 `master@bc1afe6`。第二项用户服务 RPC 协议在 `51436e6` 通过 CTest 45/45 后合并到 `master@cec1d62`。第三项中的文件服务协议在 `7917b25` 通过 CTest 52/52 后合并到 `master@0d7b8a5`；下一项是语音识别 RPC 协议，其余协议尚未开始。
+第一项 `base.proto` 已合并到 `master@bc1afe6`。第二项用户服务 RPC 协议在 `51436e6` 通过 CTest 45/45 后合并到 `master@cec1d62`。文件服务协议在 `7917b25` 通过 CTest 52/52 后合并到 `master@0d7b8a5`。语音识别 RPC 协议代码 `8e60edf` 已通过 CTest 59/59，当前只等待验收记录提交和快进合并；合并后下一项是 `transmite` 消息转发 RPC 协议。
 
 ### C. 按使用点建立公共模块
 
@@ -137,13 +137,13 @@ Qt 客户端通过 HTTP 向网关发起请求，通过 WebSocket 接收通知；
 
 当前唯一允许推进的任务是：
 
-> 跨账号恢复上下文，然后学习、对齐并测试课程语音识别 RPC 协议。
+> 记录 `feature/speech-proto@8e60edf` 的 Linux 59/59 验收结果，并将功能分支快进合并到 `master`。
 
-新对话先阅读 [account-handoff.md](account-handoff.md)，并用 Git 与 `TASKS.md` 核对其中的快照。确认状态后，本任务只包含：
+语音协议的课程核对、学习、实现、代码阅读和 Linux 验收都已完成。本任务现在只包含：
 
-1. 核对老师固定提交 `0238559` 的服务端和 Qt 语音协议；
-2. 理解音频二进制、身份字段、识别结果以及协议与业务校验边界；
-3. 对齐语音 RPC 字段、生成规则和契约测试；
-4. 保持现有 52 项测试通过，并在 Ubuntu 22.04 完成完整 CTest。
+1. 把 CTest 59/59、0 失败、0.66 秒和退出码 0 写入项目状态文档；
+2. 由用户提交验收记录并推送功能分支；
+3. 使用 fast-forward 合并到 `master`，推送后让 Linux 返回最新 `master`；
+4. 合并完成后才领取 `transmite` 消息转发 RPC 协议学习任务。
 
-本任务不实现真实或模拟 ASR 服务，不接入 Etcd，不安装语音 SDK，不使用真实密钥，也不并行扩展其他服务协议。完成语音协议闭环后，才依次进入 `transmite`、`message`、`friend`、`notify` 和 `gateway` 协议。
+本任务不修改已经验收的语音协议和测试，不实现真实或模拟 ASR 服务，不接入 Etcd，不安装语音 SDK，也不使用真实密钥。后续协议仍按 `transmite → message → friend → notify → gateway` 逐份完成。

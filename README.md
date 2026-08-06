@@ -6,11 +6,11 @@
 
 项目已完成 CMake、GTest、spdlog、gflags、Protobuf 与 brpc 基础闭环，并加入用户名注册 RPC、线程安全内存仓储和真实 brpc 集成测试。该实现只是验证分层与 RPC 的原型：数据不会持久化，也尚未接入老师用户服务使用的 MySQL/ODB、Redis、Elasticsearch、Etcd 和文件服务。
 
-Ubuntu 22.04 已在提交 `7917b25` 完成干净构建，CTest 52/52 通过、总耗时 0.60 秒且脚本退出码为 0；其中包含此前 45 项回归测试和新增的 7 项文件协议契约测试。
+Ubuntu 22.04 已在提交 `8e60edf` 完成干净构建，CTest 59/59 通过、总耗时 0.66 秒且脚本退出码为 0；其中包含此前 52 项回归测试和新增的 7 项语音协议契约测试。
 
-课程用户服务与文件服务 RPC 协议都已完成学习、实现、Linux 验收和分支合并；文件协议已经进入 `master@0d7b8a5`。下一项只恢复跨账号协作上下文并学习、对齐课程语音识别 RPC 协议，不横向安装或接入新的第三方组件。
+课程用户服务与文件服务 RPC 协议都已完成学习、实现、Linux 验收和分支合并；语音识别 RPC 协议也已完成学习、实现、代码阅读和 Linux 验收，当前只等待验收记录提交并从 `feature/speech-proto` 快进合并到 `master`。合并后才进入课程 `transmite` 消息转发 RPC 协议，不横向安装或接入新的第三方组件。
 
-用户协议已合并到 `master@cec1d62`，文件协议已合并到 `master@0d7b8a5`。当前 52 项测试全部通过，但仍未实现文件落盘、语音识别服务、Etcd 注册或完整用户服务。
+用户协议已合并到 `master@cec1d62`，文件协议已合并到 `master@0d7b8a5`，语音协议代码 `8e60edf` 已通过 59 项 Linux 回归。当前仍未实现文件落盘、语音识别服务、Etcd 注册或完整用户服务，也未接入真实语音 SDK。
 
 ## 路线入口
 
@@ -88,7 +88,7 @@ bash -n scripts/linux/verify_project_brpc.sh
 bash scripts/linux/verify_project_brpc.sh
 ```
 
-该脚本会干净构建项目，并运行基础、Protobuf、Echo、配置解析、用户注册真实 RPC、`base.proto`、用户协议和文件协议契约测试。`7917b25` 已在 Ubuntu 22.04 上通过 52/52 测试。`IM_ENABLE_BRPC` 默认仍为 `OFF`，不会影响 Windows 客户端和未安装 brpc 的基础构建。
+该脚本会干净构建项目，并运行基础、Protobuf、Echo、配置解析、用户注册真实 RPC、`base.proto`、用户协议、文件协议和语音协议契约测试。`8e60edf` 已在 Ubuntu 22.04 上通过 59/59 测试。`IM_ENABLE_BRPC` 默认仍为 `OFF`，不会影响 Windows 客户端和未安装 brpc 的基础构建。
 
 启用 brpc 时同时提供以下 gflags RPC 服务配置：
 
@@ -137,6 +137,7 @@ g++ -std=c++17 -Wall -Wextra -Wpedantic apps\bootstrap\main.cpp -o build\manual\
 - `docs/base-protocol.md`：公共用户、会话、消息、文件结构以及 optional/oneof 兼容规则。
 - `docs/user-protocol.md`：用户服务 RPC 分类、内外部接口、字段存在性和包名兼容边界。
 - `docs/file-protocol.md`：单个/批量文件 RPC、map/repeated 差异、二进制和大小校验边界。
+- `docs/speech-protocol.md`：语音二进制、身份 presence、服务端/Qt 差异和三层失败边界。
 - `docs/collaboration.md`：日常协作和任务交接格式。
 
 客户端跟随老师仓库使用 Qt 6 + Qt Widgets，目标平台为 Windows；在公共协议稳定后创建骨架，并按网关开放的业务逐项接入。

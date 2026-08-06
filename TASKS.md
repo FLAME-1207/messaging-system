@@ -6,15 +6,15 @@
 
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
-| 用户 | 手动提交并推送语音协议分支，随后提供 Linux 验收输出 | Git/Linux 输出 | 代码阅读验收已通过，待同步与 Linux 验收 |
-| Codex | 维护课程语音 RPC 协议并根据 Linux 输出继续诊断 | `proto/rpc/speech.proto`、`proto/CMakeLists.txt`、`tests/speech_proto_contract_test.cpp`、`tests/CMakeLists.txt`、`docs/speech-protocol.md`、`TASKS.md` | 初版与代码阅读验收完成 |
+| 用户 | 提交语音协议验收记录并将功能分支快进合并到 `master` | Git/Linux 输出 | Linux 验收已通过，待记录与合并 |
+| Codex | 记录语音协议 Linux 结果并维护阶段状态文档 | `README.md`、`TASKS.md`、`docs/` | 正在记录真实验收结果 |
 | 另一个 AI | 暂未分配；不得修改当前任务文件 | 暂不修改 | 待分配 |
 
 ## 当前项目位置
 
 老师最终仓库包含网关、用户、好友、文件、语音、消息转发和消息存储 7 个服务。当前项目还没有进入这些服务的完整联调阶段，真实位置是：
 
-> 基础构建与 RPC 能力已验证，`base.proto`、用户服务 RPC 和文件服务 RPC 协议均已通过 Linux 验收并合并；当前从 52 项测试基线进入语音识别 RPC 协议学习阶段。
+> 基础构建与 RPC 能力已验证，`base.proto`、用户服务 RPC 和文件服务 RPC 协议均已合并；语音识别 RPC 协议代码 `8e60edf` 已通过 Linux 59 项完整回归，当前只等待验收记录提交和快进合并。
 
 已经完成：
 
@@ -31,6 +31,7 @@
 - [x] `feature/user-proto` 快进合并到 `master@cec1d62` 并推送 Gitee
 - [x] `7917b25` 在 Ubuntu 22.04 干净构建并通过 CTest 52/52（新增 7 项文件协议测试）
 - [x] `feature/file-proto` 快进合并到 `master@0d7b8a5` 并推送 Gitee
+- [x] `8e60edf` 在 Ubuntu 22.04 干净构建并通过 CTest 59/59（新增 7 项语音协议测试）
 
 尚未完成：
 
@@ -38,27 +39,23 @@
 - [ ] Etcd、MySQL/ODB、Redis、Elasticsearch 等正式数据与服务框架
 - [ ] 课程 7 个服务的业务闭环、网关、Qt 联调和 Docker 部署
 
-## 当前唯一任务：跨账号恢复并学习课程语音识别 RPC 协议
+## 当前唯一任务：记录并合并课程语音识别 RPC 协议
 
-目标：新账号先通过 [docs/account-handoff.md](docs/account-handoff.md) 核对仓库、工作方式和 52 项测试基线；确认无冲突后，只学习、对齐并测试老师的语音识别 RPC 协议，不实现语音服务业务。
+目标：把 `feature/speech-proto@8e60edf` 的 Ubuntu 22.04 完整回归结果准确写入项目文档，由用户提交验收记录并以 fast-forward 方式合并到 `master`。合并完成前不领取下一份协议。
 
-当前学习材料：[docs/speech-protocol.md](docs/speech-protocol.md)。
+协议说明与验收记录：[docs/speech-protocol.md](docs/speech-protocol.md)。
 
-允许修改：
-
-- 交接与语音协议学习说明；
-- 确认学习边界后，新增 `proto/rpc/speech.proto`、相关 CMake 和契约测试；
-- 与当前任务直接相关的项目状态文档。
+允许修改：README、TASKS、语音学习说明、架构、路线、环境和跨账号交接等项目状态文档；语音协议、CMake 和测试代码在本阶段保持冻结。
 
 验收条件：
 
-- 新账号能够准确复述当前分支、稳定提交、已实现/未实现边界和固定协作循环；
-- 核对老师固定提交 `0238559` 的服务端与 Qt 语音协议，以服务端为 canonical 并记录差异；
-- 用户能够解释音频二进制、身份字段、识别结果以及协议成功与业务成功的区别；
-- Protobuf 3.12.4 能生成 C++，描述符、presence、二进制往返、空值和截断边界测试通过；
-- 原有 52 项测试不回退，并在 Ubuntu 22.04 完成干净构建和完整 CTest。
+- `8e60edf` 在 Ubuntu 22.04 使用固定 Protobuf 3.12.4 与 brpc 1.16.0 完成干净构建；
+- CTest 59/59、0 失败，总耗时 0.66 秒，验证脚本退出码为 0；
+- Linux 分支与提交核对为 `feature/speech-proto@8e60edf`，清理旧构建产物后工作树干净；
+- README、TASKS 和相关文档只记录真实输出；
+- 用户提交验收记录，将功能分支 fast-forward 合并到 `master` 并推送。
 
-本任务禁止：实现 ASR 调用或语音服务进程；使用真实密钥；接入 Etcd/ODB/Elasticsearch/Redis/RabbitMQ；安装外部语音 SDK；或同时创建其他服务协议。
+本任务禁止：修改已经验收的语音协议与测试；实现 ASR 调用或语音服务进程；安装外部语音 SDK；接入新组件；或在合并完成前创建 `transmite` 协议。
 
 当前实现状态：
 
@@ -68,7 +65,8 @@
 - [x] 从干净 `master@bd10c31` 创建 `feature/speech-proto`
 - [x] 核对老师服务端与 Qt 客户端语音协议并完成学习验收
 - [x] 对齐协议、生成规则和契约测试
-- [ ] Ubuntu 22.04 干净构建、完整 CTest 和分支合并
+- [x] Ubuntu 22.04 干净构建并通过完整 CTest 59/59
+- [ ] 提交 Linux 验收记录并将分支快进合并到 `master`
 
 ## 课程阶段队列
 
@@ -79,7 +77,8 @@
 - [x] 只新增并测试 `base.proto`：`UserInfo`、`ChatSessionInfo`、`MessageType`、`MessageContent`、`MessageInfo` 和文件数据结构
 - [x] 对齐并测试用户服务 RPC
 - [x] 对齐并测试文件服务 RPC
-- [ ] 依次整理语音、消息转发、消息存储、好友和通知 RPC
+- [x] 对齐并测试语音识别 RPC
+- [ ] 依次整理消息转发、消息存储、好友和通知 RPC
 - [ ] 最后整理网关 HTTP 路径、请求/响应正文和 WebSocket 通知协议
 - [ ] 建立 Qt 可复用的公共协议生成入口，保持客户端与内部 RPC 边界
 
@@ -436,3 +435,14 @@
 - optional 契约：能够区分描述符测试锁定协议元数据，以及 `has_*()` 测试锁定生成 C++ API 的实际 presence 行为
 - 失败边界：能够说明空音频符合 Protobuf 线格式、应由业务层决定是否拒绝，而截断的非空载荷应由 Protobuf 解析器直接拒绝
 - 验收结论：代码阅读验收通过；下一步由用户手动提交并推送 `feature/speech-proto`，再回传 Ubuntu 22.04 完整构建和 CTest 输出
+
+### 2026-08-06 - 用户 - 语音识别 RPC 协议 Ubuntu Linux 验收
+
+- 分支与提交：`feature/speech-proto@8e60edf`，跟踪 `origin/feature/speech-proto`
+- 环境：Ubuntu 22.04、brpc 1.16.0、Protobuf/protoc 3.12.4，构建并发为 2
+- 验证命令：`bash -n scripts/linux/verify_project_brpc.sh`、`IM_BUILD_JOBS=2 bash scripts/linux/verify_project_brpc.sh`、`echo $?`
+- 验证结果：CTest 59/59 通过，0 个失败，总测试时间 0.66 秒；验证脚本退出码为 `0`
+- 标签结果：`brpc` 与 `config` 标签各包含 8 项测试，原有真实 RPC 与配置测试未回退
+- 回归结论：新增 7 项语音协议契约测试全部通过，此前 52 项基础、Protobuf、Echo、配置、注册 RPC、`base.proto`、用户协议和文件协议测试未回退
+- 工作树核对：旧的 `build-linux/` 与 `build-protobuf-linux/` 经 `realpath`、容量和 CMake 文件确认后删除；清理后 `git status --short --branch` 只显示干净的跟踪分支
+- 阶段结论：语音识别 RPC 协议的学习、实现、代码阅读和 Linux 验收门槛已关闭；剩余工作是提交本验收记录并快进合并到 `master`

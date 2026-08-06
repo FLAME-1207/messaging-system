@@ -17,7 +17,7 @@ brpc 用于服务器内部微服务之间的 RPC 通信。Qt 客户端不直接�
 - brpc 1.16.0 与 Protobuf 3.12.4 的官方 Echo 已在 Ubuntu 22.04 通过成功和连接失败验证。
 - 项目级可选 brpc 接入与 4 项真实 RPC 集成测试已在 Ubuntu 22.04 正式通过。
 - gflags RPC 服务配置骨架与 8 项测试已经通过 Ubuntu 22.04 正式复验。
-- 文件协议代码 `7917b25` 已通过完整 CTest 52/52、0 个失败，brpc 与 config 标签各保持 8 项。
+- 语音协议代码 `8e60edf` 已通过完整 CTest 59/59、0 个失败，brpc 与 config 标签各保持 8 项。
 
 ## 课程资料主线
 
@@ -38,7 +38,7 @@ brpc 用于服务器内部微服务之间的 RPC 通信。Qt 客户端不直接�
 - `brpc::Channel::Init()` 不是线程安全操作；Channel 初始化完成后的 RPC 调用可以被多个线程共享。
 - 服务端只有在 `AddService()` 成功后才会暴露服务，启动后不能再动态添加或删除服务。
 - brpc 使用 Protobuf 的部分内部 API，brpc 与 Protobuf 需要作为一个兼容组合锁定和验证。
-- 当前项目固定 brpc 1.16.0（提交 `37efd2e2b26aa6408fd308490acf14d86713c3fc`）与 Protobuf 3.12.4；该组合已通过官方 Echo、项目 RPC 和 52 项完整回归，不跟踪 brpc `master` 或自动升级版本。
+- 当前项目固定 brpc 1.16.0（提交 `37efd2e2b26aa6408fd308490acf14d86713c3fc`）与 Protobuf 3.12.4；该组合已通过官方 Echo、项目 RPC 和 59 项完整回归，不跟踪 brpc `master` 或自动升级版本。
 
 官方参考：
 
