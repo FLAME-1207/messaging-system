@@ -6,8 +6,8 @@
 
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
-| 用户 | 使用交接文档在新账号恢复上下文并确认下一任务 | 学习反馈、Git/Linux 输出 | 待新对话接手 |
-| Codex | 维护跨账号交接信息并引导语音协议学习 | `docs/`、`TASKS.md`；开始代码前重新登记 | 交接文档已创建 |
+| 用户 | 手动提交并推送语音协议分支，随后提供 Linux 验收输出 | Git/Linux 输出 | 代码阅读验收已通过，待同步与 Linux 验收 |
+| Codex | 维护课程语音 RPC 协议并根据 Linux 输出继续诊断 | `proto/rpc/speech.proto`、`proto/CMakeLists.txt`、`tests/speech_proto_contract_test.cpp`、`tests/CMakeLists.txt`、`docs/speech-protocol.md`、`TASKS.md` | 初版与代码阅读验收完成 |
 | 另一个 AI | 暂未分配；不得修改当前任务文件 | 暂不修改 | 待分配 |
 
 ## 当前项目位置
@@ -42,6 +42,8 @@
 
 目标：新账号先通过 [docs/account-handoff.md](docs/account-handoff.md) 核对仓库、工作方式和 52 项测试基线；确认无冲突后，只学习、对齐并测试老师的语音识别 RPC 协议，不实现语音服务业务。
 
+当前学习材料：[docs/speech-protocol.md](docs/speech-protocol.md)。
+
 允许修改：
 
 - 交接与语音协议学习说明；
@@ -62,10 +64,10 @@
 
 - [x] 文件协议已合并到 `master@0d7b8a5`，当前基线 CTest 52/52
 - [x] 创建跨账号/新对话交接文档
-- [ ] 新账号读取交接资料并核对 Git、TASKS 和多 AI 所有权
-- [ ] 从干净 `master` 创建 `feature/speech-proto`
-- [ ] 核对老师服务端与 Qt 客户端语音协议并完成学习验收
-- [ ] 对齐协议、生成规则和契约测试
+- [x] 新账号读取交接资料并核对 Git、TASKS 和多 AI 所有权
+- [x] 从干净 `master@bd10c31` 创建 `feature/speech-proto`
+- [x] 核对老师服务端与 Qt 客户端语音协议并完成学习验收
+- [x] 对齐协议、生成规则和契约测试
 - [ ] Ubuntu 22.04 干净构建、完整 CTest 和分支合并
 
 ## 课程阶段队列
@@ -413,3 +415,24 @@
 - 交接文件：`docs/account-handoff.md`，包含新对话提示词、项目事实、协作方式、环境、技术边界和规划
 - 下一任务：新账号先核对仓库状态，再学习、对齐并测试课程语音识别 RPC 协议
 - 下一任务边界：不实现 ASR、Etcd 或语音服务进程，不引入真实密钥和外部 SDK，不并行创建其他协议
+
+### 2026-08-05 - Codex - 语音识别 RPC 协议初版
+
+- 分支：`feature/speech-proto`
+- 基线提交：`master@bd10c31`
+- 老师核对基线：固定提交 `0238559` 的服务端 `code/server/proto/speech.proto` 与 Qt `code/client/ChatClient/proto/speech_recognition.proto`
+- 协议范围：`SpeechRecognitionReq`、`SpeechRecognitionRsp` 和 `SpeechService.SpeechRecognition`；以老师服务端为 canonical
+- 版本差异：两端请求一致；服务端响应的 `errmsg`、`recognition_result` 为 optional，Qt 版本为普通字符串，字段编号和 wire type 不变但 Qt 会丢失 presence 区分
+- 修改文件：`proto/rpc/speech.proto`、`proto/CMakeLists.txt`、`tests/speech_proto_contract_test.cpp`、`tests/CMakeLists.txt`、`docs/speech-protocol.md`、`TASKS.md`
+- 生成边界：新增 `im_rpc_speech_proto` / `im::rpc_speech_proto`，显式启用 Protobuf 3.12.4 optional 开关；协议不导入 `base.proto`，因此不依赖或链接 `im::base_proto`
+- 测试覆盖：新增 7 项契约测试，覆盖 package/唯一 RPC、8 个字段编号与类型、4 个 optional presence、含零字节的音频往返、成功/失败响应、可编码但业务矛盾的组合和截断解析失败
+- 静态验证：`git diff --check` 通过；2 个消息、4 个 optional、1 个 RPC、7 个测试和 7 个简体中文函数尾注释计数正确；新增文件未发现行尾空白
+- 本地限制：当前 Windows 终端只有 `g++`，未找到 CMake、Ninja 和 protoc，因此未执行生成、编译或 CTest，也未声称预计 59 项测试已经通过
+- 剩余问题：用户手动提交并推送功能分支，随后在 Ubuntu 22.04 执行干净构建和完整 CTest，确认原有 52 项不回退且新增 7 项通过
+
+### 2026-08-06 - 用户 - 语音识别 RPC 协议代码阅读验收
+
+- 依赖边界：能够说明 `speech.proto` 没有 import 或引用 `base.proto` 的消息类型，因此生成目标不应机械依赖 `im::base_proto`
+- optional 契约：能够区分描述符测试锁定协议元数据，以及 `has_*()` 测试锁定生成 C++ API 的实际 presence 行为
+- 失败边界：能够说明空音频符合 Protobuf 线格式、应由业务层决定是否拒绝，而截断的非空载荷应由 Protobuf 解析器直接拒绝
+- 验收结论：代码阅读验收通过；下一步由用户手动提交并推送 `feature/speech-proto`，再回传 Ubuntu 22.04 完整构建和 CTest 输出

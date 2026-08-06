@@ -1,0 +1,24 @@
+syntax = "proto3";
+
+package bite_im;
+
+option cc_generic_services = true;
+
+// 提交音频二进制内容；身份字段的缺失、并存与一致性由后续业务层校验。
+message SpeechRecognitionReq {
+    string request_id = 1;
+    bytes speech_content = 2;
+    optional string user_id = 3;
+    optional string session_id = 4;
+}
+
+message SpeechRecognitionRsp {
+    string request_id = 1;
+    bool success = 2;
+    optional string errmsg = 3;
+    optional string recognition_result = 4;
+}
+
+service SpeechService {
+    rpc SpeechRecognition(SpeechRecognitionReq) returns (SpeechRecognitionRsp);
+}

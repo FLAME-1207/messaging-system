@@ -179,3 +179,50 @@ target_link_libraries(im_rpc_file_proto
         im::base_proto
         protobuf::libprotobuf
 )
+
+set(IM_RPC_SPEECH_PROTO
+    "${CMAKE_CURRENT_SOURCE_DIR}/rpc/speech.proto"
+)
+
+set(IM_RPC_SPEECH_PROTO_SOURCES
+    "${CMAKE_CURRENT_BINARY_DIR}/speech.pb.cc"
+)
+
+set(IM_RPC_SPEECH_PROTO_HEADERS
+    "${CMAKE_CURRENT_BINARY_DIR}/speech.pb.h"
+)
+
+# speech.proto 使用 proto3 optional；显式传入实验开关以兼容固定的 Protobuf 3.12.4。
+add_custom_command(
+    OUTPUT
+        ${IM_RPC_SPEECH_PROTO_SOURCES}
+        ${IM_RPC_SPEECH_PROTO_HEADERS}
+    COMMAND protobuf::protoc
+    ARGS
+        "--cpp_out=${CMAKE_CURRENT_BINARY_DIR}"
+        "--proto_path=${CMAKE_CURRENT_SOURCE_DIR}/rpc"
+        "--experimental_allow_proto3_optional"
+        "${IM_RPC_SPEECH_PROTO}"
+    DEPENDS
+        "${IM_RPC_SPEECH_PROTO}"
+        protobuf::protoc
+    COMMENT "Generating C++ sources for rpc/speech.proto"
+    VERBATIM
+)
+
+add_library(im_rpc_speech_proto STATIC
+    ${IM_RPC_SPEECH_PROTO_SOURCES}
+    ${IM_RPC_SPEECH_PROTO_HEADERS}
+)
+
+add_library(im::rpc_speech_proto ALIAS im_rpc_speech_proto)
+
+target_include_directories(im_rpc_speech_proto
+    PUBLIC
+        "${CMAKE_CURRENT_BINARY_DIR}"
+)
+
+target_link_libraries(im_rpc_speech_proto
+    PUBLIC
+        protobuf::libprotobuf
+)
