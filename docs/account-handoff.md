@@ -1,6 +1,6 @@
 # 跨账号与新对话交接说明
 
-> 最近核对时间：2026-08-06。消息存储协议代码 `1487057` 已在 Ubuntu 22.04 通过 CTest 73/73、0 失败、总耗时 0.70 秒、退出码 0，并随验收记录节点 `888629e` fast-forward 合并；下一项唯一任务是学习 `friend` 好友管理 RPC 协议。后续交接提交会继续移动 HEAD，因此新对话必须以实际 `git status`、`git log` 和 `TASKS.md` 为准。
+> 最近核对时间：2026-08-06。消息存储协议代码 `1487057` 已在 Ubuntu 22.04 通过 CTest 73/73、0 失败、总耗时 0.70 秒、退出码 0，并随验收记录节点 `888629e` fast-forward 合并；`friend` 好友管理 RPC 学习验收已通过，下一项唯一任务是对齐并测试该协议。后续交接提交会继续移动 HEAD，因此新对话必须以实际 `git status`、`git log` 和 `TASKS.md` 为准。
 
 ## 1. 可直接粘贴到新对话的启动提示词
 
@@ -20,8 +20,8 @@ C:\Users\FLAME\Documents\基于微服务的即时通讯系统
    git status --short --branch
    git log -5 --oneline --decorate
 4. 检查 TASKS.md 中用户、Codex 和另一个 AI 的职责，确认没有文件范围冲突。
-5. 用简体中文向我报告：当前分支和 HEAD、工作区是否干净、最近完成的阶段、66 项 Linux 测试基线、尚未实现的边界、下一项唯一小任务。若提示词、文档和仓库事实不一致，以仓库为准并明确指出差异。
-6. 等我确认后，再按“一次一个小闭环、先学习后实现”的方式继续。不要重做已完成的 base/user/file/speech/transmite/message 协议；下一步只学习 `friend` 好友管理 RPC 协议。不要直接开始完整服务，也不要一次性接入全部第三方组件。
+5. 用简体中文向我报告：当前分支和 HEAD、工作区是否干净、最近完成的阶段、73 项 Linux 测试基线、尚未实现的边界、下一项唯一小任务。若提示词、文档和仓库事实不一致，以仓库为准并明确指出差异。
+6. 等我确认后，再按“一次一个小闭环、先学习后实现”的方式继续。不要重做已完成的 base/user/file/speech/transmite/message 协议；`friend` 学习验收已经通过，下一步只实现其协议、CMake 接线和契约测试。不要直接开始完整服务，也不要一次性接入全部第三方组件。
 
 固定协作方式：
 
@@ -209,13 +209,13 @@ echo $?
 
 ## 10. 下一阶段建议路线
 
-消息存储 RPC 协议代码 `1487057` 已通过 Linux CTest 73/73，并随验收记录 `888629e` fast-forward 合并。当前唯一任务切换为学习 `friend` 好友管理 RPC 协议：
+消息存储 RPC 协议代码 `1487057` 已通过 Linux CTest 73/73，并随验收记录 `888629e` fast-forward 合并。`friend` 服务端/Qt 原始协议、网关与 Qt 调用链已经核对，学习说明位于 `docs/friend-protocol.md`，用户已通过理解验收；当前唯一任务是对齐并测试好友协议：
 
-1. 重新读取老师固定提交 `0238559` 的服务端与 Qt `friend` 原始协议及关键调用点；
-2. 先说明好友搜索、好友申请、好友列表、会话创建和消息查询的职责边界；
-3. 记录两端 schema、生成 API 与 HTTP/brpc 调用方式差异，并按 Qt 初学者视角解释；
-4. 用户完成 2～4 个理解题前，不创建实现分支，不修改协议、CMake 或测试；
-5. 暂不接入 RabbitMQ、MySQL/ODB、Elasticsearch、Etcd、文件服务或 Qt 工程，也不实现消息存储服务。
+1. 已读取老师固定提交 `0238559` 的服务端与 Qt `friend` 原始协议及关键调用点；
+2. 已说明好友搜索、好友申请、好友列表、会话创建和消息查询的职责边界；
+3. 已记录两端 schema、生成 API 与 HTTP/brpc 调用方式差异，并按 Qt 初学者视角解释；
+4. 用户已完成 `docs/friend-protocol.md` 第 12 节理解题；下一步创建独立分支，只修改协议、CMake、契约测试和必要文档；
+5. 暂不接入 RabbitMQ、MySQL/ODB、Elasticsearch、Etcd、文件服务或 Qt 工程，也不实现好友服务。
 
 后续公共协议按 `friend → notify → gateway` 分开完成。公共协议阶段结束后，再按使用点实现 UUID/ID、Etcd 注册发现、brpc Channel 管理和统一服务骨架，然后实现可替换的语音模拟服务、文件服务和正式用户服务。真实语音 SDK 必须继续等待核心聊天链路稳定；RabbitMQ、HTTP/WebSocket、MySQL/ODB、Redis、Elasticsearch 也只在紧邻使用它们的业务阶段接入。
 

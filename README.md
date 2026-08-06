@@ -8,7 +8,7 @@
 
 Ubuntu 22.04 已在消息存储协议代码提交 `1487057` 完成干净构建，CTest 73/73 通过、0 失败、总耗时 0.70 秒且脚本退出码为 0；其中包含此前 66 项回归测试和新增的 7 项消息存储协议契约测试。
 
-课程用户、文件、语音、消息转发和消息存储 RPC 协议都已完成学习、实现、Linux 验收和分支合并；消息存储协议代码节点为 `1487057`，验收记录与 fast-forward 合并节点为 `888629e`。当前下一小步只学习课程 `friend` 好友管理 RPC 协议，不横向安装或接入新的第三方组件。
+课程用户、文件、语音、消息转发和消息存储 RPC 协议都已完成学习、实现、Linux 验收和分支合并；消息存储协议代码节点为 `1487057`，验收记录与 fast-forward 合并节点为 `888629e`。课程 `friend` 好友管理 RPC 的只读核对、学习说明和用户理解验收已经完成，下一步只在独立分支实现该协议、生成接线和契约测试，不横向安装或接入新的第三方组件。
 
 用户协议已合并到 `master@cec1d62`，文件协议已合并到 `master@0d7b8a5`，语音协议已合并到 `master@f99112a`，消息转发协议已在 `9cdff2e` 通过 66 项 Linux 回归并快进合并，消息存储协议已随 `888629e` 完成 73 项 Linux 回归与快进合并。当前仍未实现文件落盘、语音识别、消息转发或消息存储服务、Etcd 注册或完整用户服务，也未接入真实语音 SDK。
 
@@ -88,7 +88,7 @@ bash -n scripts/linux/verify_project_brpc.sh
 bash scripts/linux/verify_project_brpc.sh
 ```
 
-该脚本会干净构建项目，并运行基础、Protobuf、Echo、配置解析、用户注册真实 RPC、`base.proto`、用户协议、文件协议、语音协议和消息转发协议契约测试。`9cdff2e` 已在 Ubuntu 22.04 上通过 66/66 测试。`IM_ENABLE_BRPC` 默认仍为 `OFF`，不会影响 Windows 客户端和未安装 brpc 的基础构建。
+该脚本会干净构建项目，并运行基础、Protobuf、Echo、配置解析、用户注册真实 RPC、`base.proto`、用户协议、文件协议、语音协议、消息转发和消息存储协议契约测试。消息存储协议代码 `1487057` 已在 Ubuntu 22.04 上通过 73/73 测试。`IM_ENABLE_BRPC` 默认仍为 `OFF`，不会影响 Windows 客户端和未安装 brpc 的基础构建。
 
 启用 brpc 时同时提供以下 gflags RPC 服务配置：
 
@@ -139,6 +139,8 @@ g++ -std=c++17 -Wall -Wextra -Wpedantic apps\bootstrap\main.cpp -o build\manual\
 - `docs/file-protocol.md`：单个/批量文件 RPC、map/repeated 差异、二进制和大小校验边界。
 - `docs/speech-protocol.md`：语音二进制、身份 presence、服务端/Qt 差异和三层失败边界。
 - `docs/transmite-protocol.md`：消息发送的 HTTP/brpc 双边界、完整消息与目标列表，以及 Qt 零基础异步调用链。
+- `docs/message-protocol.md`：消息异步持久化、三类查询、依赖降级边界和 Qt 历史消息链路。
+- `docs/friend-protocol.md`：好友/申请/会话的 9 个 RPC、身份流向、在线通知和 Qt 缓存更新链路。
 - `docs/collaboration.md`：日常协作和任务交接格式。
 
 客户端跟随老师仓库使用 Qt 6 + Qt Widgets，目标平台为 Windows；在公共协议稳定后创建骨架，并按网关开放的业务逐项接入。

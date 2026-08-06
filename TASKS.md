@@ -6,15 +6,15 @@
 
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
-| 用户 | 阅读下一份 `friend` 协议学习说明并回答理解题 | 学习反馈 | 等待学习材料 |
-| Codex | 核对课程 `friend` 服务端/Qt 原始协议和调用边界，准备最小学习说明 | 老师资料只读核对、`docs/friend-protocol.md`、`TASKS.md` 及必要状态文档 | 待开始 |
+| 用户 | 等待 `friend` 协议实现后的代码阅读与 Ubuntu 22.04 验收命令 | 学习反馈、Linux 正式验收 | 等待实现 |
+| Codex | 记录 `friend` 学习验收，并在独立分支实现 canonical 协议、CMake 接线和契约测试 | `proto/rpc/friend.proto`、相关 CMake/测试、`docs/friend-protocol.md` 及必要状态文档 | 进行中 |
 | 另一个 AI | 暂未分配；不得修改当前任务文件 | 暂不修改 | 待分配 |
 
 ## 当前项目位置
 
 老师最终仓库包含网关、用户、好友、文件、语音、消息转发和消息存储 7 个服务。当前项目还没有进入这些服务的完整联调阶段，真实位置是：
 
-> 基础构建与 RPC 能力已验证，`base.proto`、用户、文件、语音、消息转发和消息存储 RPC 协议均已完成闭环。消息存储代码 `1487057` 已在 Ubuntu 22.04 通过 CTest 73/73，并随验收记录节点 `888629e` fast-forward 合并；下一步只学习课程 `friend` 好友管理 RPC 协议。
+> 基础构建与 RPC 能力已验证，`base.proto`、用户、文件、语音、消息转发和消息存储 RPC 协议均已完成闭环。消息存储代码 `1487057` 已在 Ubuntu 22.04 通过 CTest 73/73，并随验收记录节点 `888629e` fast-forward 合并；课程 `friend` 好友管理 RPC 学习验收已通过，下一步只实现其协议、生成接线和契约测试。
 
 已经完成：
 
@@ -44,29 +44,31 @@
 - [ ] Etcd、MySQL/ODB、Redis、Elasticsearch 等正式数据与服务框架
 - [ ] 课程 7 个服务的业务闭环、网关、Qt 联调和 Docker 部署
 
-## 当前唯一任务：学习课程 `friend` 好友管理 RPC 协议
+## 当前唯一任务：对齐并测试课程 `friend` 好友管理 RPC 协议
 
-目标：以消息存储协议验收节点 `888629e` 和 Linux CTest 73/73 为基线，重新读取老师固定提交 `0238559` 中服务端与 Qt 的好友管理原始协议及关键调用点，形成 Qt 初学者可读的最小学习说明；用户理解验收通过前不创建实现分支、不修改公共协议或 CMake。
+目标：以消息存储协议验收节点 `888629e` 和 Linux CTest 73/73 为稳定基线，在独立 `feature/friend-proto` 分支新增与老师固定提交 `0238559` 服务端 canonical 一致的 `friend.proto`，完成 Protobuf 3.12.4 生成接线及成功、失败、presence、repeated、业务非法组合和截断载荷契约测试。
 
-允许修改：`docs/friend-protocol.md`、`TASKS.md` 和必要阶段状态文档。老师仓库只读；已验收的 `base/user/file/speech/transmite/message` 协议、测试和业务代码保持冻结。
+允许修改：`proto/rpc/friend.proto`、`proto/CMakeLists.txt`、`tests/friend_proto_contract_test.cpp`、`tests/CMakeLists.txt`、`docs/friend-protocol.md`、`TASKS.md` 和必要阶段状态文档。老师仓库只读；已验收的 `base/user/file/speech/transmite/message` 协议、测试和业务代码保持冻结。
 
-学习验收条件：
+实现验收条件：
 
-- 逐项核对服务端与 Qt 协议的消息、字段、RPC、optional、repeated/map 和 import，不凭名称推断；
-- 说明好友搜索、申请处理、好友列表、会话创建与消息服务之间的职责边界；
-- 区分 Qt → 网关的 HTTP 消息与网关/内部服务使用的 brpc 接口；
-- 涉及 Qt 时继续从信号槽、事件循环、异步网络和 QtProtobuf 生成 API 讲解；
-- 用户完成 2～4 个理解题后，才决定独立实现分支和契约测试范围。
+- schema 去掉注释和空白后与老师服务端 canonical 完全一致，并固定 19 个消息、73 个字段、21 个 optional、6 个 repeated 和 9 个 RPC；
+- CMake 使用两个 proto 查找根、optional 实验开关，并显式依赖和链接 `im::base_proto`；
+- 测试覆盖描述符、身份 presence、申请/处理响应、成功空列表、repeated 顺序与重复、嵌套会话 presence、业务非法组合和截断解析失败；
+- 所有手写 C++ 测试函数实现尾部使用简体中文“函数名：作用”注释；
+- Windows 完成可行的静态核对，随后在 Ubuntu 22.04 进行干净配置、完整构建和 CTest。
 
 本任务禁止：实现好友服务；接入 MySQL/ODB、Elasticsearch、Etcd、Redis、网关或 Qt 工程；修改已验收协议；或并行启动 `notify` 协议。
 
 当前推进状态：
 
 - [x] `message` 协议学习、实现、代码阅读、Linux CTest 73/73 和 fast-forward 合并完成
-- [ ] 读取固定提交中的服务端与 Qt `friend` 原始协议及关键调用点
-- [ ] 编写 Qt 初学者可读的最小学习说明
-- [ ] 用户完成理解题并通过学习验收
-- [ ] 学习验收后创建独立功能分支并确定协议测试范围
+- [x] 读取固定提交中的服务端与 Qt `friend` 原始协议及关键调用点
+- [x] 编写 Qt 初学者可读的最小学习说明
+- [x] 用户完成理解题并通过学习验收
+- [ ] 提交并推送学习记录，创建独立 `feature/friend-proto` 分支
+- [ ] 实现 canonical 协议、生成接线和契约测试
+- [ ] 用户完成代码阅读并在 Ubuntu 22.04 运行正式验收
 
 ## 课程阶段队列
 
@@ -574,3 +576,26 @@
 - 合并节点：`888629e docs(project): 记录消息存储协议Linux验收`
 - 保留文件：未跟踪的用户文件 `myrealize.md` 未读取、未暂存、未提交
 - 阶段结论：消息存储 RPC 协议闭环完成；当前唯一任务切换为学习课程 `friend` 好友管理 RPC 协议
+
+### 2026-08-06 - Codex - `friend` 原始协议与调用链学习说明
+
+- 启动基线：`master@b44634b`，与 `origin/master` 一致；Linux 完整回归基线保持 CTest 73/73
+- 权威来源：只读核对老师固定提交 `0238559` 的服务端/Qt `friend.proto`、好友服务、网关、通知协议及 Qt `NetClient`、`DataCenter` 和相关界面调用点
+- 协议统计：服务端 canonical 共 19 个 message、73 个字段、21 个 optional、6 个 repeated、0 个 map/oneof、1 个 service 和 9 个 RPC
+- 两端差异：Qt 仅把 `FriendEvent.event_id = 1` 从 optional 写成普通 string；字段号和 wire type 不变但丢失 presence；导入的 Qt `base.proto` 仍有已知文件字段 presence 差异
+- 身份与传输：Qt 通过 9 个 `/service/friend/...` HTTP 路径提交 `session_id`，网关从 Redis 鉴权并覆盖 `user_id`，再发现 `/service/friend_service` 并调用 brpc
+- 依赖边界：好友服务使用 MySQL 维护关系/申请/会话，使用 Elasticsearch 搜索用户，经用户/文件服务补资料，并为每个会话调用消息服务补最近一条消息
+- Qt 初学者说明：记录信号槽、事件循环、异步 `QNetworkReply::finished`、DataCenter 缓存和 WebSocket 更新链，并区分网络、反序列化、业务、字段一致性和通知送达
+- 课程偏差：明确记录申请事件 ID 未闭环、Qt 错用 `FriendAddRsp` 解析处理响应、群成员/资源授权校验缺失、多步写入非原子、列表排序与依赖降级等现状；这些不是后续应照搬的协议要求
+- 修改范围：新增 `docs/friend-protocol.md`，同步 `TASKS.md`、`README.md`、`docs/course-roadmap.md` 和 `docs/account-handoff.md`；未修改协议、CMake、测试或业务代码，未安装依赖，未创建实现分支
+- 保留文件：未跟踪的用户文件 `myrealize.md` 未读取、未修改、未暂存
+- 下一步：用户回答学习说明第 12 节的 4 个理解题；通过前不进入 `friend` 协议实现
+
+### 2026-08-06 - 用户 - `friend` 协议学习验收
+
+- 身份边界：能够说明 Qt 提交 `session_id`、网关覆盖出可信 `user_id`，并理解 optional presence 只能判断字段是否设置，不能代替鉴权
+- 事件边界：经补充讲解后能够说明只按申请人和被申请人处理会混淆旧申请与后来重新发起的新申请，事件 ID 应绑定一次具体申请
+- 会话恢复：能够确认群聊 WebSocket 通知丢失后应重新调用 `GetChatSessionList` 完整拉取会话列表
+- Qt 类型边界：能够确认申请处理应解析 `FriendAddProcessRsp`，课程 Qt 错误地解析为 `FriendAddRsp`
+- 异步分层：能够列出网络层、Protobuf 层、业务层、契约层、本地缓存层和通知层六层检查
+- 验收结论：学习门槛通过；先提交并推送学习记录，再创建 `feature/friend-proto` 实现 canonical 协议、CMake 接线和契约测试

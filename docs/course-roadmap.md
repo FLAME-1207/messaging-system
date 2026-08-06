@@ -137,13 +137,13 @@ Qt 客户端通过 HTTP 向网关发起请求，通过 WebSocket 接收通知；
 
 当前唯一允许推进的任务是：
 
-> 在 `master` 上先核对并学习课程 `friend` 好友管理 RPC 协议，不进入实现。
+> 先提交 `friend` 学习验收记录，再在独立 `feature/friend-proto` 分支对齐并测试好友管理 RPC 协议。
 
-`message` 已完成协议实现、代码阅读、Linux CTest 73/73 和 fast-forward 合并。当前学习任务只包含：
+`message` 已完成协议实现、代码阅读、Linux CTest 73/73 和 fast-forward 合并。`friend` 的服务端/Qt schema 与关键调用点已经核对，Qt 初学者学习说明已写入 `docs/friend-protocol.md`，用户已通过理解验收。当前实现任务范围是：
 
-1. 读取老师固定提交中的服务端与 Qt `friend` 原始协议和关键调用点；
-2. 核对消息、字段、RPC、import、optional、repeated/map 与两端差异；
-3. 说明好友服务与用户、消息、网关和 Qt 的职责边界；
-4. 编写最小学习说明，并在用户回答理解题后再决定实现范围。
+1. 已读取老师固定提交中的服务端与 Qt `friend` 原始协议和关键调用点；
+2. 已核对消息、字段、RPC、import、optional、repeated/map 与两端差异；
+3. 已说明好友服务与用户、消息、网关和 Qt 的职责边界；
+4. 已编写学习说明并完成理解验收；下一步只实现 canonical schema、CMake 生成接线和契约测试。
 
-本任务不实现好友服务，不接入 MySQL/ODB、Elasticsearch、Etcd、Redis、网关或 Qt 工程，不安装新依赖，也不使用真实密钥。后续协议仍按 `friend → notify → gateway` 逐份完成。
+本任务不实现好友服务，不接入 MySQL/ODB、Elasticsearch、Etcd、Redis、网关或 Qt 工程，不安装新依赖，也不使用真实密钥。`friend` 通过 Linux 验收并合并后，才继续独立学习 `notify`。
