@@ -104,7 +104,7 @@ Qt 客户端通过 HTTP 向网关发起请求，通过 WebSocket 接收通知；
 3. 再扩充 `user.proto`，不在同一任务中实现全部用户业务；
 4. 依次整理 file、speech、transmite、message、friend、notify、gateway 协议。
 
-第一项 `base.proto` 已合并到 `master@bc1afe6`。第二项用户服务 RPC 协议在 `51436e6` 通过 CTest 45/45 后合并到 `master@cec1d62`。文件服务协议在 `7917b25` 通过 CTest 52/52 后合并到 `master@0d7b8a5`。语音识别 RPC 协议代码 `8e60edf` 通过 CTest 59/59 后随验收记录合并到 `master@f99112a`。消息转发 RPC 协议代码 `9cdff2e` 通过 CTest 66/66 后 fast-forward 合并；下一步学习 `message` 消息存储 RPC 协议。
+第一项 `base.proto` 已合并到 `master@bc1afe6`。第二项用户服务 RPC 协议在 `51436e6` 通过 CTest 45/45 后合并到 `master@cec1d62`。文件服务协议在 `7917b25` 通过 CTest 52/52 后合并到 `master@0d7b8a5`。语音识别 RPC 协议代码 `8e60edf` 通过 CTest 59/59 后随验收记录合并到 `master@f99112a`。消息转发 RPC 协议代码 `9cdff2e` 通过 CTest 66/66 后 fast-forward 合并；`message` 消息存储 RPC 原始协议与调用链已通过学习验收，下一步独立实现协议闭环。
 
 ### C. 按使用点建立公共模块
 
@@ -137,13 +137,13 @@ Qt 客户端通过 HTTP 向网关发起请求，通过 WebSocket 接收通知；
 
 当前唯一允许推进的任务是：
 
-> 在 `master` 上先核对并学习课程 `message` 消息存储 RPC 协议，不进入实现。
+> 在独立 `feature/message-proto` 分支实现课程 `message` 消息存储 RPC 协议、生成接线和契约测试。
 
-`transmite` 已完成协议实现、代码阅读、Linux CTest 66/66 和 fast-forward 合并。当前学习任务只包含：
+`transmite` 已完成协议实现、代码阅读、Linux CTest 66/66 和 fast-forward 合并。`message` 的原始资料核对与学习验收已经完成，当前实现任务只包含：
 
-1. 读取老师固定提交中的服务端与 Qt `message` 原始协议和关键调用点；
-2. 核对消息、字段、RPC、import、optional、repeated/map 与两端差异；
-3. 说明消息存储服务和转发、文件、网关、Qt 的职责边界；
-4. 编写最小学习说明，并在用户回答理解题后再决定实现范围。
+1. 新增与老师服务端 canonical 一致的 `message.proto`；
+2. 接入 CMake 生成并显式依赖公共 `base.proto`；
+3. 覆盖描述符、optional、repeated、正常/失败/边界与截断解析测试；
+4. 完成代码阅读验收和 Linux 全量回归后再合并。
 
 本任务不实现消息存储服务，不接入 RabbitMQ、MySQL/ODB、Elasticsearch、Etcd、文件服务或 Qt 工程，不安装新依赖，也不使用真实密钥。后续协议仍按 `message → friend → notify → gateway` 逐份完成。

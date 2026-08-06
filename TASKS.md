@@ -6,15 +6,15 @@
 
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
-| 用户 | 阅读下一份 `message` 协议学习说明并回答理解题 | 学习反馈 | 等待学习材料 |
-| Codex | 核对课程 `message` 服务端/Qt 原始协议和调用边界，准备最小学习说明 | 老师资料只读核对、`docs/message-protocol.md`、`TASKS.md` 及必要状态文档 | 待开始 |
+| 用户 | 阅读后续 `message` 协议代码并反馈理解 | 学习反馈 | 协议学习验收已通过，等待实现 |
+| Codex | 实现课程 `message` 消息存储 RPC 协议与契约测试 | `proto/rpc/message.proto`、相关 CMake/测试/文档 | 准备独立功能分支 |
 | 另一个 AI | 暂未分配；不得修改当前任务文件 | 暂不修改 | 待分配 |
 
 ## 当前项目位置
 
 老师最终仓库包含网关、用户、好友、文件、语音、消息转发和消息存储 7 个服务。当前项目还没有进入这些服务的完整联调阶段，真实位置是：
 
-> 基础构建与 RPC 能力已验证，`base.proto`、用户服务、文件服务、语音识别和消息转发 RPC 协议均已完成闭环；消息转发代码 `9cdff2e` 已通过 Linux CTest 66/66 并快进合并，下一步只学习 `message` 消息存储 RPC 协议。
+> 基础构建与 RPC 能力已验证，`base.proto`、用户服务、文件服务、语音识别和消息转发 RPC 协议均已完成闭环；消息转发代码 `9cdff2e` 已通过 Linux CTest 66/66 并快进合并，`message` 消息存储协议学习验收已经通过，下一步仅实现该协议、生成接线和契约测试。
 
 已经完成：
 
@@ -42,29 +42,30 @@
 - [ ] Etcd、MySQL/ODB、Redis、Elasticsearch 等正式数据与服务框架
 - [ ] 课程 7 个服务的业务闭环、网关、Qt 联调和 Docker 部署
 
-## 当前唯一任务：学习课程 `message` 消息存储 RPC 协议
+## 当前唯一任务：实现课程 `message` 消息存储 RPC 协议
 
-目标：以消息转发协议合并节点 `9cdff2e` 和 Linux CTest 66/66 为基线，先重新读取老师固定提交 `0238559` 中服务端与 Qt 的消息存储原始协议及关键调用点，形成最小学习说明；用户理解验收通过前不创建实现分支、不修改公共协议或 CMake。
+目标：以老师固定提交 `0238559` 的服务端 `message.proto` 为 canonical，在独立 `feature/message-proto` 分支新增消息存储 RPC 协议、CMake 生成目标和契约测试；只验证 wire 契约与生成 API，不实现消息存储服务。
 
-允许修改：`docs/message-protocol.md`、`TASKS.md` 和必要的阶段状态文档。老师仓库只读；已验收的 `base/user/file/speech/transmite` 协议、测试和业务代码保持冻结。
+允许修改：`proto/rpc/message.proto`、`proto/CMakeLists.txt`、`tests/message_proto_contract_test.cpp`、`tests/CMakeLists.txt`、`docs/message-protocol.md`、`TASKS.md` 和必要阶段状态文档。已验收的 `base/user/file/speech/transmite` 协议、测试和业务代码保持冻结。
 
-学习验收条件：
+实现验收条件：
 
-- 逐项核对服务端与 Qt 协议的消息、字段、RPC、optional、repeated/map 和 import，不凭名称或记忆推断；
-- 说明消息存储服务与消息转发服务、文件服务、网关和 Qt 的边界；
-- 区分实时发送结果、历史消息查询结果和持久化职责；
-- 涉及 Qt 调用时继续从 Qt 初学者视角解释生成类型、异步请求和响应处理；
-- 用户回答 2～4 个理解题后，才决定协议实现范围和功能分支。
+- schema 与老师服务端固定提交逐字段一致，并正确导入公共 `base.proto`；
+- 锁定 6 个消息、29 个字段、7 个 optional、3 个 repeated、1 个 service 和 3 个 RPC；
+- 覆盖正常往返、业务失败、成功空列表、optional presence、repeated 顺序/重复、业务非法组合和截断载荷；
+- 修改 CMake 后执行 Linux 干净配置、完整编译和全部 CTest；Windows 缺少正式工具链时只做静态验证，不伪造通过结果；
+- 用户阅读实现并通过代码理解验收后，由 Codex 自主提交、推送并给出 Linux 正式验收命令。
 
 本任务禁止：实现消息存储服务；接入 RabbitMQ、MySQL/ODB、Elasticsearch、Etcd、文件服务或 Qt 工程；修改已验收协议；或并行启动 `friend` 协议。
 
 当前推进状态：
 
-- [x] `transmite` 协议学习、实现、代码阅读、Linux CTest 66/66 和 fast-forward 合并完成
-- [ ] 读取固定提交中的服务端与 Qt `message` 原始协议及关键调用点
-- [ ] 编写 Qt 初学者可读的最小学习说明
-- [ ] 用户完成理解题并通过学习验收
-- [ ] 学习验收后创建独立功能分支并确定协议测试范围
+- [x] 核对服务端/Qt 原始协议、真实调用链并完成学习说明
+- [x] 用户完成理解题并通过学习验收
+- [ ] 提交并推送学习验收记录，在其上创建 `feature/message-proto`
+- [ ] 实现协议、生成接线和契约测试并完成独立复审
+- [ ] 用户完成代码阅读验收
+- [ ] Ubuntu 22.04 干净构建和完整 CTest 验收
 
 ## 课程阶段队列
 
@@ -512,3 +513,24 @@
 - 合并方式：在无跟踪文件改动的 `master` 上执行 `git merge --ff-only feature/transmite-proto`，合并节点为 `9cdff2e`
 - 保留文件：未跟踪的用户文件 `myrealize.md` 未读取、未暂存、未提交
 - 阶段结论：消息转发 RPC 协议闭环完成；当前唯一任务切换为学习课程 `message` 消息存储 RPC 协议
+
+### 2026-08-06 - Codex - `message` 原始协议与调用链学习说明
+
+- 核对基线：当前稳定分支 `master@c05e7d0`；已验收代码节点 `9cdff2e` 在 Ubuntu 22.04 通过 CTest 66/66
+- 权威来源：只读核对老师固定提交 `0238559` 的服务端 `code/server/proto/message.proto`、Qt `code/client/ChatClient/proto/message_storage.proto` 及两端关键调用点
+- 协议结论：两份主 schema 归一化后完全一致，共 6 个 message、29 个字段、7 个 optional、3 个 repeated、0 个 map、1 个 service 和 3 个查询 RPC
+- 职责边界：写入链为 Qt → 网关 → `transmite` → RabbitMQ → 消息存储；查询链为 Qt HTTP → 网关 brpc → MySQL/Elasticsearch/文件服务/用户服务
+- 关键语义：`NewMessageRsp.success` 不保证 Broker 确认、WebSocket 送达或最终持久化；`cur_time` 当前未使用；成功空列表是合法协议形状，但课程实现可能把后端异常折叠为空成功
+- Qt 说明：明确三个 HTTP 路径、QtProtobuf 生成 API、DataCenter 缓存语义，以及 `finished`、网络无错误、反序列化成功、业务成功四层结果
+- 课程实现风险：记录无 Publisher Confirm、消费失败仍无条件 ACK、跨存储无事务、批量依赖缺项可能生成默认对象、会话成员权限未校验等边界，后续不直接照搬
+- 修改范围：仅新增 `docs/message-protocol.md` 并更新任务与阶段状态文档；没有创建实现分支，没有修改协议、CMake、测试、业务或 Qt 代码，没有安装依赖
+- 下一步：用户阅读学习说明并回答 4 道理解题；通过前不进入 `message` 协议实现
+
+### 2026-08-06 - 用户 - `message` 协议学习验收
+
+- 写入链：经纠正后能够说明消息存储服务才是 RabbitMQ 消费者，数据库和文件服务不会直接消费队列
+- 存储职责：能够说明文本正文写入 Elasticsearch 与 MySQL，图片/文件/语音二进制写入文件服务，引用和元数据写入 MySQL
+- 查询语义：能够区分历史区间、最近 N 条和关键词搜索，说明成功空列表合法、`cur_time` 当前未使用，最近结果最终按时间正序返回
+- 身份边界：能够说明 Qt 设置 `session_id`、网关从 Redis 补可信 `user_id`、好友服务两者都不设置，并理解 optional presence 不等于鉴权或会话成员授权
+- Qt 异步边界：能够准确列出关键词/时间搜索请求与路径，并区分 `finished`、网络无错误、反序列化成功和业务成功
+- 验收结论：学习门槛通过；先提交并推送学习记录，再创建 `feature/message-proto` 实现协议、生成接线和契约测试

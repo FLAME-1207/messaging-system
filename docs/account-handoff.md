@@ -1,6 +1,6 @@
 # 跨账号与新对话交接说明
 
-> 最近核对时间：2026-08-06。`master` 已纳入消息转发协议合并节点 `9cdff2e`，Linux 完整回归基线为 66/66、总耗时 0.66 秒、退出码 0；下一项唯一任务是学习 `message` 消息存储 RPC 协议。后续验收文档提交会继续移动 HEAD，因此新对话必须以实际 `git status`、`git log` 和 `TASKS.md` 为准。
+> 最近核对时间：2026-08-06。`master` 已纳入消息转发协议合并节点 `9cdff2e`，Linux 完整回归基线为 66/66、总耗时 0.66 秒、退出码 0；`message` 消息存储 RPC 原始协议与调用链学习验收已经通过，下一项唯一任务是独立实现协议、生成接线和契约测试。后续提交会继续移动 HEAD，因此新对话必须以实际 `git status`、`git log` 和 `TASKS.md` 为准。
 
 ## 1. 可直接粘贴到新对话的启动提示词
 
@@ -208,12 +208,12 @@ echo $?
 
 ## 10. 下一阶段建议路线
 
-消息转发 RPC 协议已在 `9cdff2e` 通过 Linux CTest 66/66 并 fast-forward 合并。当前唯一任务切换为学习 `message` 消息存储 RPC 协议：
+消息转发 RPC 协议已在 `9cdff2e` 通过 Linux CTest 66/66 并 fast-forward 合并。`message` 消息存储 RPC 原始协议与调用链已经核对并整理到 `docs/message-protocol.md`，用户学习验收已经通过；当前唯一任务是实现该协议闭环：
 
-1. 重新读取老师固定提交 `0238559` 的服务端与 Qt 原始协议及关键调用点，不凭记忆补字段；
-2. 先说明消息存储与消息转发、文件服务、网关和 Qt 的职责边界；
-3. 记录两端 schema、生成 API 与调用方式差异，并按 Qt 初学者视角解释；
-4. 用户完成 2～4 个理解题前，不创建实现分支，不修改协议、CMake 或测试；
+1. 在独立 `feature/message-proto` 分支按老师服务端 schema 新增 `proto/rpc/message.proto`；
+2. 接入 CMake 生成目标并显式依赖公共 `base.proto`；
+3. 覆盖描述符、optional presence、repeated、成功/失败、业务非法组合和截断载荷测试；
+4. 用户完成代码阅读验收后，再提交推送并执行 Ubuntu 22.04 干净构建和完整 CTest；
 5. 暂不接入 RabbitMQ、MySQL/ODB、Elasticsearch、Etcd、文件服务或 Qt 工程，也不实现消息存储服务。
 
 后续公共协议按 `message → friend → notify → gateway` 分开完成。公共协议阶段结束后，再按使用点实现 UUID/ID、Etcd 注册发现、brpc Channel 管理和统一服务骨架，然后实现可替换的语音模拟服务、文件服务和正式用户服务。真实语音 SDK 必须继续等待核心聊天链路稳定；RabbitMQ、HTTP/WebSocket、MySQL/ODB、Redis、Elasticsearch 也只在紧邻使用它们的业务阶段接入。
