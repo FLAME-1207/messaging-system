@@ -1,10 +1,12 @@
 add_executable(im_unit_tests
     gtest_smoke_test.cpp
     logging_test.cpp
+    uuid_test.cpp
 )
 
 target_link_libraries(im_unit_tests
     PRIVATE
+        im::common_id
         im::logging
         GTest::gtest_main
 )

@@ -35,7 +35,7 @@ std::string uuid() {
 }
 ```
 
-输出格式：`xxxxxxxx-xxxxxxxx-xxxx`（12 位随机 16 进制 + `-` + 4 位计数器 16 进制，共 19 字符，如 `a1b2c3-d4e5f678-0000`）。另有 `vcode()`：`std::uniform_int_distribution<int>(0,9)` 生成 4 位随机数字验证码。
+输出格式：`xxxxxxxx-xxxxxxxx-xxxx`（16 位 16 进制：前 12 位随机 + 后 4 位计数器，2 个短横线，共 18 字符，如 `a1b2c3-d4e5f678-0000`）。另有 `vcode()`：`std::uniform_int_distribution<int>(0,9)` 生成 4 位随机数字验证码。
 
 ## 3. 边界与关键点
 
@@ -47,14 +47,14 @@ std::string uuid() {
 ## 4. 本仓库实现方案
 
 ```text
-common/id/uuid.hpp        # header-only：bite_im::uuid()、bite_im::vcode()，对齐老师实现
-tests/uuid_test.cpp       # 3~4 项高价值测试
+common/id/include/im/id/uuid.h  # header-only：im::id::Uuid()、im::id::VerificationCode()，对齐老师实现
+tests/uuid_test.cpp             # 3 项高价值测试
 ```
 
-- 目标命名：`im_common_id` 静态库（或并入公共头文件目标），供 `services/*` 复用；
+- 目标命名：`im_common_id` / `im::common_id`（INTERFACE 静态目标），供 `services/*` 复用；
 - 实现与老师固定提交逐行对齐，保留简体中文函数尾注释；
-- 测试覆盖：格式断言（19 字符、两个 `-`、hex 字符集）、进程内唯一性（批量生成无重复）、计数器递增段唯一、`vcode()` 4 位数字范围。
+- 测试覆盖：格式断言（18 字符、两个 `-`、hex 字符集）、进程内唯一性（批量生成无重复）、`VerificationCode()` 4 位数字。
 
 ## 5. 本次任务范围
 
-输出学习说明、同步任务/路线文档；后续实现阶段在功能分支落地 `common/id/uuid.hpp` + 测试并走 Linux 验收。不实现业务服务，不引入第三方 UUID 库，不修改已验收协议。
+输出学习说明、同步任务/路线文档；后续实现阶段在功能分支落地 `common/id/` + 测试并走 Linux 验收。不实现业务服务，不引入第三方 UUID 库，不修改已验收协议。

@@ -27,6 +27,7 @@ endif()
 find_package(spdlog CONFIG REQUIRED)
 
 add_subdirectory(common/logging)
+add_subdirectory(common/id)
 
 if(IM_ENABLE_PROTOBUF)
     find_package(Protobuf REQUIRED)

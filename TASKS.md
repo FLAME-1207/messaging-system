@@ -50,14 +50,14 @@
 
 ## 当前唯一任务：UUID/ID 生成模块
 
-目标：以老师 `code/server/common/utils.hpp` 为唯一依据，落地 `common/id/uuid.hpp`（header-only 的 `bite_im::uuid()` 与 `bite_im::vcode()`）和 3~4 项高价值测试，为后续所有服务提供唯一 ID 来源。
+目标：以老师 `code/server/common/utils.hpp` 为唯一依据，落地 `common/id/include/im/id/uuid.h`（header-only 的 `im::id::Uuid()` 与 `im::id::VerificationCode()`）和 3 项高价值测试，为后续所有服务提供唯一 ID 来源。
 
 允许修改：`docs/uuid-id.md`、`common/id/`、`tests/`、`TASKS.md`、`README.md`、`docs/course-roadmap.md`、`docs/account-handoff.md`。老师仓库只读；已验收协议与业务代码保持冻结。
 
 实现验收条件：
 
-- `uuid()` 输出与老师实现对齐（12 位随机 16 进制 + `-` + 4 位计数器 16 进制）；
-- 进程内批量生成不重复；`vcode()` 为 4 位随机数字；
+- `im::id::Uuid()` 输出与老师实现对齐（16 位 16 进制 + 2 个短横线，共 18 字符）；
+- 进程内批量生成不重复；`im::id::VerificationCode()` 为 4 位随机数字；
 - Linux 干净构建 + 新增测试通过，不破坏现有 80 项回归。
 
 本任务禁止：实现业务服务；引入第三方 UUID 库；修改已验收协议、CMake 或既有测试；安装新依赖。
