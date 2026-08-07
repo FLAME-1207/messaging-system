@@ -110,7 +110,7 @@ public:
             std::unique_lock<std::mutex> lock(_mutex);
             if (_follow_services.find(service_name) == _follow_services.end()) {
                 IM_LOG_DEBUG("{}-{} 服务上线了，但是当前并不关心！", service_name, host);
-                return;5
+                return;
             }
             auto sit = _services.find(service_name);
             if (sit == _services.end()) {
