@@ -30,8 +30,12 @@ for required_command in git cmake ctest ninja protoc pkg-config awk; do
 done
 
 require_command etcd || fail "缺少命令 etcd，请先 sudo apt-get install -y etcd-server"
-[[ -f /usr/include/etcd/Client.hpp ]] ||
-    fail "未找到 etcd-cpp-apiv3 头文件，请先 sudo apt-get install -y libetcd-cpp-api-dev"
+etcd_header_found=""
+for candidate in /usr/include/etcd/Client.hpp /usr/local/include/etcd/Client.hpp; do
+    [[ -f "${candidate}" ]] && etcd_header_found="${candidate}"
+done
+[[ -n "${etcd_header_found}" ]] ||
+    fail "未找到 etcd-cpp-apiv3 头文件，请先源码编译安装 etcd-cpp-apiv3（依赖 boost/ssl/grpc/protobuf/cpprest，见 docs/etcd-discovery.md）。"
 
 [[ "${IM_BUILD_JOBS}" =~ ^[12]$ ]] ||
     fail "IM_BUILD_JOBS 只能设置为 1 或 2，当前值为 ${IM_BUILD_JOBS}。"

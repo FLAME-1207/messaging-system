@@ -61,7 +61,7 @@
 - `scripts/linux/verify_project_brpc.sh` 以 `IM_ENABLE_ETCD=ON` 构建，自动拉起临时 Etcd，集成测试验证注册→发现→下线闭环；
 - 既有 83 项回归不回退。
 
-本任务禁止：实现 brpc Channel 管理与业务服务；修改已验收协议、CMake 或既有测试。新增依赖（Ubuntu apt：`etcd-server` + `libetcd-cpp-api-dev`）由用户在验收时安装，脚本负责检测。
+本任务禁止：实现 brpc Channel 管理与业务服务；修改已验收协议、CMake 或既有测试。新增依赖由用户在验收时安装：Ubuntu 源码编译 `etcd-cpp-apiv3`（依赖 boost/ssl/grpc/protobuf/cpprest，安装到 /usr/local）+ apt 安装 `etcd-server`；脚本负责检测并自动拉起临时 Etcd。
 
 当前推进状态：
 

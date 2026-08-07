@@ -59,9 +59,17 @@ callback(resp):
 
 ## 5. 环境前提（本模块特有的验收依赖）
 
-- **etcd-cpp-apiv3 库**：提供 `etcd/Client.hpp`、`KeepAlive`、`Watcher`；链接 `-letcd-cpp-api`，依赖 cpprest、curl；
-- **Etcd 服务**：Ubuntu 上安装并启动本地 Etcd（2379 端口），如 `docker run quay.io/coreos/etcd:v3.3.25` 或 apt 安装；
-- Ubuntu 22.04 的安装方式需在验收前确认（apt 包 `libetcd-cpp-api-dev` 或源码编译；`etcd-server`/`etcd` 包）。
+- **etcd-cpp-apiv3 库**：提供 `etcd/Client.hpp`、`KeepAlive`、`Watcher`；链接 `-letcd-cpp-api`。Ubuntu 22.04 **无 apt 包**，需源码编译：
+  ```bash
+  sudo apt-get install -y libboost-all-dev libssl-dev libgrpc-dev libgrpc++-dev \
+      libprotobuf-dev protobuf-compiler-grpc libcpprest-dev
+  git clone https://github.com/etcd-cpp-apiv3/etcd-cpp-apiv3.git
+  cd etcd-cpp-apiv3 && mkdir -p build && cd build
+  cmake .. -DCMAKE_BUILD_TYPE=Release
+  make -j2 && sudo make install   # 安装到 /usr/local，头文件 /usr/local/include/etcd/Client.hpp
+  ```
+- **Etcd 服务**：apt 安装 `etcd-server`（universe 源），脚本自动检测 2379 端口，未监听则拉起临时实例并自动清理；
+- 依赖与项目固定 protobuf 3.12.4 一致（Ubuntu jammy 的 `libprotobuf-dev` 即 3.12.4）。
 
 ## 6. 本仓库实现方案
 
