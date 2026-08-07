@@ -112,6 +112,25 @@ if(IM_ENABLE_BRPC)
         DISCOVERY_MODE PRE_TEST
         PROPERTIES LABELS "brpc;rpc;user"
     )
+
+    add_executable(im_channel_tests
+        channel_manager_test.cpp
+    )
+
+    target_link_libraries(im_channel_tests
+        PRIVATE
+            im::channel
+            im::rpc_echo_proto
+            brpc::brpc
+            GTest::gtest
+    )
+
+    target_compile_options(im_channel_tests PRIVATE -Wall -Wextra -Wpedantic)
+
+    gtest_discover_tests(im_channel_tests
+        DISCOVERY_MODE PRE_TEST
+        PROPERTIES LABELS "brpc;rpc;channel"
+    )
 endif()
 
 if(IM_ENABLE_ETCD)

@@ -39,6 +39,7 @@ if(IM_ENABLE_BRPC)
     list(PREPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
     find_package(brpc REQUIRED)
     add_subdirectory(common/config)
+    add_subdirectory(common/channel)
     add_subdirectory(services/user)
 endif()
 
