@@ -6,8 +6,8 @@
 
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
-| 用户 | 阅读可替换语音识别模拟服务学习说明并回答理解题 | 学习验收结论 | 待回答 |
-| Codex | 核对老师 speech 服务 ASR 封装并推进 `services/speech/` | `docs/speech-service.md`、`services/speech/`、`tests/` 与必要状态文档 | 待启动 |
+| 用户 | 已阅读可替换语音识别模拟服务学习说明并通过理解题 | 学习验收结论 | 已完成 |
+| Codex | 实现 `common/speech/` 与 `services/speech/` 并推进 Linux 验收 | `docs/speech-service.md`、`common/speech/`、`services/speech/`、`tests/` 与必要状态文档 | 实现中 |
 | 另一个 AI | 暂未分配；不得修改当前任务文件 | 暂不修改 | 待分配 |
 
 ## 当前项目位置
@@ -55,26 +55,27 @@
 - [ ] Etcd、MySQL/ODB、Redis、Elasticsearch 等正式数据与服务框架
 - [ ] 课程 7 个服务的业务闭环、网关、Qt 联调和 Docker 部署
 
-## 当前唯一任务：统一服务骨架
+## 当前唯一任务：可替换的语音识别模拟服务
 
-目标：以老师固定提交 `0238559` 的 6 个业务服务与网关启动模板为唯一依据，落地 `common/service/`（统一 gflags 参数 + `im::service::ServerBuilder`：依赖构造 → brpc Server → Etcd 注册 → `RunUntilAskedToQuit` 优雅退出）和测试，作为后续所有正式服务的通用启动模板。
+目标：以老师固定提交 `0238559` 的语音子服务（`code/server/speech/`）与公共 ASR 封装（`code/server/common/asr.hpp`）为唯一依据，落地 `common/speech/`（`AsrClient` 抽象 + 可注入行为的 `MockAsrClient`）与 `services/speech/`（`SpeechServiceImpl` + 统一骨架 `main`），覆盖成功、外部失败、超时和非法音频四个边界；不接真实语音 SDK、不装新依赖。
 
-允许修改：`docs/service-skeleton.md`、`common/service/`、`tests/`、`TASKS.md`、`README.md`、`docs/course-roadmap.md`、`docs/account-handoff.md`。老师仓库只读；已验收模块与业务代码保持冻结。
+允许修改：`docs/speech-service.md`、`common/speech/`、`services/speech/`、`tests/`、根 `CMakeLists.txt`、`TASKS.md`、`README.md`、`docs/course-roadmap.md`、`docs/account-handoff.md`。老师仓库只读；已验收模块与业务代码保持冻结。
 
 实现验收条件：
 
-- 统一 gflags 参数只在骨架库 `DEFINE_*` 一次，各服务 `main` 用 `DECLARE_*` 引用；
-- `ServerBuilder.make_rpc_server` 与老师对齐（前置依赖校验、`AddService`、`ServerOptions`、`Start`，失败 `abort()`）；`make_registry_object` 注册 `base_service + instance_name` → `access_host`；
-- `Server.Start()` = `RunUntilAskedToQuit()`（阻塞）；`Stop()` 与 Registry 析构撤销租约形成优雅退出；
-- 测试起真实 brpc Server + 临时 Etcd 验证启动/注册/停止；既有 89 项回归不回退。
+- `AsrClient` 为纯虚接口（`Recognize(speech_data, err)` 返回识别文本，失败返回空并写 `err`），`SpeechServiceImpl` 只依赖该抽象；
+- `MockAsrClient` 支持注入识别处理函数，可精确模拟成功、外部失败、超时、非法音频；默认行为空音频返回非法音频错误、非空音频返回固定文本；
+- `services/speech` 的 `main` 复用 `im::service` 统一骨架（DECLARE 统一 gflags、`make_rpc_server`、`make_registry_object`、`server->Start()`），实例 key 与端口对齐老师（`/service/speech_service/instance`、`10001`）；
+- 测试起真实 brpc Server + 临时 Etcd 验证 RPC 成功与失败路径；既有 93 项回归不回退（新增 5 项后预期 CTest 98/98）。
 
-本任务禁止：实现具体业务服务；修改协议、Etcd、Channel、CMake 或既有测试；安装新依赖。
+本任务禁止：接入真实语音 SDK；修改协议、Etcd、Channel、Service 骨架或既有测试；安装新依赖。
 
 当前推进状态：
 
-- [x] 只读核对老师各服务 `main` 模板、Builder 与配置项
-- [x] 用户阅读学习说明并回答理解题（Builder 集中组装校验、信号退出与租约撤销）
-- [x] 在功能分支实现 `common/service/` 与测试并完成静态核对
+- [x] 只读核对老师 speech 服务 ASR 封装、RPC 实现、conf 与配置项
+- [x] 输出 `docs/speech-service.md` 学习说明
+- [x] 用户阅读学习说明并回答理解题（抽象基类注入实现可替换、handler 控制四边界、确认不取 SDK）
+- [ ] 在功能分支实现 `common/speech/`、`services/speech/` 与测试并完成静态核对
 - [ ] Ubuntu 正式验收并 fast-forward 合并
 
 ### 2026-08-07 - 用户 - brpc Channel 管理模块 Linux 验收
@@ -851,3 +852,10 @@
 - 标签结果：`brpc` 15 项、`config` 8 项、`etcd` 3 项
 - 回归结论：新增 4 项服务骨架测试全部通过，此前 89 项基础、RPC、协议、UUID、Etcd 与 Channel 测试未回退
 - 阶段结论：统一服务骨架模块验收通过，阶段 2 公共模块（UUID/ID、Etcd、Channel、服务骨架）全部闭环；剩余工作是提交本验收记录并 fast-forward 合并
+
+### 2026-08-07 - 用户 - 可替换语音识别模拟服务学习验收
+
+- 问题 1（ASRClient 抽象注入的作用）：通过构造抽象基类、继承基类注入可替换实现，RPC 层只依赖 `AsrClient`，换真实 SDK 时只改注入的实现类
+- 问题 2（handler 注入的意义）：可测试的情况更多、更贴近真实平台行为；成功、外部失败、超时、非法音频四个边界靠测试里填写不同的处理函数控制
+- 明确确认：本次任务不需要获取语音 SDK，真实 SDK 留待阶段 3 末尾核心链路稳定后接入
+- 验收结论：学习门槛通过，进入 `common/speech/` 与 `services/speech/` 实现
