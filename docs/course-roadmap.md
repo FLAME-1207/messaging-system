@@ -137,13 +137,13 @@ Qt 客户端通过 HTTP 向网关发起请求，通过 WebSocket 接收通知；
 
 当前唯一允许推进的任务是：
 
-> 建立 brpc Channel 管理模块，落地 `common/channel/`（`im::rpc::ServiceChannel` 单服务信道池 + `im::rpc::ServiceManager` 跨服务总管理）与测试，把 Etcd 发现结果转成可调用的 brpc Channel 池（在线建 Channel、离线移除、RR 轮转）。
+> 固化统一服务骨架：`gflags 参数解析 → 依赖构造 → brpc Server 启动 → Etcd 注册 → 优雅退出`，作为后续所有正式服务的通用启动模板。
 
-UUID/ID（CTest 83/83）与 Etcd 注册发现（CTest 86/86）模块已完成。当前任务范围是：
+UUID/ID（CTest 83/83）、Etcd 注册发现（CTest 86/86）与 brpc Channel 管理（CTest 89/89）模块已完成。当前任务范围是：
 
-1. 只读核对老师固定提交 `0238559` 的 `common/channel.hpp` 与使用点；
-2. 输出 `docs/channel-manager.md`：ServiceChannel 双结构、RR 轮转、ServiceManager 按需关注；
+1. 只读核对老师各服务 `main.cc` 的启动模板与配置项；
+2. 输出 `docs/service-skeleton.md`：启动顺序、优雅退出、信号处理；
 3. 用户阅读并回答理解题；
-4. 通过后在功能分支实现 `common/channel/` 与测试，Ubuntu 正式验收并 fast-forward 合并。
+4. 通过后在功能分支实现公共骨架与测试，Ubuntu 正式验收并 fast-forward 合并。
 
-本任务不实现统一服务骨架与业务服务，不修改协议、Etcd、CMake、测试或业务代码，不安装新依赖。
+本任务不实现具体业务服务，不修改协议、Etcd、Channel、CMake、测试或业务代码，不安装新依赖。

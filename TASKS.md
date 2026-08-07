@@ -14,7 +14,7 @@
 
 老师最终仓库包含网关、用户、好友、文件、语音、消息转发和消息存储 7 个服务。当前项目还没有进入这些服务的完整联调阶段，真实位置是：
 
-> 基础构建与 RPC 能力已验证，`base.proto`、用户、文件、语音、消息转发、消息存储、好友 RPC、WebSocket 通知协议、网关整理和 Qt 生成入口均已完成闭环；UUID/ID 生成模块（CTest 83/83）与 Etcd 注册发现模块（CTest 86/86）已通过 Linux 验收（`master@a248049`）。当前唯一任务为阶段 2 第三项：brpc Channel 管理模块（`common/channel/`，把 Etcd 发现结果转成可调用的 brpc Channel 池）。
+> 基础构建与 RPC 能力已验证，`base.proto`、用户、文件、语音、消息转发、消息存储、好友 RPC、WebSocket 通知协议、网关整理和 Qt 生成入口均已完成闭环；UUID/ID（CTest 83/83）、Etcd 注册发现（CTest 86/86）与 brpc Channel 管理（CTest 89/89）已通过 Linux 验收。当前唯一任务为阶段 2 第四项：统一服务骨架（gflags → 依赖构造 → brpc Server → Etcd 注册 → 优雅退出）。
 
 已经完成：
 
@@ -46,6 +46,8 @@
 - [x] `feature/uuid-id` 随验收记录 fast-forward 合并到 `master@a7e325f`
 - [x] `1c47736` 在 Ubuntu 22.04 通过 CTest 86/86（Etcd 注册发现模块，源码编译 etcd-cpp-apiv3）
 - [x] `feature/etcd-discovery` 随验收记录 fast-forward 合并到 `master@a248049`
+- [x] `382516f` 在 Ubuntu 22.04 通过 CTest 89/89（brpc Channel 管理模块）
+- [x] `feature/channel-manager` 随验收记录 fast-forward 合并到 `master`
 
 尚未完成：
 
@@ -70,9 +72,16 @@
 当前推进状态：
 
 - [x] 只读核对老师 `channel.hpp` 与使用点
-- [ ] 用户阅读学习说明并回答理解题
-- [ ] 在功能分支实现 `common/channel/` 与测试并完成静态核对
-- [ ] Ubuntu 正式验收并 fast-forward 合并
+- [x] 用户阅读学习说明并回答理解题（双结构、RR 轮转）
+- [x] 在功能分支实现 `common/channel/` 与测试并完成静态核对
+- [x] Ubuntu 正式验收并 fast-forward 合并（`81f8e18`；CTest 89/89）
+
+### 2026-08-07 - 用户 - brpc Channel 管理模块 Linux 验收
+
+- 结果：CTest 89/89，0 失败，总耗时 9.25 秒（brpc 标签 11 项），退出码 0
+- 新增：3 项 Channel 测试（`ServiceChannel` 生命周期与 RR 轮转、`ServiceManager` 关注过滤、未知服务取空）；基线由 86 提升至 89
+- 修复记录：测试补 `gtest/gtest.h` 头文件；构造初始化列表按声明顺序；修正 `return` 笔误
+- 结论：brpc Channel 管理模块验收通过，阶段 2 第三项闭环
 
 ### 2026-08-07 - Codex - brpc Channel 管理学习核对
 
@@ -108,8 +117,8 @@
 
 - [x] UUID/ID 生成模块（`master@a7e325f`，CTest 83/83）
 - [x] Etcd 客户端、服务注册、发现和上下线处理（`master@a248049`，CTest 86/86）
-- [ ] brpc Channel 管理及服务节点生命周期（当前唯一任务）
-- [ ] 固化“gflags → 依赖构造 → brpc Server → Etcd 注册 → 优雅退出”服务骨架
+- [x] brpc Channel 管理及服务节点生命周期（CTest 89/89）
+- [ ] 固化“gflags → 依赖构造 → brpc Server → Etcd 注册 → 优雅退出”服务骨架（当前唯一任务）
 
 验收：只建立第一个正式服务需要的通用框架；其他数据组件留到实际使用它的服务阶段。
 
@@ -793,3 +802,18 @@
 - 合并方式：`git merge --ff-only feature/etcd-discovery`，随后推送 `master`
 - 保留文件：`myrealize.md` 未读取、未暂存、未提交
 - 阶段结论：Etcd 注册发现模块闭环；当前唯一任务切换为 brpc Channel 管理
+
+### 2026-08-07 - Codex - brpc Channel 管理模块实现与修复
+
+- 分支：`feature/channel-manager`；提交链：`382516f`（实现）→ `a58e8cb`（gtest 头 + 初始化顺序）→ `81f8e18`（return 笔误）
+- 实现：`common/channel/include/im/rpc/channel.h` header-only，对齐老师 `channel.hpp`：`im::rpc::ServiceChannel`（append/remove/RR choose，双结构）+ `im::rpc::ServiceManager`（declared 关注过滤、上下线回调、getServiceName 归一 key）
+- 测试：`tests/channel_manager_test.cpp` 3 项（起真实 echo server：生命周期与轮转、关注过滤、未知服务取空），自定义 main 初始化日志
+- 接线：根 CMake `IM_ENABLE_BRPC` 门控内 `add_subdirectory(common/channel)`；`im_channel` INTERFACE 库依赖 `im::logging` + `brpc::brpc`
+- 保留文件：`myrealize.md` 未读取、未修改、未暂存
+
+### 2026-08-07 - 用户与 Codex - brpc Channel 管理模块 fast-forward 合并
+
+- 来源分支：`feature/channel-manager`，实现节点 `382516f`，含两次修复与本次验收记录
+- 合并方式：`git merge --ff-only feature/channel-manager`，随后推送 `master`
+- 保留文件：`myrealize.md` 未读取、未暂存、未提交
+- 阶段结论：brpc Channel 管理模块闭环，阶段 2 前三项公共模块完成；当前唯一任务切换为统一服务骨架

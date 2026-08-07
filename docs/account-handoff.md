@@ -1,6 +1,6 @@
 # 跨账号与新对话交接说明
 
-> 最近核对时间：2026-08-07。最近一次 Linux 验收稳定节点为 `a248049`（Etcd 注册发现模块，CTest 86/86）。阶段 1 公共协议、网关整理、Qt 生成入口、UUID 模块和 Etcd 注册发现模块已全部闭环；当前唯一任务是阶段 2 第三项：brpc Channel 管理模块（`common/channel/`，把 Etcd 发现结果转成可调用的 brpc Channel 池）。`myrealize.md` 仍是受保护的私人未跟踪文件。新对话必须以实际 `git status`、`git log` 和 `TASKS.md` 为准。
+> 最近核对时间：2026-08-07。最近一次 Linux 验收稳定节点为 brpc Channel 管理模块（CTest 89/89）。阶段 1 公共协议、网关整理、Qt 生成入口、UUID、Etcd 注册发现与 brpc Channel 管理模块已全部闭环；当前唯一任务是阶段 2 第四项：统一服务骨架（gflags → 依赖构造 → brpc Server → Etcd 注册 → 优雅退出）。`myrealize.md` 仍是受保护的私人未跟踪文件。新对话必须以实际 `git status`、`git log` 和 `TASKS.md` 为准。
 
 ## 1. 可直接粘贴到新对话的启动提示词
 
@@ -20,9 +20,9 @@ C:\Users\FLAME\Documents\基于微服务的即时通讯系统
    git status --short --branch
    git log -5 --oneline --decorate
 4. 检查 TASKS.md 中用户、Codex 和另一个 AI 的职责，确认没有文件范围冲突。
-5. 用简体中文向我报告：当前分支和 HEAD、跟踪文件是否干净、受保护的 `myrealize.md`、最近完成的 Etcd 注册发现 86 项 Linux 基线、尚未实现的边界和下一项唯一小任务。若提示词、文档和仓库事实不一致，以仓库为准并明确指出差异。
+5. 用简体中文向我报告：当前分支和 HEAD、跟踪文件是否干净、受保护的 `myrealize.md`、最近完成的 brpc Channel 管理 89 项 Linux 基线、尚未实现的边界和下一项唯一小任务。若提示词、文档和仓库事实不一致，以仓库为准并明确指出差异。
 6. 第一次回复到此停止：只能核对 Git、TASKS、真实进度和下一项任务；不要讲解新协议，不要修改文件、安装依赖、编码、切换/创建分支、暂存、提交或推送。
-7. 等我确认后再继续。不要重做已完成的 base/user/file/speech/transmite/message/friend/notify 协议、网关整理、`client/qt/` 生成入口、UUID 模块和 Etcd 注册发现模块；当前下一步只核对仓库状态，并推进阶段 2 第三项：brpc Channel 管理模块（`common/channel/`）。
+7. 等我确认后再继续。不要重做已完成的 base/user/file/speech/transmite/message/friend/notify 协议、网关整理、`client/qt/` 生成入口、UUID、Etcd 注册发现和 brpc Channel 管理模块；当前下一步只核对仓库状态，并推进阶段 2 第四项：统一服务骨架（`common/service/`）。
 
 固定协作方式：
 
@@ -70,11 +70,11 @@ C:\Users\FLAME\Documents\基于微服务的即时通讯系统
 |---|---|
 | Windows 工作区 | `C:\Users\FLAME\Documents\基于微服务的即时通讯系统` |
 | Git 远程 | 私有 Gitee：`https://gitee.com/FLAME-1207/messaging-system.git` |
-| 最近 Linux 验收稳定节点 | `a248049`；Etcd 注册发现代码节点为其祖先 `cbe6642` |
+| 最近 Linux 验收稳定节点 | brpc Channel 管理模块（实现 `382516f`，修复 `81f8e18`，CTest 89/89） |
 | 最近课程协议代码节点 | `4b3f884 feat(proto): 实现实时通知notify协议` |
-| 最近完成模块 | Etcd 注册发现模块（代码 `1c47736`/`cbe6642`）；验收记录/稳定节点 `a248049`；Linux 86/86、0 失败、总耗时 9.45 秒、退出码 0 |
-| 当前唯一任务 | 建立 brpc Channel 管理模块（`docs/channel-manager.md` + `common/channel/`） |
-| 当前分支 | `master`，HEAD 与 `origin/master` 均为 `a248049` |
+| 最近完成模块 | brpc Channel 管理模块（`382516f`/`a58e8cb`/`81f8e18`）；Linux 89/89、0 失败、总耗时 9.25 秒、退出码 0 |
+| 当前唯一任务 | 固化统一服务骨架（gflags → 依赖构造 → brpc Server → Etcd 注册 → 优雅退出） |
+| 当前分支 | `master`，HEAD 与 `origin/master` 一致（Channel 模块验收记录提交后） |
 | 工作树 | 网关整理文档提交后跟踪文件应干净；仍会保留受保护的私人未跟踪文件 `myrealize.md`，以实际 Git 为准 |
 | Linux 仓库 | `~/git/messaging-system` |
 | Linux 环境 | Ubuntu 22.04.5、GCC 11.4.0、CMake 3.22.1 |
@@ -102,9 +102,9 @@ C:\Users\FLAME\Documents\基于微服务的即时通讯系统
 | 实时通知协议 | `4b3f884` | `d897e2e`（含 Linux 验收记录） | CTest 80/80，0 失败，总耗时 0.69 秒，退出码 0 |
 | 网关协议整理 | 无代码 | `3c0ab70`（整理记录） | 28 条路由、统一鉴权模板、五类通知推送点 |
 | Qt 生成入口 | `85b965f` | `678a1ad`（含学习验收记录） | `client/qt/` 9 协议副本 + `qt_add_protobuf` 生成入口 |
-| Etcd 注册发现模块 | `1c47736`（实现）/`cbe6642`（链接修复） | `a248049`（含 Linux 验收记录） | CTest 86/86，0 失败，总耗时 9.45 秒，退出码 0 |
+| brpc Channel 管理模块 | `382516f`（实现）/`81f8e18`（修复） | 本次验收记录 | CTest 89/89，0 失败，总耗时 9.25 秒，退出码 0 |
 
-当前 86 项测试包括基础测试、配置测试、Protobuf/Echo、真实 brpc 成功/失败/超时、内存版用户注册 RPC、各协议契约测试、UUID 与 Etcd 集成测试。`brpc` 与 `config` 标签各有 8 项。
+当前 89 项测试包括基础测试、配置测试、Protobuf/Echo、真实 brpc 成功/失败/超时、内存版用户注册 RPC、各协议契约测试、UUID、Etcd 集成与 Channel 管理测试。`brpc` 与 `config` 标签各有 8 项以上。
 
 正式 Linux 验证命令是：
 
@@ -222,13 +222,13 @@ echo $?
 
 ## 10. 下一阶段建议路线
 
-Etcd 注册发现模块已闭环（`master@a248049`，CTest 86/86，源码编译 etcd-cpp-apiv3 + `find_package(etcd-cpp-api CONFIG)` 链接）。阶段 2 公共模块下一项为 brpc Channel 管理，当前唯一任务是建立 `common/channel/`：
+brpc Channel 管理模块已闭环（CTest 89/89，对齐老师 `channel.hpp`）。阶段 2 公共模块下一项为统一服务骨架，当前唯一任务是固化 `common/service/`：
 
-1. Codex 只读核对老师固定提交 `0238559` 的 `common/channel.hpp` 与使用点，输出 `docs/channel-manager.md`；
+1. Codex 只读核对老师各服务 `main.cc` 的启动模板与配置项，输出 `docs/service-skeleton.md`；
 2. 用户阅读学习说明并回答理解题；
-3. 通过后在功能分支实现 `common/channel/`（`im::rpc::ServiceChannel` + `im::rpc::ServiceManager`）与测试，Ubuntu 正式验收并 fast-forward 合并。
+3. 通过后在功能分支实现公共骨架与测试，Ubuntu 正式验收并 fast-forward 合并。
 
-后续公共模块按 `统一服务骨架` 推进，再进入低依赖服务（语音模拟、文件）。真实语音 SDK 必须继续等待核心聊天链路稳定；RabbitMQ、HTTP/WebSocket、MySQL/ODB、Redis、Elasticsearch 也只在紧邻使用它们的业务阶段接入。
+后续公共模块按低依赖服务（语音模拟、文件）推进。真实语音 SDK 必须继续等待核心聊天链路稳定；RabbitMQ、HTTP/WebSocket、MySQL/ODB、Redis、Elasticsearch 也只在紧邻使用它们的业务阶段接入。
 
 当前本地老师参考仓库可能是部分克隆，部分后续文件对象尚未缓存。正式实施前必须重新读取固定提交的原始协议；若读取触发网络失败，应报告阻塞并在网络恢复后重试，不能凭文件名或记忆补写字段。
 
@@ -240,12 +240,12 @@ Etcd 注册发现模块已闭环（`master@a248049`，CTest 86/86，源码编译
 - [ ] 已运行 `git status --short --branch`；
 - [ ] 已运行 `git log -5 --oneline --decorate`；
 - [ ] 已确认 `master` 与 `origin/master` 的真实关系；
-- [ ] 已确认稳定基线记录为 `a248049`，并以实际 Git 结果校正；
+- [ ] 已确认稳定基线记录为 brpc Channel 管理模块（CTest 89/89），并以实际 Git 结果校正；
 - [ ] 已读取 `TASKS.md` 的唯一任务和多 AI 所有权；
 - [ ] 已确认 `myrealize.md` 是受保护的私人未跟踪文件，不读取、不修改、不暂存；
 - [ ] 已区分“协议完成”“业务实现完成”“组件已接入”三种状态；
-- [ ] 已确认当前 Linux 完整回归基线为 86/86，Etcd 注册发现模块节点为 `a248049`；
-- [ ] 已确认当前唯一任务为建立 brpc Channel 管理模块（`common/channel/`：ServiceChannel + ServiceManager，不实现统一服务骨架）；
+- [ ] 已确认当前 Linux 完整回归基线为 89/89，brpc Channel 管理模块已闭环；
+- [ ] 已确认当前唯一任务为固化统一服务骨架（`common/service/`：gflags → 依赖构造 → brpc Server → Etcd 注册 → 优雅退出，不实现具体业务服务）；
 - [ ] 已确认 Linux 正式验证目录和 2 并发限制；
 - [ ] 已说明当前小任务、明确不做项和验收标准；
 - [ ] 获得用户确认前没有修改代码、安装组件或创建 Git 提交。
