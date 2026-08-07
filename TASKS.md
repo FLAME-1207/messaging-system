@@ -66,7 +66,7 @@
 
 - [x] 只读核对固定提交中的网关源码、`gateway.proto`、配置与 Qt `NetClient`
 - [x] 用户阅读整理说明并回答 2 个理解题
-- [ ] 提交并推送网关协议整理记录，阶段 1 收尾
+- [x] 提交并推送网关协议整理记录，阶段 1 收尾（`master@4248456`）
 
 ## 课程阶段队列
 
@@ -705,3 +705,10 @@
 - 身份覆盖：能够说明客户端提交的 `user_id` 不可信，网关必须用 Redis `session_id→uid` 覆盖，否则客户端可伪装他人身份
 - 通知边界：能够说明网关对不在线的目标用户直接跳过推送；HTTP `success=true` 只代表业务受理成功，通知送达还需目标在线、WebSocket 可用且 Qt 本地缓存正确加载
 - 验收结论：学习门槛通过；由 Codex 提交并推送网关协议整理记录，阶段 1 收尾
+
+### 2026-08-07 - Codex - 网关协议整理提交
+
+- 提交节点：`master@4248456`，推送后 `origin/master` 同步
+- 提交内容：新增 `docs/gateway-protocol.md`，同步 `TASKS.md`、`README.md`、`docs/course-roadmap.md`、`docs/account-handoff.md`（5 个文件，+169/-50）
+- 阶段结论：阶段 1 公共协议（`base`/`user`/`file`/`speech`/`transmite`/`message`/`friend`/`notify` + 网关整理）全部闭环；下一项唯一任务为 Qt 公共协议生成入口
+- 保留文件：未跟踪的用户文件 `myrealize.md` 未读取、未修改、未暂存
