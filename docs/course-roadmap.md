@@ -104,7 +104,7 @@ Qt 客户端通过 HTTP 向网关发起请求，通过 WebSocket 接收通知；
 3. 再扩充 `user.proto`，不在同一任务中实现全部用户业务；
 4. 依次整理 file、speech、transmite、message、friend、notify、gateway 协议。
 
-第一项 `base.proto` 已合并到 `master@bc1afe6`。用户、文件、语音、消息转发、消息存储、好友和通知协议已分别完成 Linux 验收与合并；通知协议代码 `4b3f884` 通过 Linux CTest 80/80 后随验收记录 fast-forward 合并到 `master@d897e2e`。阶段 1 仅剩网关 HTTP 路径/正文整理和 Qt 公共协议生成入口，当前唯一任务是网关协议整理（只整理、不实现网关）。
+第一项 `base.proto` 已合并到 `master@bc1afe6`。用户、文件、语音、消息转发、消息存储、好友和通知协议已分别完成 Linux 验收与合并；通知协议代码 `4b3f884` 通过 Linux CTest 80/80 后随验收记录 fast-forward 合并到 `master@d897e2e`。网关 HTTP 路径/正文整理已随 `master@3c0ab70` 收尾；阶段 1 仅剩 Qt 公共协议生成入口，当前唯一任务是建立 `client/qt/` 骨架（生成规则 + 边界协议副本，不实现 Qt 界面/网络）。
 
 ### C. 按使用点建立公共模块
 
@@ -137,12 +137,12 @@ Qt 客户端通过 HTTP 向网关发起请求，通过 WebSocket 接收通知；
 
 当前唯一允许推进的任务是：
 
-> 整理网关 HTTP 路径、请求/响应正文和 WebSocket 通知协议，形成阶段 8 实现网关与 Qt 接入的协议底稿。
+> 建立 Qt 可复用的公共协议生成入口，落地 `client/qt/` 骨架（`qt_add_protobuf` 生成规则 + Qt 边界协议副本），保持客户端与内部 RPC 边界。
 
-`notify` 已完成学习、实现、代码阅读、Linux CTest 80/80 和 fast-forward 合并（`master@d897e2e`）。当前任务范围是：
+网关 HTTP 路径/正文整理已完成（`master@3c0ab70`）。当前任务范围是：
 
-1. 只读核对老师固定提交 `0238559` 的网关源码、`gateway.proto`、配置与 Qt `NetClient`；
-2. 输出 `docs/gateway-protocol.md`：28 条实际 HTTP 路由、统一鉴权转发模板、WebSocket 生命周期与五类通知推送点；
-3. 用户阅读并回答 2 个理解题，通过后提交并推送整理记录，阶段 1 收尾。
+1. 只读核对老师固定提交 `0238559` 的 Qt 工程写法与 9 个协议差异；
+2. 输出 `docs/qt-proto-entry.md`：Qt 协议组织方式、内外边界差异、生成入口方案；
+3. 用户阅读并回答理解题、确认实现方案；通过后落地 `client/qt/` 骨架并静态核对，阶段 1 收尾。
 
-本任务不实现网关服务，不接入 cpp-httplib、websocketpp、Redis、Etcd 或 Qt 工程，不修改协议、CMake、测试或业务代码，也不安装新依赖。
+本任务不实现 Qt 界面、网络层或业务逻辑，不接入 Qt Widgets/Network/WebSockets 依赖，不修改协议、CMake、测试或业务代码，也不安装新依赖。

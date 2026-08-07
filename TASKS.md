@@ -6,15 +6,15 @@
 
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
-| 用户 | 阅读网关协议整理说明并回答 2 个理解题 | 学习验收结论 | 待回答 |
-| Codex | 整理网关 HTTP 路径、请求/响应正文与 WebSocket 通知协议 | `docs/gateway-protocol.md` 与必要状态文档 | 整理中 |
+| 用户 | 阅读 Qt 生成入口学习说明并回答理解题、确认实现方案 | 学习验收结论与方案选择 | 待确认 |
+| Codex | 核对老师 Qt 端协议差异并落地 `client/qt/` 骨架 | `docs/qt-proto-entry.md`、`client/qt/` 与必要状态文档 | 核对中 |
 | 另一个 AI | 暂未分配；不得修改当前任务文件 | 暂不修改 | 待分配 |
 
 ## 当前项目位置
 
 老师最终仓库包含网关、用户、好友、文件、语音、消息转发和消息存储 7 个服务。当前项目还没有进入这些服务的完整联调阶段，真实位置是：
 
-> 基础构建与 RPC 能力已验证，`base.proto`、用户、文件、语音、消息转发、消息存储、好友 RPC 和 WebSocket 通知协议均已完成闭环。通知协议代码 `4b3f884` 已在 Ubuntu 22.04 通过 CTest 80/80；当前唯一任务为阶段 1 收尾的网关协议整理（只整理、不实现网关）。
+> 基础构建与 RPC 能力已验证，`base.proto`、用户、文件、语音、消息转发、消息存储、好友 RPC 和 WebSocket 通知协议均已完成闭环，网关协议整理已收尾。通知协议代码 `4b3f884` 已在 Ubuntu 22.04 通过 CTest 80/80；当前唯一任务为阶段 1 最后一项：建立 Qt 可复用的公共协议生成入口（`client/qt/` 骨架）。
 
 已经完成：
 
@@ -48,25 +48,26 @@
 - [ ] Etcd、MySQL/ODB、Redis、Elasticsearch 等正式数据与服务框架
 - [ ] 课程 7 个服务的业务闭环、网关、Qt 联调和 Docker 部署
 
-## 当前唯一任务：整理网关 HTTP 路径、请求/响应正文和 WebSocket 通知协议
+## 当前唯一任务：建立 Qt 可复用的公共协议生成入口
 
-目标：以老师仓库固定提交 `0238559` 的网关实现为唯一依据，整理出完整的网关协议契约：HTTP 路径总表、每类请求/响应正文、WebSocket 鉴权与五类通知推送点，作为后续阶段 8 实现网关和 Qt 逐业务接入的协议底稿。
+目标：以老师 Qt 工程 `ChatClient/CMakeLists.txt` 的 `qt_add_protobuf` 写法为模板，落地 `client/qt/` 骨架（CMake 生成入口 + Qt 边界协议副本），后续 Qt 工程与逐业务接入复用同一个生成规则，并保持客户端与内部 RPC 边界（不引入 `GetMultiUserInfo` 等服务端内部接口）。
 
-允许修改：`docs/gateway-protocol.md`、`TASKS.md`、`README.md`、`docs/course-roadmap.md`、`docs/account-handoff.md`。老师仓库只读；已验收协议与业务代码保持冻结。
+允许修改：`docs/qt-proto-entry.md`、`client/qt/`、`TASKS.md`、`README.md`、`docs/course-roadmap.md`、`docs/account-handoff.md`。老师仓库只读；已验收协议与业务代码保持冻结。
 
-整理验收条件：
+实现验收条件：
 
-- HTTP 路径以实际注册的 28 条路由为准，并指出注释 30 条与实际不一致的两条；
-- 说明统一处理模板（反序列化 → Redis 鉴权覆盖 `user_id` → Etcd 选节点 → brpc 转发 → 序列化响应）；
-- 说明 WebSocket 鉴权生命周期与五类通知的网关侧推送点和"尽力而为"边界。
+- `client/qt/CMakeLists.txt` 提供 `qt_add_protobuf` 生成入口，加协议文件即可复用；
+- `client/qt/proto/` 的边界协议与服务端固定提交的字段、编号、类型对齐，且不含服务端内部接口；
+- Qt6 环境就绪前完成静态核对与 CMake 语法检查，环境就绪后正式构建验证。
 
-本任务禁止：实现网关服务；接入 cpp-httplib、websocketpp、Redis、Etcd 或 Qt 工程；修改协议、CMake、测试或业务代码；安装新依赖。
+本任务禁止：实现 Qt 界面、网络层或业务逻辑；修改已验收协议、服务端 CMake 或测试；安装新依赖。
 
 当前推进状态：
 
-- [x] 只读核对固定提交中的网关源码、`gateway.proto`、配置与 Qt `NetClient`
-- [x] 用户阅读整理说明并回答 2 个理解题
-- [x] 提交并推送网关协议整理记录，阶段 1 收尾（`master@4248456`）
+- [x] 只读核对老师 Qt 端 9 个协议与服务端的差异及生成写法
+- [ ] 用户阅读学习说明并回答理解题、确认实现方案（方案已确认：全部 9 个 + 先静态核对；理解题待回答）
+- [x] 落地 `client/qt/` 骨架并完成静态核对
+- [ ] 提交并推送 Qt 生成入口记录，阶段 1 收尾
 
 ## 课程阶段队列
 
@@ -82,7 +83,7 @@
 - [x] 学习并对齐 `message` 消息存储 RPC
 - [x] 对齐并测试好友管理 RPC
 - [x] 快速学习并对齐 WebSocket 通知协议
-- [ ] 最后整理网关 HTTP 路径、请求/响应正文和 WebSocket 通知协议
+- [x] 最后整理网关 HTTP 路径、请求/响应正文和 WebSocket 通知协议（`master@4248456`）
 - [ ] 建立 Qt 可复用的公共协议生成入口，保持客户端与内部 RPC 边界
 
 验收：每次只改一组协议；C++ 生成成功；正常、截断、字段存在性和 oneof 边界测试通过；Linux 干净构建通过。
@@ -712,3 +713,22 @@
 - 提交内容：新增 `docs/gateway-protocol.md`，同步 `TASKS.md`、`README.md`、`docs/course-roadmap.md`、`docs/account-handoff.md`（5 个文件，+169/-50）
 - 阶段结论：阶段 1 公共协议（`base`/`user`/`file`/`speech`/`transmite`/`message`/`friend`/`notify` + 网关整理）全部闭环；下一项唯一任务为 Qt 公共协议生成入口
 - 保留文件：未跟踪的用户文件 `myrealize.md` 未读取、未修改、未暂存
+
+### 2026-08-07 - Codex - Qt 生成入口学习核对
+
+- 启动基线：`master/origin/master@3c0ab70`（网关协议整理收尾）
+- 权威来源：老师固定提交 `0238559` 的 Qt 工程 `ChatClient/CMakeLists.txt` 与 9 个 proto，对比服务端 `code/server/proto/`
+- 老师写法：`file(GLOB "./proto/*.proto")` + `qt_add_protobuf`，Qt 端有独立协议副本目录
+- 边界差异：Qt 端协议是服务端外部子集；`GetMultiUserInfo` 仅服务端有；命名（`speech_recognition`/`speech` 等）、optional 存在性（`speech`/`file`/`friend`）、容器（批量文件 Qt=repeated、服务端=map）存在真实差异；`notify.proto` 可共用
+- 修改范围：新增 `docs/qt-proto-entry.md`，同步任务/路线文档；未修改协议、CMake、测试或业务代码，未创建 Qt 工程代码，未安装依赖
+- 保留文件：未跟踪的用户文件 `myrealize.md` 未读取、未修改、未暂存
+- 下一步：用户阅读学习说明并回答理解题、确认实现方案（协议范围与验收方式）
+
+### 2026-08-07 - Codex - Qt 生成入口骨架落地
+
+- 方案确认：用户选择"全部 9 个"协议副本 + "先静态核对"；确认任务性质为"服务器给客户端的接口在 Qt 侧的协议契约层"
+- 落地内容：`client/qt/CMakeLists.txt`（`qt_add_protobuf` 生成入口，`im_qt_proto` 静态协议库）+ `client/qt/proto/` 9 个协议副本（与老师固定提交 `0238559` 逐行一致，LF 规范化验证通过）
+- 边界核对：不含服务端内部接口（无 `GetMultiUserInfo`）；批量文件响应为 `repeated`（非 `map`）；`speech` 的 `errmsg`/`recognition_result` 为普通字段；`gateway.proto` 含 `ClientAuthenticationReq/Rsp` 双消息
+- 构建解耦：根 CMake 不 `add_subdirectory(client/qt)`，无 Qt6 环境不影响服务器构建；`/build/` 已在 `.gitignore`
+- 待办：用户回答 2 个理解题完成学习验收；Qt6 环境就绪后正式构建验证
+- 保留文件：`myrealize.md` 未读取、未修改、未暂存
