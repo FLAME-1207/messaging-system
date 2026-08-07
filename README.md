@@ -8,7 +8,7 @@
 
 Ubuntu 22.04 已在好友协议代码提交 `c6c52ac` 完成干净构建，CTest 77/77 通过、0 失败、总耗时 0.67 秒且脚本退出码为 0；验收记录已随 `master@8933cc5` 推送，其中包含此前 73 项回归测试和新增的 4 项好友协议契约测试。
 
-课程用户、文件、语音、消息转发、消息存储和好友 RPC 协议都已完成学习、实现、Linux 验收和 fast-forward 合并；好友协议代码节点为 `c6c52ac`。`notify` 的 schema、网关推送和 Qt 接收链已完成只读核对，当前只需回答 2 个理解题，不横向安装新组件。
+课程用户、文件、语音、消息转发、消息存储和好友 RPC 协议都已完成学习、实现、Linux 验收和 fast-forward 合并；好友协议代码节点为 `c6c52ac`。`feature/notify-proto` 已完成 canonical 通知协议、CMake 接线、3 项核心测试及代码阅读验收，当前等待 Ubuntu 正式验收，不横向安装新组件。
 
 用户协议已合并到 `master@cec1d62`，文件协议已合并到 `master@0d7b8a5`，语音协议已合并到 `master@f99112a`，消息转发协议已在 `9cdff2e` 通过 66 项 Linux 回归并快进合并，消息存储协议已随 `888629e` 完成 73 项 Linux 回归与快进合并。当前仍未实现文件落盘、语音识别、消息转发或消息存储服务、Etcd 注册或完整用户服务，也未接入真实语音 SDK。
 
@@ -88,7 +88,7 @@ bash -n scripts/linux/verify_project_brpc.sh
 bash scripts/linux/verify_project_brpc.sh
 ```
 
-该脚本会干净构建项目，并运行基础、Protobuf、Echo、配置解析、用户注册真实 RPC、`base.proto`、用户协议、文件协议、语音协议、消息转发、消息存储和好友协议契约测试。好友协议代码 `c6c52ac` 已在 Ubuntu 22.04 上通过 77/77 测试。`IM_ENABLE_BRPC` 默认仍为 `OFF`，不会影响 Windows 客户端和未安装 brpc 的基础构建。
+该脚本会干净构建项目，并运行基础、Protobuf、Echo、配置解析、用户注册真实 RPC、`base.proto`、用户协议、文件协议、语音协议、消息转发、消息存储、好友和通知协议契约测试。好友协议代码 `c6c52ac` 已在 Ubuntu 22.04 上通过 77/77 测试；通知分支新增 3 项后的 80 项仍是待验证预期。`IM_ENABLE_BRPC` 默认仍为 `OFF`，不会影响 Windows 客户端和未安装 brpc 的基础构建。
 
 启用 brpc 时同时提供以下 gflags RPC 服务配置：
 

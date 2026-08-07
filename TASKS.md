@@ -6,15 +6,15 @@
 
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
-| 用户 | 阅读精简版 `notify` 协议说明 | 回答 2 个关键理解题 | 学习中 |
-| Codex | 已核对 `notify` schema、网关推送方向与 Qt 接收链 | `docs/notify-protocol.md` 与必要状态文档 | 等待理解验收 |
+| 用户 | 在 Ubuntu 22.04 正式验收 `feature/notify-proto` | 完整构建输出、CTest 汇总和退出码 | 等待命令 |
+| Codex | 记录代码阅读验收并提交、推送通知协议分支 | 当前实现文件与必要状态文档 | 同步中 |
 | 另一个 AI | 暂未分配；不得修改当前任务文件 | 暂不修改 | 待分配 |
 
 ## 当前项目位置
 
 老师最终仓库包含网关、用户、好友、文件、语音、消息转发和消息存储 7 个服务。当前项目还没有进入这些服务的完整联调阶段，真实位置是：
 
-> 基础构建与 RPC 能力已验证，`base.proto`、用户、文件、语音、消息转发、消息存储和好友 RPC 协议均已完成闭环。好友协议代码 `c6c52ac` 已在 Ubuntu 22.04 通过 CTest 77/77；下一项只快速学习并对齐 `notify` 通知协议。
+> 基础构建与 RPC 能力已验证，`base.proto`、用户、文件、语音、消息转发、消息存储和好友 RPC 协议均已完成闭环。好友协议代码 `c6c52ac` 已在 Ubuntu 22.04 通过 CTest 77/77；`feature/notify-proto` 已完成学习、实现和代码阅读，当前只等待 Ubuntu 正式验收。
 
 已经完成：
 
@@ -46,25 +46,28 @@
 - [ ] Etcd、MySQL/ODB、Redis、Elasticsearch 等正式数据与服务框架
 - [ ] 课程 7 个服务的业务闭环、网关、Qt 联调和 Docker 部署
 
-## 当前唯一任务：快速学习课程 `notify` 实时通知协议
+## 当前唯一任务：实现课程 `notify` 实时通知协议
 
-目标：以好友协议代码 `c6c52ac` 和 Linux CTest 77/77 为稳定基线，只读核对老师固定提交中的服务端/Qt `notify` schema、网关 WebSocket 推送方向和 Qt 接收入口，形成可直接实现的最小契约结论。
+目标：以本地学习记录 `fd54aff`、好友协议代码 `c6c52ac` 和 Linux CTest 77/77 为基线，对齐老师服务端 canonical `notify.proto`，完成 Protobuf 3.12.4 生成接线和 3 项高价值契约测试。
 
-允许修改：精简的 `notify` 学习说明、`TASKS.md` 和必要状态文档。老师仓库只读；已验收协议、CMake、测试与业务代码保持冻结。
+允许修改：`proto/rpc/notify.proto`、`proto/CMakeLists.txt`、`tests/notify_proto_contract_test.cpp`、`tests/CMakeLists.txt`、`docs/notify-protocol.md`、`TASKS.md`、`README.md` 和必要状态文档。老师仓库只读；其他已验收协议与业务代码保持冻结。
 
-学习验收条件：
+实现验收条件：
 
-- 说明消息数量、关键字段、oneof/presence 和服务端/Qt wire 差异；
-- 说明哪些通知由网关主动推送、Qt 如何分发，以及 HTTP 成功与通知送达的区别；
-- 默认只保留简短说明和 1～2 个理解题，不提前写实现或扩展业务设计。
+- schema 与老师服务端固定提交的字段、编号、枚举、optional 和 oneof 一致；
+- CMake 能在固定 Protobuf 3.12.4 下先生成 `base.pb.*`，再生成并链接通知协议；
+- 仅用 3 项测试覆盖 schema、五种通知往返、presence/oneof 与解析/业务边界。
 
-本任务禁止：实现通知协议或服务；接入 websocketpp、网关或 Qt 工程；修改已验收协议；安装新依赖。
+本任务禁止：实现通知业务或服务；接入 websocketpp、网关或 Qt 工程；修改已验收协议；安装新依赖。
 
 当前推进状态：
 
 - [x] `friend` 学习、实现、代码阅读、Linux CTest 77/77 和 fast-forward 合并完成
 - [x] 只读核对固定提交中的服务端与 Qt `notify` 协议及关键调用点
-- [ ] 用户阅读最短材料并完成 2 个理解题后再进入实现
+- [x] 用户完成 2 个理解题，能区分 Protobuf 解析、契约校验与通知恢复
+- [x] 实现 canonical 协议、CMake 接线和 3 项核心测试并完成本地静态核对
+- [x] 用户完成精简代码阅读，并明确授权推送含交接信息的基线与功能分支
+- [ ] 提交、推送 `feature/notify-proto` 后执行 Ubuntu 正式验收
 
 ## 课程阶段队列
 
@@ -644,3 +647,27 @@
 - Qt 初学者说明：将接收链压缩为 `binaryMessageReceived → deserialize → handleWsResponse → DataCenter 缓存/信号 → Widget 槽函数`
 - 修改范围：新增 `docs/notify-protocol.md`，同步 `TASKS.md`、`README.md`、`docs/course-roadmap.md` 和 `docs/account-handoff.md`；未修改协议、CMake、测试或业务代码，未安装依赖，未创建实现分支
 - 下一步：用户回答学习说明中的 2 个理解题；简短纠正后即可进入 3 项核心契约测试的实现，不重复逐字段考试
+
+### 2026-08-07 - 用户 - `notify` 协议学习验收
+
+- 契约边界：能够说明 Protobuf 只验证线格式，不检查 `notify_type` 与 oneof 的业务一致性，矛盾组合应由接收端契约/业务层拒绝
+- 恢复边界：能够说明 HTTP 业务成功不等于对方界面同步；接收者离线或 Qt 缓存未加载时，应重新拉取好友、会话或消息列表恢复权威状态
+- 验收结论：学习门槛通过，直接进入 canonical 协议、CMake 接线和 3 项核心契约测试，不再追加问答
+
+### 2026-08-07 - Codex - `notify` 实时通知协议初版
+
+- 分支与基线：`feature/notify-proto`，基于本地学习/交接文档节点 `fd54aff`；该基线因外发安全审批尚未推送，`origin/master` 仍为 `8933cc5`
+- 协议文件：新增 `proto/rpc/notify.proto`；去掉注释和空白后与老师服务端固定提交 `0238559` 完全一致
+- 生成接线：新增 `im_rpc_notify_proto` / `im::rpc_notify_proto`，使用 `rpc/` 与顶层 `proto/` 两个查找根、Protobuf 3.12.4 optional 实验开关，并显式依赖和链接 `im::base_proto`
+- 测试范围：严格保留 3 项，覆盖 6 个消息/13 个字段/5 个枚举值、optional 和 oneof 标签，五种通知与嵌套公共结构往返、oneof 覆盖，以及空分支/类型错配/截断载荷边界
+- 关键结论：普通枚举默认值为好友申请，而 oneof 可以未设置；类型与分支错配仍能解析，后续接收端必须组合校验；截断的非空嵌套载荷由 Protobuf 解析器拒绝
+- 静态验证：canonical 归一化比较通过；`git diff --check`、CMake 目标/依赖标记、3 个 TEST、3 条简体中文函数尾注释和括号花括号检查通过
+- 本地限制：Windows 缺少 CMake、Ninja 和 protoc，未配置、编译或运行 CTest；新增后的 80 项仅为待 Ubuntu 验证的预期值
+- 业务边界：未实现 WebSocket、网关、通知校验器、确认重试、离线补发或 Qt 工程，也未安装依赖
+- 下一步：用户按建议顺序阅读协议、CMake 和 3 项测试；理解后由 Codex 精确提交，在获得明确外发授权后推送功能分支并给出 Ubuntu 22.04 验收命令
+
+### 2026-08-07 - 用户 - `notify` 协议代码阅读验收与外发授权
+
+- 默认值理解：能够说明空 `NotifyMessage` 虽可解析且枚举默认值为好友申请，但 oneof 为 `NOT_SET` 说明没有实际载荷，必须由接收端拒绝
+- 验收结论：精简代码阅读通过，不再追加理解题；由 Codex 精确提交并提供 Ubuntu 22.04 正式验收命令
+- 外发授权：用户明确允许把本地文档节点 `fd54aff` 及基于它的 `feature/notify-proto` 推送到 `origin` 私有 Gitee，并知悉交接文档包含本机路径和协作信息

@@ -1,6 +1,6 @@
 # 跨账号与新对话交接说明
 
-> 最近核对时间：2026-08-07。最近一次 Linux 验收稳定节点为 `8933cc5`，其中好友协议代码 `c6c52ac` 已在 Ubuntu 22.04 通过 CTest 77/77、0 失败、总耗时 0.67 秒、退出码 0。`notify` 的只读核对与精简说明已经完成，下一步是回答 2 个理解题。核对时跟踪文件干净，但刻意保留了用户私人未跟踪文件 `myrealize.md`。本交接文档提交后 HEAD 会继续移动，因此新对话必须以实际 `git status`、`git log` 和 `TASKS.md` 为准。
+> 最近核对时间：2026-08-07。最近一次 Linux 验收稳定节点为 `8933cc5`，其中好友协议代码 `c6c52ac` 已通过 CTest 77/77。学习/交接文档节点为 `fd54aff`；用户已明确授权将其中的本机路径、协作信息及基于它的通知分支推送到私有 Gitee。`feature/notify-proto` 已完成协议、CMake、3 项测试和代码阅读验收，下一步是 Ubuntu 22.04 正式验证。`myrealize.md` 仍是受保护的私人未跟踪文件。新对话必须以实际 `git status`、`git log` 和 `TASKS.md` 为准。
 
 ## 1. 可直接粘贴到新对话的启动提示词
 
@@ -22,7 +22,7 @@ C:\Users\FLAME\Documents\基于微服务的即时通讯系统
 4. 检查 TASKS.md 中用户、Codex 和另一个 AI 的职责，确认没有文件范围冲突。
 5. 用简体中文向我报告：当前分支和 HEAD、跟踪文件是否干净、受保护的 `myrealize.md`、最近完成的好友协议 77 项 Linux 基线、尚未实现的边界和下一项唯一小任务。若提示词、文档和仓库事实不一致，以仓库为准并明确指出差异。
 6. 第一次回复到此停止：只能核对 Git、TASKS、真实进度和下一项任务；不要讲解新协议，不要修改文件、安装依赖、编码、切换/创建分支、暂存、提交或推送。
-7. 等我确认后再继续。不要重做已完成的 base/user/file/speech/transmite/message/friend 协议；当前先阅读 `docs/notify-protocol.md` 并完成其中 2 个理解题。通过简短纠正后，再实现 canonical `notify.proto`、CMake 接线和 3 项核心测试；暂不实现 WebSocket、网关或 Qt 工程。
+7. 等我确认后再继续。不要重做已完成的 base/user/file/speech/transmite/message/friend 协议，也不要重写 `feature/notify-proto`；当前下一步只核对功能分支已推送状态，并给出或执行 Ubuntu 22.04 正式验收命令。
 
 固定协作方式：
 
@@ -70,11 +70,12 @@ C:\Users\FLAME\Documents\基于微服务的即时通讯系统
 |---|---|
 | Windows 工作区 | `C:\Users\FLAME\Documents\基于微服务的即时通讯系统` |
 | Git 远程 | 私有 Gitee：`https://gitee.com/FLAME-1207/messaging-system.git` |
-| 最近 Linux 验收稳定节点 | `master/origin/master@8933cc5`（本交接更新前）；后续文档提交会移动 HEAD |
+| 最近 Linux 验收稳定节点 | `8933cc5`；好友协议代码节点为其祖先 `c6c52ac` |
 | 最近课程协议代码节点 | `c6c52ac feat(proto): 对齐好友管理RPC协议` |
 | 最近完成协议 | 好友协议代码 `c6c52ac`；验收记录/稳定节点 `8933cc5`；Linux 77/77、0 失败、总耗时 0.67 秒、退出码 0 |
-| 当前分支 | `master`；`feature/friend-proto` 与远端也指向 `8933cc5` |
-| 工作树 | 跟踪文件干净；仅有受保护的私人未跟踪文件 `myrealize.md` |
+| 学习/交接文档节点 | `fd54aff`；用户已明确授权推送，本地与远端关系以实际 Git 为准 |
+| 当前分支 | `feature/notify-proto`，基于本地 `master@fd54aff` |
+| 工作树 | 通知实现提交后跟踪文件应干净；仍会保留受保护的私人未跟踪文件 `myrealize.md`，以实际 Git 为准 |
 | Linux 仓库 | `~/git/messaging-system` |
 | Linux 环境 | Ubuntu 22.04.5、GCC 11.4.0、CMake 3.22.1 |
 | 服务器资源 | 2 核、约 1.9 GiB 内存、2 GiB Swap；构建并发最多 2 |
@@ -132,16 +133,16 @@ echo $?
 - `transmite.proto` 的 1 个 RPC 已生成并测试，不表示消息转发服务已启动；没有成员查询、完整消息业务构造、RabbitMQ 发布、Etcd 注册或网关 WebSocket 推送。
 - `message.proto` 的 3 个 RPC 已生成并测试，不表示消息存储服务已启动；没有 RabbitMQ 消费、MySQL/Elasticsearch/文件写入或历史查询业务。
 - `friend.proto` 的 9 个 RPC 已生成并测试，不表示好友服务已启动；没有关系/申请/会话持久化、用户搜索、成员授权或在线通知业务。
-- `notify.proto` 当前只完成学习核对，尚未加入本项目协议、CMake 或测试；它是 WebSocket 通知信封，不是 brpc RPC 服务。
+- `notify.proto` 已在功能分支完成协议、CMake 和 3 项契约测试的本地静态核对，但尚未通过 Ubuntu 正式构建；它是 WebSocket 通知信封，不是 brpc RPC 服务。
 - 学习过 ES、cpp-httplib、websocketpp、ODB 和 RabbitMQ 的作用与常用接口，不表示它们已经加入 CMake 或业务代码。
 - Qt 是正式交付的一部分，但当前尚未建立 `client/qt/` 骨架。
 
 主要代码入口：
 
-- `proto/base.proto`、`proto/rpc/user.proto`、`proto/rpc/file.proto`、`proto/rpc/speech.proto`、`proto/rpc/transmite.proto`、`proto/rpc/message.proto`、`proto/rpc/friend.proto`：当前公共与内部 RPC 契约；
+- `proto/base.proto`、`proto/rpc/user.proto`、`proto/rpc/file.proto`、`proto/rpc/speech.proto`、`proto/rpc/transmite.proto`、`proto/rpc/message.proto`、`proto/rpc/friend.proto`：已通过 Linux 的公共与内部 RPC 契约；`proto/rpc/notify.proto` 是当前待验收通知契约；
 - `services/user/`：唯一已有的业务服务原型；
 - `common/logging/`、`common/config/`：已接入的公共模块；
-- `tests/`：76 项 GTest 的源代码；连同顶层 CMake 注册的 `bootstrap_runs`，完整 CTest 为 77 项；
+- `tests/`：已验证基线是 76 项 GTest 加 `bootstrap_runs`，完整 CTest 77 项；通知分支新增 3 项 GTest 后预期为 80 项，尚未正式验证；
 - `scripts/linux/verify_project_brpc.sh`：正式 Linux 验收入口。
 
 ## 6. 已建立的关键技术理解
@@ -217,12 +218,11 @@ echo $?
 
 ## 10. 下一阶段建议路线
 
-好友协议代码 `c6c52ac` 已通过 Linux CTest 77/77，并随验收记录 fast-forward 合并到 `master@8933cc5`。`notify` 的 schema 与调用链核对已经完成，当前唯一任务是完成精简学习验收：
+好友协议代码 `c6c52ac` 已通过 Linux CTest 77/77，并随验收记录 fast-forward 合并到稳定节点 `8933cc5`。`notify` 的学习、最小实现和代码阅读已经完成，当前唯一任务是正式验收：
 
-1. 阅读 [notify-protocol.md](notify-protocol.md) 中五种推送方向、presence/oneof 和 Qt 接收链；
-2. 回答文末 2 个理解题，Codex 只做一次简短纠正；
-3. 随后实现 canonical `notify.proto`、CMake 接线和 3 项核心测试；
-4. 暂不接入 websocketpp、网关或 Qt 工程。
+1. Codex 精确提交并推送 `feature/notify-proto`；
+2. 用户在 Ubuntu 22.04 执行干净构建和完整 CTest；
+3. 通过后记录真实结果并 fast-forward 合并、推送 `master`；暂不接入 websocketpp、网关或 Qt 工程。
 
 后续公共协议按 `notify → gateway` 分开完成。公共协议阶段结束后，再按使用点实现 UUID/ID、Etcd 注册发现、brpc Channel 管理和统一服务骨架，然后实现可替换的语音模拟服务、文件服务和正式用户服务。真实语音 SDK 必须继续等待核心聊天链路稳定；RabbitMQ、HTTP/WebSocket、MySQL/ODB、Redis、Elasticsearch 也只在紧邻使用它们的业务阶段接入。
 
@@ -241,7 +241,8 @@ echo $?
 - [ ] 已确认 `myrealize.md` 是受保护的私人未跟踪文件，不读取、不修改、不暂存；
 - [ ] 已区分“协议完成”“业务实现完成”“组件已接入”三种状态；
 - [ ] 已确认当前 Linux 完整回归基线为 77/77，好友协议代码节点为 `c6c52ac`；
-- [ ] 已确认当前分支为 `master`，下一项唯一任务是完成 `notify` 的 2 个理解题；
+- [ ] 已确认学习/交接文档节点 `fd54aff` 及通知功能分支的本地与远端关系；
+- [ ] 已确认下一项唯一任务是完成 `notify` 的 Ubuntu 验收；
 - [ ] 已确认 Linux 正式验证目录和 2 并发限制；
 - [ ] 已说明当前小任务、明确不做项和验收标准；
 - [ ] 获得用户确认前没有修改代码、安装组件或创建 Git 提交。

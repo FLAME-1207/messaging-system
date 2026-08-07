@@ -385,3 +385,56 @@ target_link_libraries(im_rpc_friend_proto
         im::base_proto
         protobuf::libprotobuf
 )
+
+set(IM_RPC_NOTIFY_PROTO
+    "${CMAKE_CURRENT_SOURCE_DIR}/rpc/notify.proto"
+)
+
+set(IM_RPC_NOTIFY_PROTO_SOURCES
+    "${CMAKE_CURRENT_BINARY_DIR}/notify.pb.cc"
+)
+
+set(IM_RPC_NOTIFY_PROTO_HEADERS
+    "${CMAKE_CURRENT_BINARY_DIR}/notify.pb.h"
+)
+
+# notify.proto 导入 base.proto 且使用 proto3 optional；固定 Protobuf 3.12.4 需要实验开关。
+add_custom_command(
+    OUTPUT
+        ${IM_RPC_NOTIFY_PROTO_SOURCES}
+        ${IM_RPC_NOTIFY_PROTO_HEADERS}
+    COMMAND protobuf::protoc
+    ARGS
+        "--cpp_out=${CMAKE_CURRENT_BINARY_DIR}"
+        "--proto_path=${CMAKE_CURRENT_SOURCE_DIR}/rpc"
+        "--proto_path=${CMAKE_CURRENT_SOURCE_DIR}"
+        "--experimental_allow_proto3_optional"
+        "${IM_RPC_NOTIFY_PROTO}"
+    DEPENDS
+        "${IM_RPC_NOTIFY_PROTO}"
+        "${IM_BASE_PROTO}"
+        protobuf::protoc
+    COMMENT "Generating C++ sources for rpc/notify.proto"
+    VERBATIM
+)
+
+add_library(im_rpc_notify_proto STATIC
+    ${IM_RPC_NOTIFY_PROTO_SOURCES}
+    ${IM_RPC_NOTIFY_PROTO_HEADERS}
+)
+
+add_library(im::rpc_notify_proto ALIAS im_rpc_notify_proto)
+
+# notify.pb.h 会包含生成的 base.pb.h，显式保证公共协议先完成生成。
+add_dependencies(im_rpc_notify_proto im_base_proto)
+
+target_include_directories(im_rpc_notify_proto
+    PUBLIC
+        "${CMAKE_CURRENT_BINARY_DIR}"
+)
+
+target_link_libraries(im_rpc_notify_proto
+    PUBLIC
+        im::base_proto
+        protobuf::libprotobuf
+)
