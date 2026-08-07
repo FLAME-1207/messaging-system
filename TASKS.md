@@ -75,7 +75,7 @@
 - [x] 只读核对老师 speech 服务 ASR 封装、RPC 实现、conf 与配置项
 - [x] 输出 `docs/speech-service.md` 学习说明
 - [x] 用户阅读学习说明并回答理解题（抽象基类注入实现可替换、handler 控制四边界、确认不取 SDK）
-- [ ] 在功能分支实现 `common/speech/`、`services/speech/` 与测试并完成静态核对
+- [x] 在功能分支实现 `common/speech/`、`services/speech/` 与测试并完成静态核对
 - [ ] Ubuntu 正式验收并 fast-forward 合并
 
 ### 2026-08-07 - 用户 - brpc Channel 管理模块 Linux 验收
@@ -859,3 +859,13 @@
 - 问题 2（handler 注入的意义）：可测试的情况更多、更贴近真实平台行为；成功、外部失败、超时、非法音频四个边界靠测试里填写不同的处理函数控制
 - 明确确认：本次任务不需要获取语音 SDK，真实 SDK 留待阶段 3 末尾核心链路稳定后接入
 - 验收结论：学习门槛通过，进入 `common/speech/` 与 `services/speech/` 实现
+
+### 2026-08-07 - Codex - 可替换语音识别模拟服务模块实现
+
+- 分支：`feature/speech-mock-service`；提交链：`859344f`（学习说明）→ 本次实现
+- 实现：`common/speech/`（`im::speech::AsrClient` 纯虚接口 + `MockAsrClient` 注入 `RecognizeHandler` 模拟成功/外部失败/超时/非法音频四边界，默认空音频非法、非空音频返回固定文本）；`services/speech/`（`SpeechServiceImpl` 对齐老师 RPC 逻辑 + `main` 复用 `im::service` 统一骨架 + `conf/speech_server.conf` 对齐老师端口 10001 与 key）
+- 测试：`tests/speech_service_test.cpp` 5 项（Mock 成功/外部失败/超时/默认非法音频 + RPC 集成成功与失败两路径），自定义 main 初始化日志
+- 接线：根 CMake `IM_ENABLE_BRPC AND IM_ENABLE_ETCD` 块加 `common/speech`、`services/speech`；tests 新增 `im_speech_tests`（标签 brpc/rpc/etcd/speech）
+- 静态验证：`git diff --check` 通过；函数简体中文尾注释与 `_` 前缀命名核对通过
+- 保留文件：`myrealize.md` 未读取、未修改、未暂存
+- 下一步：Ubuntu 22.04 正式验收（预期 CTest 98/98）并 fast-forward 合并

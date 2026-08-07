@@ -49,6 +49,8 @@ endif()
 
 if(IM_ENABLE_BRPC AND IM_ENABLE_ETCD)
     add_subdirectory(common/service)
+    add_subdirectory(common/speech)
+    add_subdirectory(services/speech)
 endif()
 
 add_subdirectory(apps/bootstrap)
