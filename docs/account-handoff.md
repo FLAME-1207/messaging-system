@@ -1,6 +1,6 @@
 # 跨账号与新对话交接说明
 
-> 最近核对时间：2026-08-07。最近一次 Linux 验收稳定节点为 `8933cc5`，其中好友协议代码 `c6c52ac` 已通过 CTest 77/77。学习/交接文档节点为 `fd54aff`；用户已明确授权将其中的本机路径、协作信息及基于它的通知分支推送到私有 Gitee。`feature/notify-proto` 已完成协议、CMake、3 项测试和代码阅读验收，下一步是 Ubuntu 22.04 正式验证。`myrealize.md` 仍是受保护的私人未跟踪文件。新对话必须以实际 `git status`、`git log` 和 `TASKS.md` 为准。
+> 最近核对时间：2026-08-07。最近一次 Linux 验收稳定节点为 `d897e2e`，其中通知协议代码 `4b3f884` 已通过 CTest 80/80。通知协议已完成学习、实现、代码阅读、Ubuntu 验收和 fast-forward 合并；阶段 1 公共协议仅剩网关 HTTP 路径/正文整理和 Qt 公共协议生成入口，当前唯一任务是网关协议整理（只整理、不实现网关）。`myrealize.md` 仍是受保护的私人未跟踪文件。新对话必须以实际 `git status`、`git log` 和 `TASKS.md` 为准。
 
 ## 1. 可直接粘贴到新对话的启动提示词
 
@@ -20,9 +20,9 @@ C:\Users\FLAME\Documents\基于微服务的即时通讯系统
    git status --short --branch
    git log -5 --oneline --decorate
 4. 检查 TASKS.md 中用户、Codex 和另一个 AI 的职责，确认没有文件范围冲突。
-5. 用简体中文向我报告：当前分支和 HEAD、跟踪文件是否干净、受保护的 `myrealize.md`、最近完成的好友协议 77 项 Linux 基线、尚未实现的边界和下一项唯一小任务。若提示词、文档和仓库事实不一致，以仓库为准并明确指出差异。
+5. 用简体中文向我报告：当前分支和 HEAD、跟踪文件是否干净、受保护的 `myrealize.md`、最近完成的通知协议 80 项 Linux 基线、尚未实现的边界和下一项唯一小任务。若提示词、文档和仓库事实不一致，以仓库为准并明确指出差异。
 6. 第一次回复到此停止：只能核对 Git、TASKS、真实进度和下一项任务；不要讲解新协议，不要修改文件、安装依赖、编码、切换/创建分支、暂存、提交或推送。
-7. 等我确认后再继续。不要重做已完成的 base/user/file/speech/transmite/message/friend 协议，也不要重写 `feature/notify-proto`；当前下一步只核对功能分支已推送状态，并给出或执行 Ubuntu 22.04 正式验收命令。
+7. 等我确认后再继续。不要重做已完成的 base/user/file/speech/transmite/message/friend/notify 协议，也不要重写网关实现；当前下一步只核对仓库状态，并推进网关协议整理（只整理 HTTP 路径、请求/响应正文和 WebSocket 通知协议，不实现网关）。
 
 固定协作方式：
 
@@ -70,12 +70,12 @@ C:\Users\FLAME\Documents\基于微服务的即时通讯系统
 |---|---|
 | Windows 工作区 | `C:\Users\FLAME\Documents\基于微服务的即时通讯系统` |
 | Git 远程 | 私有 Gitee：`https://gitee.com/FLAME-1207/messaging-system.git` |
-| 最近 Linux 验收稳定节点 | `8933cc5`；好友协议代码节点为其祖先 `c6c52ac` |
-| 最近课程协议代码节点 | `c6c52ac feat(proto): 对齐好友管理RPC协议` |
-| 最近完成协议 | 好友协议代码 `c6c52ac`；验收记录/稳定节点 `8933cc5`；Linux 77/77、0 失败、总耗时 0.67 秒、退出码 0 |
-| 学习/交接文档节点 | `fd54aff`；用户已明确授权推送，本地与远端关系以实际 Git 为准 |
-| 当前分支 | `feature/notify-proto`，基于本地 `master@fd54aff` |
-| 工作树 | 通知实现提交后跟踪文件应干净；仍会保留受保护的私人未跟踪文件 `myrealize.md`，以实际 Git 为准 |
+| 最近 Linux 验收稳定节点 | `d897e2e`；通知协议代码节点为其祖先 `4b3f884` |
+| 最近课程协议代码节点 | `4b3f884 feat(proto): 实现实时通知notify协议` |
+| 最近完成协议 | 通知协议代码 `4b3f884`；验收记录/稳定节点 `d897e2e`；Linux 80/80、0 失败、总耗时 0.69 秒、退出码 0 |
+| 当前唯一任务 | 整理网关 HTTP 路径、请求/响应正文和 WebSocket 通知协议（`docs/gateway-protocol.md`） |
+| 当前分支 | `master`，HEAD 与 `origin/master` 均为 `d897e2e` |
+| 工作树 | 网关整理文档提交后跟踪文件应干净；仍会保留受保护的私人未跟踪文件 `myrealize.md`，以实际 Git 为准 |
 | Linux 仓库 | `~/git/messaging-system` |
 | Linux 环境 | Ubuntu 22.04.5、GCC 11.4.0、CMake 3.22.1 |
 | 服务器资源 | 2 核、约 1.9 GiB 内存、2 GiB Swap；构建并发最多 2 |
@@ -99,8 +99,9 @@ C:\Users\FLAME\Documents\基于微服务的即时通讯系统
 | 消息转发 RPC 协议 | `9cdff2e` | `9cdff2e`（fast-forward 合并节点） | CTest 66/66，0 失败，总耗时 0.66 秒，退出码 0 |
 | 消息存储 RPC 协议 | `1487057` | `888629e`（含验收记录的 fast-forward 合并节点） | CTest 73/73，0 失败，总耗时 0.70 秒，退出码 0 |
 | 好友管理 RPC 协议 | `c6c52ac` | `8933cc5`（含 Linux 验收记录） | CTest 77/77，0 失败，总耗时 0.67 秒，退出码 0 |
+| 实时通知协议 | `4b3f884` | `d897e2e`（含 Linux 验收记录） | CTest 80/80，0 失败，总耗时 0.69 秒，退出码 0 |
 
-当前 77 项测试包括基础测试、配置测试、Protobuf/Echo、真实 brpc 成功/失败/超时、内存版用户注册 RPC，以及 `base.proto`、用户、文件、语音、消息转发、消息存储和好友协议契约测试。`brpc` 与 `config` 标签各有 8 项。
+当前 80 项测试包括基础测试、配置测试、Protobuf/Echo、真实 brpc 成功/失败/超时、内存版用户注册 RPC，以及 `base.proto`、用户、文件、语音、消息转发、消息存储、好友和通知协议契约测试。`brpc` 与 `config` 标签各有 8 项。
 
 正式 Linux 验证命令是：
 
@@ -121,7 +122,7 @@ echo $?
 - spdlog 日志封装、gflags RPC 配置解析；
 - Protobuf 生成链路和 brpc Echo/失败/超时验证；
 - `base.proto` 公共用户、会话、消息和文件结构；
-- 老师服务端版本的完整 `user.proto`、`file.proto`、`speech.proto`、`transmite.proto`、`message.proto` 和 `friend.proto` RPC 契约；
+- 老师服务端版本的完整 `user.proto`、`file.proto`、`speech.proto`、`transmite.proto`、`message.proto`、`friend.proto` 和 `notify.proto` 协议契约；
 - `UserRegister` 的昵称/密码输入检查、线程安全内存昵称判重和真实 brpc 集成测试。
 
 必须避免的误判：
@@ -133,16 +134,16 @@ echo $?
 - `transmite.proto` 的 1 个 RPC 已生成并测试，不表示消息转发服务已启动；没有成员查询、完整消息业务构造、RabbitMQ 发布、Etcd 注册或网关 WebSocket 推送。
 - `message.proto` 的 3 个 RPC 已生成并测试，不表示消息存储服务已启动；没有 RabbitMQ 消费、MySQL/Elasticsearch/文件写入或历史查询业务。
 - `friend.proto` 的 9 个 RPC 已生成并测试，不表示好友服务已启动；没有关系/申请/会话持久化、用户搜索、成员授权或在线通知业务。
-- `notify.proto` 已在功能分支完成协议、CMake 和 3 项契约测试的本地静态核对，但尚未通过 Ubuntu 正式构建；它是 WebSocket 通知信封，不是 brpc RPC 服务。
+- `notify.proto` 已完成协议、CMake 和 3 项契约测试，并在 Ubuntu 22.04 通过 CTest 80/80 正式验收（代码节点 `4b3f884`）；它是 WebSocket 通知信封，不是 brpc RPC 服务。
 - 学习过 ES、cpp-httplib、websocketpp、ODB 和 RabbitMQ 的作用与常用接口，不表示它们已经加入 CMake 或业务代码。
 - Qt 是正式交付的一部分，但当前尚未建立 `client/qt/` 骨架。
 
 主要代码入口：
 
-- `proto/base.proto`、`proto/rpc/user.proto`、`proto/rpc/file.proto`、`proto/rpc/speech.proto`、`proto/rpc/transmite.proto`、`proto/rpc/message.proto`、`proto/rpc/friend.proto`：已通过 Linux 的公共与内部 RPC 契约；`proto/rpc/notify.proto` 是当前待验收通知契约；
+- `proto/base.proto`、`proto/rpc/{user,file,speech,transmite,message,friend,notify}.proto`：已通过 Linux 的公共与内部协议契约；
 - `services/user/`：唯一已有的业务服务原型；
 - `common/logging/`、`common/config/`：已接入的公共模块；
-- `tests/`：已验证基线是 76 项 GTest 加 `bootstrap_runs`，完整 CTest 77 项；通知分支新增 3 项 GTest 后预期为 80 项，尚未正式验证；
+- `tests/`：已验证完整 CTest 80 项（含 3 项通知协议契约测试）；
 - `scripts/linux/verify_project_brpc.sh`：正式 Linux 验收入口。
 
 ## 6. 已建立的关键技术理解
@@ -218,13 +219,13 @@ echo $?
 
 ## 10. 下一阶段建议路线
 
-好友协议代码 `c6c52ac` 已通过 Linux CTest 77/77，并随验收记录 fast-forward 合并到稳定节点 `8933cc5`。`notify` 的学习、最小实现和代码阅读已经完成，当前唯一任务是正式验收：
+通知协议代码 `4b3f884` 已通过 Linux CTest 80/80，并随验收记录 fast-forward 合并到稳定节点 `d897e2e`。阶段 1 公共协议仅剩网关 HTTP 路径/正文整理和 Qt 公共协议生成入口，当前唯一任务是网关协议整理：
 
-1. Codex 精确提交并推送 `feature/notify-proto`；
-2. 用户在 Ubuntu 22.04 执行干净构建和完整 CTest；
-3. 通过后记录真实结果并 fast-forward 合并、推送 `master`；暂不接入 websocketpp、网关或 Qt 工程。
+1. Codex 只读核对老师固定提交 `0238559` 的网关源码与 Qt `NetClient`，输出 `docs/gateway-protocol.md`；
+2. 用户阅读整理说明并回答 2 个理解题；
+3. 通过后提交并推送整理记录，阶段 1 收尾；暂不接入 cpp-httplib、websocketpp、Redis、Etcd 或 Qt 工程。
 
-后续公共协议按 `notify → gateway` 分开完成。公共协议阶段结束后，再按使用点实现 UUID/ID、Etcd 注册发现、brpc Channel 管理和统一服务骨架，然后实现可替换的语音模拟服务、文件服务和正式用户服务。真实语音 SDK 必须继续等待核心聊天链路稳定；RabbitMQ、HTTP/WebSocket、MySQL/ODB、Redis、Elasticsearch 也只在紧邻使用它们的业务阶段接入。
+后续公共协议阶段结束后，再按使用点实现 UUID/ID、Etcd 注册发现、brpc Channel 管理和统一服务骨架，然后实现可替换的语音模拟服务、文件服务和正式用户服务。真实语音 SDK 必须继续等待核心聊天链路稳定；RabbitMQ、HTTP/WebSocket、MySQL/ODB、Redis、Elasticsearch 也只在紧邻使用它们的业务阶段接入。
 
 当前本地老师参考仓库可能是部分克隆，部分后续文件对象尚未缓存。正式实施前必须重新读取固定提交的原始协议；若读取触发网络失败，应报告阻塞并在网络恢复后重试，不能凭文件名或记忆补写字段。
 
@@ -236,13 +237,12 @@ echo $?
 - [ ] 已运行 `git status --short --branch`；
 - [ ] 已运行 `git log -5 --oneline --decorate`；
 - [ ] 已确认 `master` 与 `origin/master` 的真实关系；
-- [ ] 已确认稳定基线记录为 `8933cc5`，并以实际 Git 结果校正；
+- [ ] 已确认稳定基线记录为 `d897e2e`，并以实际 Git 结果校正；
 - [ ] 已读取 `TASKS.md` 的唯一任务和多 AI 所有权；
 - [ ] 已确认 `myrealize.md` 是受保护的私人未跟踪文件，不读取、不修改、不暂存；
 - [ ] 已区分“协议完成”“业务实现完成”“组件已接入”三种状态；
-- [ ] 已确认当前 Linux 完整回归基线为 77/77，好友协议代码节点为 `c6c52ac`；
-- [ ] 已确认学习/交接文档节点 `fd54aff` 及通知功能分支的本地与远端关系；
-- [ ] 已确认下一项唯一任务是完成 `notify` 的 Ubuntu 验收；
+- [ ] 已确认当前 Linux 完整回归基线为 80/80，通知协议代码节点为 `4b3f884`；
+- [ ] 已确认当前唯一任务为网关协议整理（只整理 HTTP 路径、请求/响应正文和 WebSocket 通知协议，不实现网关）；
 - [ ] 已确认 Linux 正式验证目录和 2 并发限制；
 - [ ] 已说明当前小任务、明确不做项和验收标准；
 - [ ] 获得用户确认前没有修改代码、安装组件或创建 Git 提交。

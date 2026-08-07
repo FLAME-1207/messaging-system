@@ -6,15 +6,15 @@
 
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
-| 用户 | 在 Ubuntu 22.04 正式验收 `feature/notify-proto` | 完整构建输出、CTest 汇总和退出码 | 已完成，80/80 |
-| Codex | 记录 Linux 验收并 fast-forward 合并通知协议分支 | 当前实现文件与必要状态文档 | 合并中 |
+| 用户 | 阅读网关协议整理说明并回答 2 个理解题 | 学习验收结论 | 待回答 |
+| Codex | 整理网关 HTTP 路径、请求/响应正文与 WebSocket 通知协议 | `docs/gateway-protocol.md` 与必要状态文档 | 整理中 |
 | 另一个 AI | 暂未分配；不得修改当前任务文件 | 暂不修改 | 待分配 |
 
 ## 当前项目位置
 
 老师最终仓库包含网关、用户、好友、文件、语音、消息转发和消息存储 7 个服务。当前项目还没有进入这些服务的完整联调阶段，真实位置是：
 
-> 基础构建与 RPC 能力已验证，`base.proto`、用户、文件、语音、消息转发、消息存储、好友 RPC 和 WebSocket 通知协议均已完成闭环。通知协议代码 `4b3f884` 已在 Ubuntu 22.04 通过 CTest 80/80；当前唯一任务待切换为下一课程阶段。
+> 基础构建与 RPC 能力已验证，`base.proto`、用户、文件、语音、消息转发、消息存储、好友 RPC 和 WebSocket 通知协议均已完成闭环。通知协议代码 `4b3f884` 已在 Ubuntu 22.04 通过 CTest 80/80；当前唯一任务为阶段 1 收尾的网关协议整理（只整理、不实现网关）。
 
 已经完成：
 
@@ -48,28 +48,25 @@
 - [ ] Etcd、MySQL/ODB、Redis、Elasticsearch 等正式数据与服务框架
 - [ ] 课程 7 个服务的业务闭环、网关、Qt 联调和 Docker 部署
 
-## 当前唯一任务：实现课程 `notify` 实时通知协议
+## 当前唯一任务：整理网关 HTTP 路径、请求/响应正文和 WebSocket 通知协议
 
-目标：以本地学习记录 `fd54aff`、好友协议代码 `c6c52ac` 和 Linux CTest 77/77 为基线，对齐老师服务端 canonical `notify.proto`，完成 Protobuf 3.12.4 生成接线和 3 项高价值契约测试。
+目标：以老师仓库固定提交 `0238559` 的网关实现为唯一依据，整理出完整的网关协议契约：HTTP 路径总表、每类请求/响应正文、WebSocket 鉴权与五类通知推送点，作为后续阶段 8 实现网关和 Qt 逐业务接入的协议底稿。
 
-允许修改：`proto/rpc/notify.proto`、`proto/CMakeLists.txt`、`tests/notify_proto_contract_test.cpp`、`tests/CMakeLists.txt`、`docs/notify-protocol.md`、`TASKS.md`、`README.md` 和必要状态文档。老师仓库只读；其他已验收协议与业务代码保持冻结。
+允许修改：`docs/gateway-protocol.md`、`TASKS.md`、`README.md`、`docs/course-roadmap.md`、`docs/account-handoff.md`。老师仓库只读；已验收协议与业务代码保持冻结。
 
-实现验收条件：
+整理验收条件：
 
-- schema 与老师服务端固定提交的字段、编号、枚举、optional 和 oneof 一致；
-- CMake 能在固定 Protobuf 3.12.4 下先生成 `base.pb.*`，再生成并链接通知协议；
-- 仅用 3 项测试覆盖 schema、五种通知往返、presence/oneof 与解析/业务边界。
+- HTTP 路径以实际注册的 28 条路由为准，并指出注释 30 条与实际不一致的两条；
+- 说明统一处理模板（反序列化 → Redis 鉴权覆盖 `user_id` → Etcd 选节点 → brpc 转发 → 序列化响应）；
+- 说明 WebSocket 鉴权生命周期与五类通知的网关侧推送点和"尽力而为"边界。
 
-本任务禁止：实现通知业务或服务；接入 websocketpp、网关或 Qt 工程；修改已验收协议；安装新依赖。
+本任务禁止：实现网关服务；接入 cpp-httplib、websocketpp、Redis、Etcd 或 Qt 工程；修改协议、CMake、测试或业务代码；安装新依赖。
 
 当前推进状态：
 
-- [x] `friend` 学习、实现、代码阅读、Linux CTest 77/77 和 fast-forward 合并完成
-- [x] 只读核对固定提交中的服务端与 Qt `notify` 协议及关键调用点
-- [x] 用户完成 2 个理解题，能区分 Protobuf 解析、契约校验与通知恢复
-- [x] 实现 canonical 协议、CMake 接线和 3 项核心测试并完成本地静态核对
-- [x] 用户完成精简代码阅读，并明确授权推送含交接信息的基线与功能分支
-- [x] 提交、推送 `feature/notify-proto` 后执行 Ubuntu 正式验收（80/80 通过）
+- [x] 只读核对固定提交中的网关源码、`gateway.proto`、配置与 Qt `NetClient`
+- [x] 用户阅读整理说明并回答 2 个理解题
+- [ ] 提交并推送网关协议整理记录，阶段 1 收尾
 
 ## 课程阶段队列
 
@@ -689,3 +686,22 @@
 - 合并方式：核对祖先关系后执行 `git merge --ff-only feature/notify-proto`，再推送 `master`
 - 保留文件：未跟踪的用户文件 `myrealize.md` 未读取、未暂存、未提交
 - 阶段结论：WebSocket 通知协议闭环完成；阶段 1 仅剩网关 HTTP 路径/Qt 公共协议生成入口整理，下一项唯一任务建议为网关协议整理
+
+### 2026-08-07 - Codex - 网关协议整理学习说明
+
+- 启动基线：`master/origin/master@d897e2e`，其中通知协议代码节点为 `4b3f884`（Linux 80/80 验收通过）
+- 权威来源：只读核对老师固定提交 `0238559` 的服务端网关源码、`gateway.proto`、配置与 Qt `NetClient`
+- 网关契约：HTTP 9000 + WebSocket 9001；实际注册 28 条路由，注释声明 30 条（缺随机验证码与好友信息两条）
+- 统一模板：反序列化 → Redis 鉴权并覆盖 `user_id` → Etcd 选节点 → brpc 转发 → 序列化响应
+- WebSocket：`ClientAuthenticationReq` 鉴权 → uid↔连接映射 → 60s ping → 断开清理会话/状态/连接三项
+- 通知推送：五类通知全部在网关处理器内查询目标 uid 的在线连接，无连接即跳过（尽力而为）
+- Qt 对应：`sendAuth`、`sendHttpRequest`、`handleHttpResponse` 四层检查、`handleWsResponse` 五类分支
+- 修改范围：新增 `docs/gateway-protocol.md`，同步 `TASKS.md`、`README.md`、`docs/course-roadmap.md` 和 `docs/account-handoff.md`；未修改协议、CMake、测试或业务代码，未创建实现分支，未安装依赖
+- 保留文件：未跟踪的用户文件 `myrealize.md` 未读取、未修改、未暂存
+- 下一步：用户阅读整理说明并回答 2 个理解题；通过后提交并推送整理记录，阶段 1 收尾
+
+### 2026-08-07 - 用户 - 网关协议整理学习验收
+
+- 身份覆盖：能够说明客户端提交的 `user_id` 不可信，网关必须用 Redis `session_id→uid` 覆盖，否则客户端可伪装他人身份
+- 通知边界：能够说明网关对不在线的目标用户直接跳过推送；HTTP `success=true` 只代表业务受理成功，通知送达还需目标在线、WebSocket 可用且 Qt 本地缓存正确加载
+- 验收结论：学习门槛通过；由 Codex 提交并推送网关协议整理记录，阶段 1 收尾

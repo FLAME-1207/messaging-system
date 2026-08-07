@@ -104,7 +104,7 @@ Qt 客户端通过 HTTP 向网关发起请求，通过 WebSocket 接收通知；
 3. 再扩充 `user.proto`，不在同一任务中实现全部用户业务；
 4. 依次整理 file、speech、transmite、message、friend、notify、gateway 协议。
 
-第一项 `base.proto` 已合并到 `master@bc1afe6`。用户、文件、语音、消息转发和消息存储 RPC 已分别完成 Linux 验收与合并；好友协议代码 `c6c52ac` 通过 Linux CTest 77/77 后随验收记录 fast-forward 合并到 `master@8933cc5`。`feature/notify-proto` 已完成协议、CMake、3 项测试和代码阅读验收，当前等待 Ubuntu 正式验收。
+第一项 `base.proto` 已合并到 `master@bc1afe6`。用户、文件、语音、消息转发、消息存储、好友和通知协议已分别完成 Linux 验收与合并；通知协议代码 `4b3f884` 通过 Linux CTest 80/80 后随验收记录 fast-forward 合并到 `master@d897e2e`。阶段 1 仅剩网关 HTTP 路径/正文整理和 Qt 公共协议生成入口，当前唯一任务是网关协议整理（只整理、不实现网关）。
 
 ### C. 按使用点建立公共模块
 
@@ -137,12 +137,12 @@ Qt 客户端通过 HTTP 向网关发起请求，通过 WebSocket 接收通知；
 
 当前唯一允许推进的任务是：
 
-> 对齐课程 `notify` 实时通知协议，只实现 canonical schema、生成接线和 3 项核心测试。
+> 整理网关 HTTP 路径、请求/响应正文和 WebSocket 通知协议，形成阶段 8 实现网关与 Qt 接入的协议底稿。
 
-`friend` 已完成学习、实现、代码阅读、Linux CTest 77/77 和 fast-forward 合并。`notify` 的学习、最小实现和代码阅读已经完成，当前任务范围是：
+`notify` 已完成学习、实现、代码阅读、Linux CTest 80/80 和 fast-forward 合并（`master@d897e2e`）。当前任务范围是：
 
-1. 由 Codex 精确提交并推送功能分支；
-2. 在 Ubuntu 22.04 执行干净构建和完整 CTest，回传真实结果；
-3. 通过后记录真实结果并 fast-forward 合并 `master`。
+1. 只读核对老师固定提交 `0238559` 的网关源码、`gateway.proto`、配置与 Qt `NetClient`；
+2. 输出 `docs/gateway-protocol.md`：28 条实际 HTTP 路由、统一鉴权转发模板、WebSocket 生命周期与五类通知推送点；
+3. 用户阅读并回答 2 个理解题，通过后提交并推送整理记录，阶段 1 收尾。
 
-本任务不实现通知协议或服务，不接入 websocketpp、网关或 Qt 工程，不安装新依赖，也不使用真实密钥。
+本任务不实现网关服务，不接入 cpp-httplib、websocketpp、Redis、Etcd 或 Qt 工程，不修改协议、CMake、测试或业务代码，也不安装新依赖。
