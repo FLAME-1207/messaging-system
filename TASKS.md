@@ -6,15 +6,15 @@
 
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
-| 用户 | 阅读 Qt 生成入口学习说明并回答理解题、确认实现方案 | 学习验收结论与方案选择 | 待确认 |
-| Codex | 核对老师 Qt 端协议差异并落地 `client/qt/` 骨架 | `docs/qt-proto-entry.md`、`client/qt/` 与必要状态文档 | 核对中 |
+| 用户 | 阅读 UUID/ID 生成模块学习说明并回答理解题 | 学习验收结论 | 待回答 |
+| Codex | 核对老师 UUID 实现并推进 `common/id/` 生成模块 | `docs/uuid-id.md`、`common/id/`、`tests/` 与必要状态文档 | 核对中 |
 | 另一个 AI | 暂未分配；不得修改当前任务文件 | 暂不修改 | 待分配 |
 
 ## 当前项目位置
 
 老师最终仓库包含网关、用户、好友、文件、语音、消息转发和消息存储 7 个服务。当前项目还没有进入这些服务的完整联调阶段，真实位置是：
 
-> 基础构建与 RPC 能力已验证，`base.proto`、用户、文件、语音、消息转发、消息存储、好友 RPC 和 WebSocket 通知协议均已完成闭环，网关协议整理已收尾。通知协议代码 `4b3f884` 已在 Ubuntu 22.04 通过 CTest 80/80；当前唯一任务为阶段 1 最后一项：建立 Qt 可复用的公共协议生成入口（`client/qt/` 骨架）。
+> 基础构建与 RPC 能力已验证，`base.proto`、用户、文件、语音、消息转发、消息存储、好友 RPC、WebSocket 通知协议、网关整理和 Qt 生成入口均已完成闭环。通知协议代码 `4b3f884` 已在 Ubuntu 22.04 通过 CTest 80/80；阶段 1 全部收尾。当前唯一任务为阶段 2 第一项：UUID/ID 生成模块（`common/id/`）。
 
 已经完成：
 
@@ -48,26 +48,26 @@
 - [ ] Etcd、MySQL/ODB、Redis、Elasticsearch 等正式数据与服务框架
 - [ ] 课程 7 个服务的业务闭环、网关、Qt 联调和 Docker 部署
 
-## 当前唯一任务：建立 Qt 可复用的公共协议生成入口
+## 当前唯一任务：UUID/ID 生成模块
 
-目标：以老师 Qt 工程 `ChatClient/CMakeLists.txt` 的 `qt_add_protobuf` 写法为模板，落地 `client/qt/` 骨架（CMake 生成入口 + Qt 边界协议副本），后续 Qt 工程与逐业务接入复用同一个生成规则，并保持客户端与内部 RPC 边界（不引入 `GetMultiUserInfo` 等服务端内部接口）。
+目标：以老师 `code/server/common/utils.hpp` 为唯一依据，落地 `common/id/uuid.hpp`（header-only 的 `bite_im::uuid()` 与 `bite_im::vcode()`）和 3~4 项高价值测试，为后续所有服务提供唯一 ID 来源。
 
-允许修改：`docs/qt-proto-entry.md`、`client/qt/`、`TASKS.md`、`README.md`、`docs/course-roadmap.md`、`docs/account-handoff.md`。老师仓库只读；已验收协议与业务代码保持冻结。
+允许修改：`docs/uuid-id.md`、`common/id/`、`tests/`、`TASKS.md`、`README.md`、`docs/course-roadmap.md`、`docs/account-handoff.md`。老师仓库只读；已验收协议与业务代码保持冻结。
 
 实现验收条件：
 
-- `client/qt/CMakeLists.txt` 提供 `qt_add_protobuf` 生成入口，加协议文件即可复用；
-- `client/qt/proto/` 的边界协议与服务端固定提交的字段、编号、类型对齐，且不含服务端内部接口；
-- Qt6 环境就绪前完成静态核对与 CMake 语法检查，环境就绪后正式构建验证。
+- `uuid()` 输出与老师实现对齐（12 位随机 16 进制 + `-` + 4 位计数器 16 进制）；
+- 进程内批量生成不重复；`vcode()` 为 4 位随机数字；
+- Linux 干净构建 + 新增测试通过，不破坏现有 80 项回归。
 
-本任务禁止：实现 Qt 界面、网络层或业务逻辑；修改已验收协议、服务端 CMake 或测试；安装新依赖。
+本任务禁止：实现业务服务；引入第三方 UUID 库；修改已验收协议、CMake 或既有测试；安装新依赖。
 
 当前推进状态：
 
-- [x] 只读核对老师 Qt 端 9 个协议与服务端的差异及生成写法
-- [x] 用户阅读学习说明并回答理解题、确认实现方案（全部 9 个 + 先静态核对；理解题通过）
-- [x] 落地 `client/qt/` 骨架并完成静态核对
-- [ ] 提交并推送 Qt 生成入口记录，阶段 1 收尾（`master@85b965f`）
+- [x] 只读核对老师 `utils.hpp` 的 ID 生成与使用点
+- [ ] 用户阅读学习说明并回答理解题
+- [ ] 在功能分支实现 `common/id/` 与测试并完成静态核对
+- [ ] Ubuntu 正式验收并 fast-forward 合并
 
 ## 课程阶段队列
 
@@ -738,3 +738,14 @@
 - 内外边界：能够说明 Qt 端协议与服务端在文件命名、optional 存在性、容器类型上的差异，以及 `GetMultiUserInfo` 等内部接口不能给客户端使用
 - 复用入口：能够说明 `file(GLOB)` + `qt_add_protobuf` 把生成步骤固化，之后加 `.proto` 文件即可自动生成，无需再改 CMake
 - 验收结论：学习门槛通过；阶段 1 公共协议与 Qt 生成入口全部闭环
+
+### 2026-08-07 - Codex - UUID 生成模块学习核对
+
+- 启动基线：`master/origin/master@678a1ad`（阶段 1 收尾）
+- 权威来源：老师固定提交 `0238559` 的 `code/server/common/utils.hpp` 与各服务使用点
+- 老师实现：`uuid()` 输出 `xxxxxxxx-xxxxxxxx-xxxx`（12 位随机 16 进制 + 4 位原子计数器 16 进制），`vcode()` 4 位随机数字；无第三方依赖，header-only
+- 使用点：`user_id`、`session_id`、`chat_session_id`、`file_id`、`event_id`、`request_id` 均由 `uuid()` 生成
+- 边界：进程内唯一（原子计数器），跨进程/服务不保证全局唯一，唯一性依赖 48 位随机部分
+- 修改范围：新增 `docs/uuid-id.md`，同步任务/路线文档；未修改协议、CMake、测试或业务代码，未创建实现代码，未安装依赖
+- 保留文件：`myrealize.md` 未读取、未修改、未暂存
+- 下一步：用户阅读学习说明并回答理解题；通过后实现 `common/id/` 与测试

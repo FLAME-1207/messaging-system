@@ -104,7 +104,7 @@ Qt 客户端通过 HTTP 向网关发起请求，通过 WebSocket 接收通知；
 3. 再扩充 `user.proto`，不在同一任务中实现全部用户业务；
 4. 依次整理 file、speech、transmite、message、friend、notify、gateway 协议。
 
-第一项 `base.proto` 已合并到 `master@bc1afe6`。用户、文件、语音、消息转发、消息存储、好友和通知协议已分别完成 Linux 验收与合并；通知协议代码 `4b3f884` 通过 Linux CTest 80/80 后随验收记录 fast-forward 合并到 `master@d897e2e`。网关 HTTP 路径/正文整理已随 `master@3c0ab70` 收尾；阶段 1 仅剩 Qt 公共协议生成入口，当前唯一任务是建立 `client/qt/` 骨架（生成规则 + 边界协议副本，不实现 Qt 界面/网络）。
+第一项 `base.proto` 已合并到 `master@bc1afe6`。用户、文件、语音、消息转发、消息存储、好友和通知协议已分别完成 Linux 验收与合并；通知协议代码 `4b3f884` 通过 Linux CTest 80/80 后随验收记录 fast-forward 合并到 `master@d897e2e`。网关整理随 `master@3c0ab70` 收尾，Qt 公共协议生成入口随 `master@678a1ad` 收尾；阶段 1 全部闭环。当前唯一任务是阶段 2 第一项：UUID/ID 生成模块（`common/id/`）。
 
 ### C. 按使用点建立公共模块
 
@@ -137,12 +137,12 @@ Qt 客户端通过 HTTP 向网关发起请求，通过 WebSocket 接收通知；
 
 当前唯一允许推进的任务是：
 
-> 建立 Qt 可复用的公共协议生成入口，落地 `client/qt/` 骨架（`qt_add_protobuf` 生成规则 + Qt 边界协议副本），保持客户端与内部 RPC 边界。
+> 建立 UUID/ID 生成模块，落地 `common/id/uuid.hpp`（`bite_im::uuid()`/`bite_im::vcode()`）与高价值测试，作为后续所有服务的唯一 ID 来源。
 
-网关 HTTP 路径/正文整理已完成（`master@3c0ab70`）。当前任务范围是：
+阶段 1 公共协议、网关整理和 Qt 生成入口均已完成（`master@678a1ad`）。当前任务范围是：
 
-1. 只读核对老师固定提交 `0238559` 的 Qt 工程写法与 9 个协议差异；
-2. 输出 `docs/qt-proto-entry.md`：Qt 协议组织方式、内外边界差异、生成入口方案；
-3. 用户阅读并回答理解题、确认实现方案；通过后落地 `client/qt/` 骨架并静态核对，阶段 1 收尾。
+1. 只读核对老师固定提交 `0238559` 的 `code/server/common/utils.hpp` 与使用点；
+2. 输出 `docs/uuid-id.md`：ID 格式、进程内唯一边界、使用点；
+3. 用户阅读并回答理解题，通过后在功能分支实现 `common/id/` 与测试，走 Ubuntu 正式验收并 fast-forward 合并。
 
-本任务不实现 Qt 界面、网络层或业务逻辑，不接入 Qt Widgets/Network/WebSockets 依赖，不修改协议、CMake、测试或业务代码，也不安装新依赖。
+本任务不实现业务服务，不引入第三方 UUID 库，不修改协议、CMake、测试或业务代码，也不安装新依赖。

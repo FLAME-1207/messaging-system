@@ -144,6 +144,7 @@ g++ -std=c++17 -Wall -Wextra -Wpedantic apps\bootstrap\main.cpp -o build\manual\
 - `docs/notify-protocol.md`：五类 WebSocket 通知、oneof 契约、推送目标和 Qt 初学者接收链。
 - `docs/gateway-protocol.md`：网关 HTTP 路径总表、统一鉴权转发模板、WebSocket 生命周期与五类通知推送点。
 - `docs/qt-proto-entry.md`：Qt 公共协议生成入口、客户端与内部 RPC 边界、Qt 端协议差异。
+- `docs/uuid-id.md`：全系统唯一 ID 生成模块、进程内唯一边界与验证码工具。
 - `docs/collaboration.md`：日常协作和任务交接格式。
 
 客户端跟随老师仓库使用 Qt 6 + Qt Widgets，目标平台为 Windows；在公共协议稳定后创建骨架，并按网关开放的业务逐项接入。
