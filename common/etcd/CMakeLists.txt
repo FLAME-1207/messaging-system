@@ -1,10 +1,4 @@
-find_path(IM_ETCD_CPP_API_INCLUDE_DIR
-    NAMES etcd/Client.hpp
-)
-
-find_library(IM_ETCD_CPP_API_LIBRARY
-    NAMES etcd-cpp-api
-)
+find_package(etcd-cpp-api CONFIG REQUIRED)
 
 add_library(im_etcd
     src/registry.cpp
@@ -16,13 +10,11 @@ add_library(im::etcd ALIAS im_etcd)
 target_include_directories(im_etcd
     PUBLIC
         "${CMAKE_CURRENT_SOURCE_DIR}/include"
-    SYSTEM PUBLIC
-        "${IM_ETCD_CPP_API_INCLUDE_DIR}"
 )
 
 target_link_libraries(im_etcd
     PUBLIC
-        "${IM_ETCD_CPP_API_LIBRARY}"
+        ${ETCD_CPP_LIBRARIES}
 )
 
 if(MSVC)
