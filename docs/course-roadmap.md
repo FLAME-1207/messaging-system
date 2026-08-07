@@ -104,7 +104,7 @@ Qt 客户端通过 HTTP 向网关发起请求，通过 WebSocket 接收通知；
 3. 再扩充 `user.proto`，不在同一任务中实现全部用户业务；
 4. 依次整理 file、speech、transmite、message、friend、notify、gateway 协议。
 
-第一项 `base.proto` 已合并到 `master@bc1afe6`。用户、文件、语音、消息转发、消息存储、好友和通知协议已分别完成 Linux 验收与合并；通知协议代码 `4b3f884` 通过 Linux CTest 80/80 后随验收记录 fast-forward 合并到 `master@d897e2e`。网关整理随 `master@3c0ab70` 收尾，Qt 公共协议生成入口随 `master@678a1ad` 收尾，UUID/ID 生成模块随 `master@a7e325f` 收尾（CTest 83/83）。当前唯一任务是阶段 2 第二项：Etcd 注册发现模块（`common/etcd/`）。
+第一项 `base.proto` 已合并到 `master@bc1afe6`。用户、文件、语音、消息转发、消息存储、好友和通知协议已分别完成 Linux 验收与合并；通知协议代码 `4b3f884` 通过 Linux CTest 80/80 后随验收记录 fast-forward 合并到 `master@d897e2e`。网关整理随 `master@3c0ab70` 收尾，Qt 公共协议生成入口随 `master@678a1ad` 收尾，UUID/ID 生成模块随 `master@a7e325f` 收尾（CTest 83/83），Etcd 注册发现模块随 `master@a248049` 收尾（CTest 86/86）。当前唯一任务是阶段 2 第三项：brpc Channel 管理模块（`common/channel/`）。
 
 ### C. 按使用点建立公共模块
 
@@ -137,13 +137,13 @@ Qt 客户端通过 HTTP 向网关发起请求，通过 WebSocket 接收通知；
 
 当前唯一允许推进的任务是：
 
-> 建立 Etcd 注册发现模块，落地 `common/etcd/`（`im::etcd::Registry` 注册 + `im::etcd::Discovery` 发现与上下线）与集成测试，作为所有服务注册与寻址的基础。
+> 建立 brpc Channel 管理模块，落地 `common/channel/`（`im::rpc::ServiceChannel` 单服务信道池 + `im::rpc::ServiceManager` 跨服务总管理）与测试，把 Etcd 发现结果转成可调用的 brpc Channel 池（在线建 Channel、离线移除、RR 轮转）。
 
-UUID/ID 生成模块已完成（`master@a7e325f`，CTest 83/83）。当前任务范围是：
+UUID/ID（CTest 83/83）与 Etcd 注册发现（CTest 86/86）模块已完成。当前任务范围是：
 
-1. 只读核对老师固定提交 `0238559` 的 `common/etcd.hpp`、注册/发现示例与使用点；
-2. 输出 `docs/etcd-discovery.md`：key 约定、租约注册、先全量后增量发现；
-3. 用户阅读并回答理解题、确认 Ubuntu 依赖安装方式（etcd-cpp-apiv3 + 本地 Etcd）；
-4. 通过后在功能分支实现 `common/etcd/` 与集成测试，Ubuntu 安装依赖并启动 Etcd 后正式验收并 fast-forward 合并。
+1. 只读核对老师固定提交 `0238559` 的 `common/channel.hpp` 与使用点；
+2. 输出 `docs/channel-manager.md`：ServiceChannel 双结构、RR 轮转、ServiceManager 按需关注；
+3. 用户阅读并回答理解题；
+4. 通过后在功能分支实现 `common/channel/` 与测试，Ubuntu 正式验收并 fast-forward 合并。
 
-本任务不实现 brpc Channel 管理与业务服务，不修改协议、CMake、测试或业务代码；依赖安装方式由用户确认后执行。
+本任务不实现统一服务骨架与业务服务，不修改协议、Etcd、CMake、测试或业务代码，不安装新依赖。

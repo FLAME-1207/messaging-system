@@ -6,15 +6,15 @@
 
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
-| 用户 | 阅读 Etcd 注册发现学习说明并回答理解题；确认 Ubuntu 依赖安装方式 | 学习验收结论与环境准备 | 待回答 |
-| Codex | 核对老师 etcd.hpp 并推进 `common/etcd/` 注册发现模块 | `docs/etcd-discovery.md`、`common/etcd/`、`tests/` 与必要状态文档 | 核对中 |
+| 用户 | 阅读 brpc Channel 管理学习说明并回答理解题 | 学习验收结论 | 待回答 |
+| Codex | 核对老师 channel.hpp 并推进 `common/channel/` 模块 | `docs/channel-manager.md`、`common/channel/`、`tests/` 与必要状态文档 | 核对中 |
 | 另一个 AI | 暂未分配；不得修改当前任务文件 | 暂不修改 | 待分配 |
 
 ## 当前项目位置
 
 老师最终仓库包含网关、用户、好友、文件、语音、消息转发和消息存储 7 个服务。当前项目还没有进入这些服务的完整联调阶段，真实位置是：
 
-> 基础构建与 RPC 能力已验证，`base.proto`、用户、文件、语音、消息转发、消息存储、好友 RPC、WebSocket 通知协议、网关整理和 Qt 生成入口均已完成闭环，UUID/ID 生成模块已通过 Linux CTest 83/83（`master@a7e325f`）。当前唯一任务为阶段 2 第二项：Etcd 注册发现模块（`common/etcd/`，第一个依赖真实 Etcd 服务的公共模块）。
+> 基础构建与 RPC 能力已验证，`base.proto`、用户、文件、语音、消息转发、消息存储、好友 RPC、WebSocket 通知协议、网关整理和 Qt 生成入口均已完成闭环；UUID/ID 生成模块（CTest 83/83）与 Etcd 注册发现模块（CTest 86/86）已通过 Linux 验收（`master@a248049`）。当前唯一任务为阶段 2 第三项：brpc Channel 管理模块（`common/channel/`，把 Etcd 发现结果转成可调用的 brpc Channel 池）。
 
 已经完成：
 
@@ -41,6 +41,11 @@
 - [x] `feature/friend-proto` 随验收记录 fast-forward 合并到 `master`
 - [x] `4b3f884` 在 Ubuntu 22.04 干净构建并通过 CTest 80/80（新增 3 项通知协议测试）
 - [x] `feature/notify-proto` 随验收记录 fast-forward 合并到 `master`
+- [x] 阶段 1 收尾：网关协议整理（`master@4248456`）与 Qt 公共协议生成入口（`master@678a1ad`）
+- [x] `15e6cf4` 在 Ubuntu 22.04 通过 CTest 83/83（UUID/ID 生成模块）
+- [x] `feature/uuid-id` 随验收记录 fast-forward 合并到 `master@a7e325f`
+- [x] `1c47736` 在 Ubuntu 22.04 通过 CTest 86/86（Etcd 注册发现模块，源码编译 etcd-cpp-apiv3）
+- [x] `feature/etcd-discovery` 随验收记录 fast-forward 合并到 `master@a248049`
 
 尚未完成：
 
@@ -48,46 +53,37 @@
 - [ ] Etcd、MySQL/ODB、Redis、Elasticsearch 等正式数据与服务框架
 - [ ] 课程 7 个服务的业务闭环、网关、Qt 联调和 Docker 部署
 
-## 当前唯一任务：Etcd 注册发现模块
+## 当前唯一任务：brpc Channel 管理模块
 
-目标：以老师 `code/server/common/etcd.hpp` 为唯一依据，落地 `common/etcd/`（`im::etcd::Registry` 注册 + `im::etcd::Discovery` 发现与上下线）和集成测试，作为所有服务注册与寻址的基础。
+目标：以老师 `code/server/common/channel.hpp` 为唯一依据，落地 `common/channel/`（`im::rpc::ServiceChannel` 单服务信道池 + `im::rpc::ServiceManager` 跨服务总管理）和测试，把 Etcd 发现结果转成可发起 RPC 调用的 brpc Channel 池（在线建 Channel、离线移除、RR 轮转选择）。
 
-允许修改：`docs/etcd-discovery.md`、`common/etcd/`、`tests/`、`scripts/linux/verify_project_brpc.sh`、`TASKS.md`、`README.md`、`docs/course-roadmap.md`、`docs/account-handoff.md`。老师仓库只读；已验收协议与业务代码保持冻结。
+允许修改：`docs/channel-manager.md`、`common/channel/`、`tests/`、`TASKS.md`、`README.md`、`docs/course-roadmap.md`、`docs/account-handoff.md`。老师仓库只读；已验收模块与业务代码保持冻结。
 
 实现验收条件：
 
-- `Registry` 用租约（3 秒 TTL keepalive）写入 `/service/<服务名>/<instance_id>`，析构撤销租约；
-- `Discovery` 先 `ls` 全量再 Watch 增量，PUT/DELETE 事件回调正确；
-- `scripts/linux/verify_project_brpc.sh` 以 `IM_ENABLE_ETCD=ON` 构建，自动拉起临时 Etcd，集成测试验证注册→发现→下线闭环；
-- 既有 83 项回归不回退。
+- `ServiceChannel.append/remove/choose` 与老师实现对齐（brpc Channel 选项、双结构管理、RR 轮转）；
+- `ServiceManager.declared/onServiceOnline/onServiceOffline/choose` 正确：只管理已声明服务，`getServiceName` 归一 Etcd key；
+- 测试在测试内起真实 brpc 服务验证生命周期与轮转；既有 86 项回归不回退。
 
-本任务禁止：实现 brpc Channel 管理与业务服务；修改已验收协议、CMake 或既有测试。新增依赖由用户在验收时安装：Ubuntu 源码编译 `etcd-cpp-apiv3`（依赖 boost/ssl/grpc/protobuf/cpprest，安装到 /usr/local）+ apt 安装 `etcd-server`；脚本负责检测并自动拉起临时 Etcd。
+本任务禁止：实现统一服务骨架或业务服务；修改协议、Etcd、CMake 或既有测试；安装新依赖。
 
 当前推进状态：
 
-- [x] 只读核对老师 `etcd.hpp`、注册/发现示例与使用点
-- [x] 用户阅读学习说明并回答理解题、确认 Ubuntu 依赖安装方式（源码编译 etcd-cpp-apiv3 + apt etcd-server）
-- [x] 在功能分支实现 `common/etcd/` 与集成测试并完成静态核对
-- [x] Ubuntu 安装依赖、启动 Etcd 后正式验收并 fast-forward 合并（`cbe6642`；CTest 86/86）
+- [x] 只读核对老师 `channel.hpp` 与使用点
+- [ ] 用户阅读学习说明并回答理解题
+- [ ] 在功能分支实现 `common/channel/` 与测试并完成静态核对
+- [ ] Ubuntu 正式验收并 fast-forward 合并
 
-### 2026-08-07 - 用户 - Etcd 注册发现模块 Linux 验收
+### 2026-08-07 - Codex - brpc Channel 管理学习核对
 
-- 结果：CTest 86/86，0 失败，总耗时 9.45 秒（etcd 3 项 8.49 秒），退出码 0
-- 环境：Ubuntu 源码编译 etcd-cpp-apiv3 0.15.4（/usr/local）+ apt `etcd-server`；脚本自动拉起临时 Etcd
-- 修复记录：链接依赖改为 `find_package(etcd-cpp-api CONFIG)` 携带 cpprest/grpc/openssl/protobuf，解决 pplx 符号 DSO 缺失
-- 新增：3 项 Etcd 集成测试（全量发现、增量上线、租约撤销下线）；基线由 83 提升至 86
-- 结论：Etcd 注册发现模块验收通过，阶段 2 第二项闭环
-
-### 2026-08-07 - Codex - Etcd 注册发现学习核对
-
-- 启动基线：`master/origin/master@a7e325f`（UUID 模块闭环）
-- 权威来源：老师固定提交 `0238559` 的 `common/etcd.hpp`、`example/example/rpc/registry.cc`、`discovery.cc`、各服务使用点与 `docker-compose.yml`
-- 老师实现：`Registry` = Client + `leasekeepalive(3)` + `put(key, val, lease_id)`，析构 Cancel 租约；`Discovery` = `ls` 全量 + Watcher 递归增量，PUT/DELETE_ 事件回调
-- key 约定：`/service/<服务名>/<instance_id>`，value 为 `ip:port`；发现监控 `/service` 前缀
-- 依赖：etcd-cpp-apiv3（`-letcd-cpp-api`，依赖 cpprest/curl）+ 本地 Etcd 服务（2379，如 `etcd:v3.3.25`）
-- 修改范围：新增 `docs/etcd-discovery.md`，同步任务/路线文档；未修改协议、CMake、测试或业务代码，未创建实现代码，未安装依赖
+- 启动基线：`master/origin/master@a248049`（Etcd 模块闭环）
+- 权威来源：老师固定提交 `0238559` 的 `common/channel.hpp`
+- 老师实现：`ServiceChannel` = `_channels`（vector 轮转）+ `_hosts`（map host→channel 定位删除）+ `_index` RR 轮转；`ServiceManager` = `declared` 关注声明 + `onServiceOnline/Offline` 回调 + `choose`；`getServiceName` 取 key 最后一个 `/` 之前作为服务名
+- 关键点：`baidu_std` 协议、`max_retry=3`、双结构去重定位、按需关注（未声明服务忽略上下线）
+- 依赖：仅 brpc（已有）与项目 `im::logging`
+- 修改范围：新增 `docs/channel-manager.md`，同步任务/路线文档；未修改协议、CMake、测试或业务代码，未创建实现代码，未安装依赖
 - 保留文件：`myrealize.md` 未读取、未修改、未暂存
-- 下一步：用户阅读学习说明并回答理解题、确认 Ubuntu 依赖安装方式；通过后实现 `common/etcd/` 与测试
+- 下一步：用户阅读学习说明并回答理解题；通过后实现 `common/channel/` 与测试
 
 ## 课程阶段队列
 
@@ -110,9 +106,9 @@
 
 ### 阶段 2：公共模块与统一服务框架
 
-- [ ] UUID/ID 生成模块
-- [ ] Etcd 客户端、服务注册、发现和上下线处理
-- [ ] brpc Channel 管理及服务节点生命周期
+- [x] UUID/ID 生成模块（`master@a7e325f`，CTest 83/83）
+- [x] Etcd 客户端、服务注册、发现和上下线处理（`master@a248049`，CTest 86/86）
+- [ ] brpc Channel 管理及服务节点生命周期（当前唯一任务）
 - [ ] 固化“gflags → 依赖构造 → brpc Server → Etcd 注册 → 优雅退出”服务骨架
 
 验收：只建立第一个正式服务需要的通用框架；其他数据组件留到实际使用它的服务阶段。
@@ -775,3 +771,25 @@
 - 结果：CTest 83/83，0 失败，总耗时 0.93 秒，退出码 0
 - 新增：3 项 UUID 测试（`UuidTest` 格式与进程内唯一性、`VerificationCodeTest` 4 位数字）；基线由 80 提升至 83
 - 结论：UUID/ID 生成模块验收通过，阶段 2 第一项闭环
+
+### 2026-08-07 - Codex - Etcd 注册发现模块实现与修复
+
+- 分支：`feature/etcd-discovery`；提交链：`1c47736`（实现）→ `d72caf6`（源码编译适配）→ `cbe6642`（链接修复）
+- 实现：`common/etcd/` `im::etcd::Registry`（3 秒租约注册、析构撤销）+ `im::etcd::Discovery`（ls 全量 + Watch 增量、PUT/DELETE 回调）
+- 测试：`tests/etcd_registry_discovery_test.cpp` 3 项（全量发现、增量上线、租约撤销下线），Etcd 不可达时跳过
+- 环境适配：Ubuntu 22.04 无 `libetcd-cpp-api-dev`，改为源码编译 etcd-cpp-apiv3 0.15.4（/usr/local）；`find_package(etcd-cpp-api CONFIG)` 携带 cpprest/grpc/openssl/protobuf 传递依赖，解决 pplx 符号 DSO 缺失
+- 脚本：`verify_project_brpc.sh` 增加 `IM_ENABLE_ETCD=ON`、依赖检测与临时 Etcd 自动拉起/清理
+- 保留文件：`myrealize.md` 未读取、未修改、未暂存
+
+### 2026-08-07 - 用户 - Etcd 注册发现模块 Linux 验收
+
+- 结果：CTest 86/86，0 失败，总耗时 9.45 秒（etcd 3 项 8.49 秒），退出码 0
+- 新增：3 项 Etcd 集成测试；基线由 83 提升至 86
+- 结论：Etcd 注册发现模块验收通过，阶段 2 第二项闭环
+
+### 2026-08-07 - Codex - Etcd 注册发现模块 fast-forward 合并
+
+- 来源分支：`feature/etcd-discovery@a248049`，其中协议代码节点为 `cbe6642`，包含实现与链接修复
+- 合并方式：`git merge --ff-only feature/etcd-discovery`，随后推送 `master`
+- 保留文件：`myrealize.md` 未读取、未暂存、未提交
+- 阶段结论：Etcd 注册发现模块闭环；当前唯一任务切换为 brpc Channel 管理

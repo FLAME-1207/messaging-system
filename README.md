@@ -4,11 +4,11 @@
 
 ## 当前状态
 
-项目已完成 CMake、GTest、spdlog、gflags、Protobuf 与 brpc 基础闭环，并加入用户名注册 RPC、线程安全内存仓储和真实 brpc 集成测试。该实现只是验证分层与 RPC 的原型：数据不会持久化，也尚未接入老师用户服务使用的 MySQL/ODB、Redis、Elasticsearch、Etcd 和文件服务。
+项目已完成 CMake、GTest、spdlog、gflags、Protobuf 与 brpc 基础闭环，并加入用户名注册 RPC、线程安全内存仓储和真实 brpc 集成测试。该实现只是验证分层与 RPC 的原型：数据不会持久化，也尚未接入老师用户服务使用的 MySQL/ODB、Redis、Elasticsearch 和文件服务。阶段 2 公共模块已闭环 UUID/ID 生成（CTest 83/83）与 Etcd 注册发现（CTest 86/86），当前推进 brpc Channel 管理。
 
-Ubuntu 22.04 已在好友协议代码提交 `c6c52ac` 完成干净构建，CTest 77/77 通过、0 失败、总耗时 0.67 秒且脚本退出码为 0；验收记录已随 `master@8933cc5` 推送，其中包含此前 73 项回归测试和新增的 4 项好友协议契约测试。
+Ubuntu 22.04 已完成全部阶段 1 协议与阶段 2 前两项公共模块的干净构建验收：好友协议 CTest 77/77、通知协议 80/80、UUID 83/83、Etcd 注册发现 86/86（总耗时 9.45 秒，退出码 0）。
 
-课程用户、文件、语音、消息转发、消息存储、好友、通知协议和网关整理都已完成；通知协议代码节点为 `4b3f884`，已随 `master@d897e2e` 推送，网关整理随 `master@3c0ab70` 收尾。当前唯一任务是阶段 1 最后一项：建立 Qt 可复用的公共协议生成入口（`client/qt/` 骨架，只做生成规则与边界协议副本，不实现 Qt 界面/网络），不横向安装新组件。
+课程用户、文件、语音、消息转发、消息存储、好友、通知协议、网关整理和 Qt 生成入口（`master@678a1ad`）都已收尾；UUID/ID 与 Etcd 注册发现模块分别随 `master@a7e325f`、`master@a248049` 闭环。当前唯一任务是阶段 2 第三项：brpc Channel 管理模块（`common/channel/`，把 Etcd 发现结果转成可调用的 brpc Channel 池）。
 
 用户协议已合并到 `master@cec1d62`，文件协议已合并到 `master@0d7b8a5`，语音协议已合并到 `master@f99112a`，消息转发协议已在 `9cdff2e` 通过 66 项 Linux 回归并快进合并，消息存储协议已随 `888629e` 完成 73 项 Linux 回归与快进合并，好友协议已随 `8933cc5` 完成 77 项回归，通知协议已随 `d897e2e` 完成 80 项回归。当前仍未实现文件落盘、语音识别、消息转发或消息存储服务、网关、Etcd 注册或完整用户服务，也未接入真实语音 SDK 和 Qt 客户端工程。
 
@@ -146,6 +146,7 @@ g++ -std=c++17 -Wall -Wextra -Wpedantic apps\bootstrap\main.cpp -o build\manual\
 - `docs/qt-proto-entry.md`：Qt 公共协议生成入口、客户端与内部 RPC 边界、Qt 端协议差异。
 - `docs/uuid-id.md`：全系统唯一 ID 生成模块、进程内唯一边界与验证码工具。
 - `docs/etcd-discovery.md`：Etcd 服务注册/发现与上下线、租约机制与 key 约定。
+- `docs/channel-manager.md`：brpc Channel 管理、RR 轮转、服务上下线与按需关注。
 - `docs/collaboration.md`：日常协作和任务交接格式。
 
 客户端跟随老师仓库使用 Qt 6 + Qt Widgets，目标平台为 Windows；在公共协议稳定后创建骨架，并按网关开放的业务逐项接入。
