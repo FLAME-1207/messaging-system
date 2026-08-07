@@ -6,15 +6,15 @@
 
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
-| 用户 | 阅读 UUID/ID 生成模块学习说明并回答理解题 | 学习验收结论 | 待回答 |
-| Codex | 核对老师 UUID 实现并推进 `common/id/` 生成模块 | `docs/uuid-id.md`、`common/id/`、`tests/` 与必要状态文档 | 核对中 |
+| 用户 | 阅读 Etcd 注册发现学习说明并回答理解题；确认 Ubuntu 依赖安装方式 | 学习验收结论与环境准备 | 待回答 |
+| Codex | 核对老师 etcd.hpp 并推进 `common/etcd/` 注册发现模块 | `docs/etcd-discovery.md`、`common/etcd/`、`tests/` 与必要状态文档 | 核对中 |
 | 另一个 AI | 暂未分配；不得修改当前任务文件 | 暂不修改 | 待分配 |
 
 ## 当前项目位置
 
 老师最终仓库包含网关、用户、好友、文件、语音、消息转发和消息存储 7 个服务。当前项目还没有进入这些服务的完整联调阶段，真实位置是：
 
-> 基础构建与 RPC 能力已验证，`base.proto`、用户、文件、语音、消息转发、消息存储、好友 RPC、WebSocket 通知协议、网关整理和 Qt 生成入口均已完成闭环。通知协议代码 `4b3f884` 已在 Ubuntu 22.04 通过 CTest 80/80；阶段 1 全部收尾。当前唯一任务为阶段 2 第一项：UUID/ID 生成模块（`common/id/`）。
+> 基础构建与 RPC 能力已验证，`base.proto`、用户、文件、语音、消息转发、消息存储、好友 RPC、WebSocket 通知协议、网关整理和 Qt 生成入口均已完成闭环，UUID/ID 生成模块已通过 Linux CTest 83/83（`master@a7e325f`）。当前唯一任务为阶段 2 第二项：Etcd 注册发现模块（`common/etcd/`，第一个依赖真实 Etcd 服务的公共模块）。
 
 已经完成：
 
@@ -48,26 +48,38 @@
 - [ ] Etcd、MySQL/ODB、Redis、Elasticsearch 等正式数据与服务框架
 - [ ] 课程 7 个服务的业务闭环、网关、Qt 联调和 Docker 部署
 
-## 当前唯一任务：UUID/ID 生成模块
+## 当前唯一任务：Etcd 注册发现模块
 
-目标：以老师 `code/server/common/utils.hpp` 为唯一依据，落地 `common/id/include/im/id/uuid.h`（header-only 的 `im::id::Uuid()` 与 `im::id::VerificationCode()`）和 3 项高价值测试，为后续所有服务提供唯一 ID 来源。
+目标：以老师 `code/server/common/etcd.hpp` 为唯一依据，落地 `common/etcd/`（`im::etcd::Registry` 注册 + `im::etcd::Discovery` 发现与上下线）和集成测试，作为所有服务注册与寻址的基础。
 
-允许修改：`docs/uuid-id.md`、`common/id/`、`tests/`、`TASKS.md`、`README.md`、`docs/course-roadmap.md`、`docs/account-handoff.md`。老师仓库只读；已验收协议与业务代码保持冻结。
+允许修改：`docs/etcd-discovery.md`、`common/etcd/`、`tests/`、`TASKS.md`、`README.md`、`docs/course-roadmap.md`、`docs/account-handoff.md`。老师仓库只读；已验收协议与业务代码保持冻结。
 
 实现验收条件：
 
-- `im::id::Uuid()` 输出与老师实现对齐（16 位 16 进制 + 2 个短横线，共 18 字符）；
-- 进程内批量生成不重复；`im::id::VerificationCode()` 为 4 位随机数字；
-- Linux 干净构建 + 新增测试通过，不破坏现有 80 项回归。
+- `Registry` 用租约（3 秒 TTL keepalive）写入 `/service/<服务名>/<instance_id>`，析构撤销租约；
+- `Discovery` 先 `ls` 全量再 Watch 增量，PUT/DELETE 事件回调正确；
+- Ubuntu 安装 etcd-cpp-apiv3 并启动本地 Etcd 后，集成测试验证注册→发现→下线闭环；
+- 既有 83 项回归不回退。
 
-本任务禁止：实现业务服务；引入第三方 UUID 库；修改已验收协议、CMake 或既有测试；安装新依赖。
+本任务禁止：实现 brpc Channel 管理与业务服务；修改已验收协议、CMake 或既有测试；本任务需新增 etcd-cpp-apiv3 依赖与 Etcd 服务（由用户确认安装方式）。
 
 当前推进状态：
 
-- [x] 只读核对老师 `utils.hpp` 的 ID 生成与使用点
-- [x] 用户阅读学习说明并回答理解题
-- [x] 在功能分支实现 `common/id/` 与测试并完成静态核对
-- [x] Ubuntu 正式验收并 fast-forward 合并（`15e6cf4`；CTest 83/83）
+- [ ] 只读核对老师 `etcd.hpp`、注册/发现示例与使用点
+- [ ] 用户阅读学习说明并回答理解题、确认 Ubuntu 依赖安装方式
+- [ ] 在功能分支实现 `common/etcd/` 与集成测试并完成静态核对
+- [ ] Ubuntu 安装依赖、启动 Etcd 后正式验收并 fast-forward 合并
+
+### 2026-08-07 - Codex - Etcd 注册发现学习核对
+
+- 启动基线：`master/origin/master@a7e325f`（UUID 模块闭环）
+- 权威来源：老师固定提交 `0238559` 的 `common/etcd.hpp`、`example/example/rpc/registry.cc`、`discovery.cc`、各服务使用点与 `docker-compose.yml`
+- 老师实现：`Registry` = Client + `leasekeepalive(3)` + `put(key, val, lease_id)`，析构 Cancel 租约；`Discovery` = `ls` 全量 + Watcher 递归增量，PUT/DELETE_ 事件回调
+- key 约定：`/service/<服务名>/<instance_id>`，value 为 `ip:port`；发现监控 `/service` 前缀
+- 依赖：etcd-cpp-apiv3（`-letcd-cpp-api`，依赖 cpprest/curl）+ 本地 Etcd 服务（2379，如 `etcd:v3.3.25`）
+- 修改范围：新增 `docs/etcd-discovery.md`，同步任务/路线文档；未修改协议、CMake、测试或业务代码，未创建实现代码，未安装依赖
+- 保留文件：`myrealize.md` 未读取、未修改、未暂存
+- 下一步：用户阅读学习说明并回答理解题、确认 Ubuntu 依赖安装方式；通过后实现 `common/etcd/` 与测试
 
 ## 课程阶段队列
 

@@ -104,7 +104,7 @@ Qt 客户端通过 HTTP 向网关发起请求，通过 WebSocket 接收通知；
 3. 再扩充 `user.proto`，不在同一任务中实现全部用户业务；
 4. 依次整理 file、speech、transmite、message、friend、notify、gateway 协议。
 
-第一项 `base.proto` 已合并到 `master@bc1afe6`。用户、文件、语音、消息转发、消息存储、好友和通知协议已分别完成 Linux 验收与合并；通知协议代码 `4b3f884` 通过 Linux CTest 80/80 后随验收记录 fast-forward 合并到 `master@d897e2e`。网关整理随 `master@3c0ab70` 收尾，Qt 公共协议生成入口随 `master@678a1ad` 收尾；阶段 1 全部闭环。当前唯一任务是阶段 2 第一项：UUID/ID 生成模块（`common/id/`）。
+第一项 `base.proto` 已合并到 `master@bc1afe6`。用户、文件、语音、消息转发、消息存储、好友和通知协议已分别完成 Linux 验收与合并；通知协议代码 `4b3f884` 通过 Linux CTest 80/80 后随验收记录 fast-forward 合并到 `master@d897e2e`。网关整理随 `master@3c0ab70` 收尾，Qt 公共协议生成入口随 `master@678a1ad` 收尾，UUID/ID 生成模块随 `master@a7e325f` 收尾（CTest 83/83）。当前唯一任务是阶段 2 第二项：Etcd 注册发现模块（`common/etcd/`）。
 
 ### C. 按使用点建立公共模块
 
@@ -137,12 +137,13 @@ Qt 客户端通过 HTTP 向网关发起请求，通过 WebSocket 接收通知；
 
 当前唯一允许推进的任务是：
 
-> 建立 UUID/ID 生成模块，落地 `common/id/uuid.hpp`（`bite_im::uuid()`/`bite_im::vcode()`）与高价值测试，作为后续所有服务的唯一 ID 来源。
+> 建立 Etcd 注册发现模块，落地 `common/etcd/`（`im::etcd::Registry` 注册 + `im::etcd::Discovery` 发现与上下线）与集成测试，作为所有服务注册与寻址的基础。
 
-阶段 1 公共协议、网关整理和 Qt 生成入口均已完成（`master@678a1ad`）。当前任务范围是：
+UUID/ID 生成模块已完成（`master@a7e325f`，CTest 83/83）。当前任务范围是：
 
-1. 只读核对老师固定提交 `0238559` 的 `code/server/common/utils.hpp` 与使用点；
-2. 输出 `docs/uuid-id.md`：ID 格式、进程内唯一边界、使用点；
-3. 用户阅读并回答理解题，通过后在功能分支实现 `common/id/` 与测试，走 Ubuntu 正式验收并 fast-forward 合并。
+1. 只读核对老师固定提交 `0238559` 的 `common/etcd.hpp`、注册/发现示例与使用点；
+2. 输出 `docs/etcd-discovery.md`：key 约定、租约注册、先全量后增量发现；
+3. 用户阅读并回答理解题、确认 Ubuntu 依赖安装方式（etcd-cpp-apiv3 + 本地 Etcd）；
+4. 通过后在功能分支实现 `common/etcd/` 与集成测试，Ubuntu 安装依赖并启动 Etcd 后正式验收并 fast-forward 合并。
 
-本任务不实现业务服务，不引入第三方 UUID 库，不修改协议、CMake、测试或业务代码，也不安装新依赖。
+本任务不实现 brpc Channel 管理与业务服务，不修改协议、CMake、测试或业务代码；依赖安装方式由用户确认后执行。

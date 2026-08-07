@@ -1,6 +1,6 @@
 # 跨账号与新对话交接说明
 
-> 最近核对时间：2026-08-07。最近一次 Linux 验收稳定节点为 `d897e2e`，其中通知协议代码 `4b3f884` 已通过 CTest 80/80。阶段 1 公共协议、网关整理和 Qt 生成入口已全部闭环（`master@678a1ad`）；当前唯一任务是阶段 2 第一项：UUID/ID 生成模块（`common/id/`）。`myrealize.md` 仍是受保护的私人未跟踪文件。新对话必须以实际 `git status`、`git log` 和 `TASKS.md` 为准。
+> 最近核对时间：2026-08-07。最近一次 Linux 验收稳定节点为 `a7e325f`（UUID 模块，CTest 83/83）。阶段 1 公共协议、网关整理、Qt 生成入口和 UUID 模块已全部闭环；当前唯一任务是阶段 2 第二项：Etcd 注册发现模块（`common/etcd/`，第一个依赖真实 Etcd 服务与 etcd-cpp-apiv3 的公共模块）。`myrealize.md` 仍是受保护的私人未跟踪文件。新对话必须以实际 `git status`、`git log` 和 `TASKS.md` 为准。
 
 ## 1. 可直接粘贴到新对话的启动提示词
 
@@ -22,7 +22,7 @@ C:\Users\FLAME\Documents\基于微服务的即时通讯系统
 4. 检查 TASKS.md 中用户、Codex 和另一个 AI 的职责，确认没有文件范围冲突。
 5. 用简体中文向我报告：当前分支和 HEAD、跟踪文件是否干净、受保护的 `myrealize.md`、最近完成的通知协议 80 项 Linux 基线、尚未实现的边界和下一项唯一小任务。若提示词、文档和仓库事实不一致，以仓库为准并明确指出差异。
 6. 第一次回复到此停止：只能核对 Git、TASKS、真实进度和下一项任务；不要讲解新协议，不要修改文件、安装依赖、编码、切换/创建分支、暂存、提交或推送。
-7. 等我确认后再继续。不要重做已完成的 base/user/file/speech/transmite/message/friend/notify 协议、网关整理和 `client/qt/` 生成入口；当前下一步只核对仓库状态，并推进阶段 2 第一项：UUID/ID 生成模块（`common/id/`）。
+7. 等我确认后再继续。不要重做已完成的 base/user/file/speech/transmite/message/friend/notify 协议、网关整理、`client/qt/` 生成入口和 UUID 模块；当前下一步只核对仓库状态，并推进阶段 2 第二项：Etcd 注册发现模块（`common/etcd/`）。
 
 固定协作方式：
 
@@ -73,8 +73,8 @@ C:\Users\FLAME\Documents\基于微服务的即时通讯系统
 | 最近 Linux 验收稳定节点 | `d897e2e`；通知协议代码节点为其祖先 `4b3f884` |
 | 最近课程协议代码节点 | `4b3f884 feat(proto): 实现实时通知notify协议` |
 | 最近完成协议 | 通知协议代码 `4b3f884`；验收记录/稳定节点 `d897e2e`；Linux 80/80、0 失败、总耗时 0.69 秒、退出码 0 |
-| 当前唯一任务 | 建立 UUID/ID 生成模块（`docs/uuid-id.md` + `common/id/uuid.hpp`） |
-| 当前分支 | `master`，HEAD 与 `origin/master` 均为 `678a1ad` |
+| 当前唯一任务 | 建立 Etcd 注册发现模块（`docs/etcd-discovery.md` + `common/etcd/`） |
+| 当前分支 | `master`，HEAD 与 `origin/master` 均为 `a7e325f` |
 | 工作树 | 网关整理文档提交后跟踪文件应干净；仍会保留受保护的私人未跟踪文件 `myrealize.md`，以实际 Git 为准 |
 | Linux 仓库 | `~/git/messaging-system` |
 | Linux 环境 | Ubuntu 22.04.5、GCC 11.4.0、CMake 3.22.1 |
@@ -102,6 +102,7 @@ C:\Users\FLAME\Documents\基于微服务的即时通讯系统
 | 实时通知协议 | `4b3f884` | `d897e2e`（含 Linux 验收记录） | CTest 80/80，0 失败，总耗时 0.69 秒，退出码 0 |
 | 网关协议整理 | 无代码 | `3c0ab70`（整理记录） | 28 条路由、统一鉴权模板、五类通知推送点 |
 | Qt 生成入口 | `85b965f` | `678a1ad`（含学习验收记录） | `client/qt/` 9 协议副本 + `qt_add_protobuf` 生成入口 |
+| UUID/ID 生成模块 | `15e6cf4` | `a7e325f`（含 Linux 验收记录） | CTest 83/83，0 失败，总耗时 0.93 秒，退出码 0 |
 
 当前 80 项测试包括基础测试、配置测试、Protobuf/Echo、真实 brpc 成功/失败/超时、内存版用户注册 RPC，以及 `base.proto`、用户、文件、语音、消息转发、消息存储、好友和通知协议契约测试。`brpc` 与 `config` 标签各有 8 项。
 
@@ -221,13 +222,13 @@ echo $?
 
 ## 10. 下一阶段建议路线
 
-阶段 1 公共协议、网关整理和 Qt 生成入口已全部闭环（`master@678a1ad`），Linux CTest 稳定 80/80。阶段 2 公共模块从 UUID/ID 开始，当前唯一任务是建立 `common/id/` 生成模块：
+UUID/ID 生成模块已闭环（`master@a7e325f`，CTest 83/83）。阶段 2 公共模块下一项为 Etcd 注册发现，当前唯一任务是建立 `common/etcd/`：
 
-1. Codex 只读核对老师固定提交 `0238559` 的 `code/server/common/utils.hpp`，输出 `docs/uuid-id.md`；
-2. 用户阅读学习说明并回答理解题；
-3. 通过后在功能分支实现 `common/id/uuid.hpp` 与测试，走 Ubuntu 正式验收并 fast-forward 合并。
+1. Codex 只读核对老师固定提交 `0238559` 的 `common/etcd.hpp` 与注册/发现示例，输出 `docs/etcd-discovery.md`；
+2. 用户阅读学习说明并回答理解题、确认 Ubuntu 依赖安装方式（etcd-cpp-apiv3 + 本地 Etcd 2379）；
+3. 通过后在功能分支实现 `common/etcd/` 与集成测试，Ubuntu 安装依赖并启动 Etcd 后正式验收并 fast-forward 合并。
 
-后续公共模块按 `Etcd 注册发现 → brpc Channel 管理 → 统一服务骨架` 推进，再进入低依赖服务（语音模拟、文件）。真实语音 SDK 必须继续等待核心聊天链路稳定；RabbitMQ、HTTP/WebSocket、MySQL/ODB、Redis、Elasticsearch 也只在紧邻使用它们的业务阶段接入。
+后续公共模块按 `brpc Channel 管理 → 统一服务骨架` 推进，再进入低依赖服务（语音模拟、文件）。真实语音 SDK 必须继续等待核心聊天链路稳定；RabbitMQ、HTTP/WebSocket、MySQL/ODB、Redis、Elasticsearch 也只在紧邻使用它们的业务阶段接入。
 
 当前本地老师参考仓库可能是部分克隆，部分后续文件对象尚未缓存。正式实施前必须重新读取固定提交的原始协议；若读取触发网络失败，应报告阻塞并在网络恢复后重试，不能凭文件名或记忆补写字段。
 
@@ -244,7 +245,7 @@ echo $?
 - [ ] 已确认 `myrealize.md` 是受保护的私人未跟踪文件，不读取、不修改、不暂存；
 - [ ] 已区分“协议完成”“业务实现完成”“组件已接入”三种状态；
 - [ ] 已确认当前 Linux 完整回归基线为 80/80，通知协议代码节点为 `4b3f884`；
-- [ ] 已确认当前唯一任务为建立 UUID/ID 生成模块（`common/id/uuid.hpp` + 高价值测试，不实现业务服务）；
+- [ ] 已确认当前唯一任务为建立 Etcd 注册发现模块（`common/etcd/`：注册、发现与上下线，不实现 brpc Channel 管理）；
 - [ ] 已确认 Linux 正式验证目录和 2 并发限制；
 - [ ] 已说明当前小任务、明确不做项和验收标准；
 - [ ] 获得用户确认前没有修改代码、安装组件或创建 Git 提交。
