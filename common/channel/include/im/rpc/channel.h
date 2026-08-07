@@ -22,7 +22,7 @@ public:
     using ChannelPtr = std::shared_ptr<brpc::Channel>;
 
     explicit ServiceChannel(const std::string& name)
-        : _service_name(name), _index(0) {
+        : _index(0), _service_name(name) {
     } // ServiceChannel：创建以服务名标识、轮转下标从 0 开始的信道池
 
     // 服务上线了一个节点，则调用 append 新增信道
@@ -110,7 +110,7 @@ public:
             std::unique_lock<std::mutex> lock(_mutex);
             if (_follow_services.find(service_name) == _follow_services.end()) {
                 IM_LOG_DEBUG("{}-{} 服务上线了，但是当前并不关心！", service_name, host);
-                return;
+                return;5
             }
             auto sit = _services.find(service_name);
             if (sit == _services.end()) {

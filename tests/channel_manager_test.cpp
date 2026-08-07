@@ -4,6 +4,7 @@
 #include <brpc/closure_guard.h>
 #include <brpc/controller.h>
 #include <brpc/server.h>
+#include <gtest/gtest.h>
 
 #include <arpa/inet.h>
 #include <netinet/in.h>
