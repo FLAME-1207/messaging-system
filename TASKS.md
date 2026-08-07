@@ -66,9 +66,17 @@
 当前推进状态：
 
 - [x] 只读核对老师 `etcd.hpp`、注册/发现示例与使用点
-- [x] 用户阅读学习说明并回答理解题、确认 Ubuntu 依赖安装方式（apt 优先）
+- [x] 用户阅读学习说明并回答理解题、确认 Ubuntu 依赖安装方式（源码编译 etcd-cpp-apiv3 + apt etcd-server）
 - [x] 在功能分支实现 `common/etcd/` 与集成测试并完成静态核对
-- [ ] Ubuntu 安装依赖、启动 Etcd 后正式验收并 fast-forward 合并
+- [x] Ubuntu 安装依赖、启动 Etcd 后正式验收并 fast-forward 合并（`cbe6642`；CTest 86/86）
+
+### 2026-08-07 - 用户 - Etcd 注册发现模块 Linux 验收
+
+- 结果：CTest 86/86，0 失败，总耗时 9.45 秒（etcd 3 项 8.49 秒），退出码 0
+- 环境：Ubuntu 源码编译 etcd-cpp-apiv3 0.15.4（/usr/local）+ apt `etcd-server`；脚本自动拉起临时 Etcd
+- 修复记录：链接依赖改为 `find_package(etcd-cpp-api CONFIG)` 携带 cpprest/grpc/openssl/protobuf，解决 pplx 符号 DSO 缺失
+- 新增：3 项 Etcd 集成测试（全量发现、增量上线、租约撤销下线）；基线由 83 提升至 86
+- 结论：Etcd 注册发现模块验收通过，阶段 2 第二项闭环
 
 ### 2026-08-07 - Codex - Etcd 注册发现学习核对
 
