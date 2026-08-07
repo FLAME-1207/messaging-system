@@ -842,3 +842,12 @@
 - 静态验证：`git diff --check` 通过；函数简体中文尾注释与 `_` 前缀命名核对通过
 - 保留文件：`myrealize.md` 未读取、未修改、未暂存
 - 下一步：Ubuntu 22.04 正式验收（预期 CTest 93/93）并 fast-forward 合并
+
+### 2026-08-07 - 用户 - 统一服务骨架模块 Linux 验收
+
+- 分支与代码提交：`feature/service-skeleton@7c546e5`；最终状态与 `origin/feature/service-skeleton` 同步
+- 验证命令：`bash -n scripts/linux/verify_project_brpc.sh`、`IM_BUILD_JOBS=2 bash scripts/linux/verify_project_brpc.sh`、`echo $?`
+- 验证结果：CTest 93/93 通过，0 个失败，总测试时间 17.25 秒；验证脚本退出码为 `0`
+- 标签结果：`brpc` 15 项、`config` 8 项、`etcd` 3 项
+- 回归结论：新增 4 项服务骨架测试全部通过，此前 89 项基础、RPC、协议、UUID、Etcd 与 Channel 测试未回退
+- 阶段结论：统一服务骨架模块验收通过，阶段 2 公共模块（UUID/ID、Etcd、Channel、服务骨架）全部闭环；剩余工作是提交本验收记录并 fast-forward 合并
