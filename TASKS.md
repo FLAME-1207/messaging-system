@@ -818,3 +818,27 @@
 - 合并方式：`git merge --ff-only feature/channel-manager`，随后推送 `master`
 - 保留文件：`myrealize.md` 未读取、未暂存、未提交
 - 阶段结论：brpc Channel 管理模块闭环，阶段 2 前三项公共模块完成；当前唯一任务切换为统一服务骨架
+
+### 2026-08-07 - Codex - 统一服务骨架学习说明
+
+- 启动基线：`master/origin/master@5994da4`（Channel 模块闭环，CTest 89/89）
+- 权威来源：老师固定提交 `0238559` 的 6 个业务服务与网关启动模板（`user_server.cc`/`speech_server.hpp` 等）
+- 学习说明：新增 `docs/service-skeleton.md`：统一启动模板、Builder 三对象、gflags 参数总表、`base_service + instance_name` 注册 key、`RunUntilAskedToQuit` 优雅退出与 Registry 析构撤销租约
+- 同步范围：`docs/service-skeleton.md`、`TASKS.md`；未修改协议、CMake、测试或业务代码，未创建实现代码，未安装依赖
+- 保留文件：`myrealize.md` 未读取、未修改、未暂存
+
+### 2026-08-07 - 用户 - 统一服务骨架学习验收
+
+- Builder 好处：main 精简、可读性高、错误率低；补全为"构造顺序与校验集中在 Builder，`build()` 保证返回完整可用对象，可复用"
+- 优雅退出：`RunUntilAskedToQuit` 收到 SIGINT/SIGTERM 后返回 → main 结束 → 对象逐级析构 → Registry 析构撤销 Etcd 租约 → 其他服务 Watch 到 DELETE 自动下线
+- 验收结论：学习门槛通过，进入 `common/service/` 实现
+
+### 2026-08-07 - Codex - 统一服务骨架模块实现
+
+- 分支：`feature/service-skeleton`；提交链：`f4bd837`（学习说明）→ 本次实现
+- 实现：`common/service/` `im::service::ServerBuilder`（`make_rpc_server(service, port, timeout, num_threads)`/`make_registry_object`/`build` 完整性校验）+ `Server`（`Start`=RunUntilAskedToQuit、`Stop`、析构先 Stop 再撤销租约）+ 统一 gflags（`options.cpp` DEFINE、各服务 DECLARE）+ `BuildServiceKey`/`InitFromFlags`
+- 测试：`tests/service_skeleton_test.cpp` 4 项（构建注册与 RPC 成功、Stop 后 RPC 失败且析构撤销租约、build 缺模块返回空指针、key 拼接边界），自定义 main 初始化日志
+- 接线：根 CMake `IM_ENABLE_BRPC AND IM_ENABLE_ETCD` 时 `add_subdirectory(common/service)`；tests 新增 `im_service_tests`（标签 brpc/rpc/etcd/service）；验证脚本提示同步
+- 静态验证：`git diff --check` 通过；函数简体中文尾注释与 `_` 前缀命名核对通过
+- 保留文件：`myrealize.md` 未读取、未修改、未暂存
+- 下一步：Ubuntu 22.04 正式验收（预期 CTest 93/93）并 fast-forward 合并

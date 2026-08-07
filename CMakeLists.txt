@@ -47,6 +47,10 @@ if(IM_ENABLE_ETCD)
     add_subdirectory(common/etcd)
 endif()
 
+if(IM_ENABLE_BRPC AND IM_ENABLE_ETCD)
+    add_subdirectory(common/service)
+endif()
+
 add_subdirectory(apps/bootstrap)
 
 if(IM_ENABLE_TESTS)

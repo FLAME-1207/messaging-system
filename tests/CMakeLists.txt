@@ -151,3 +151,23 @@ if(IM_ENABLE_ETCD)
         PROPERTIES LABELS "etcd"
     )
 endif()
+
+if(IM_ENABLE_BRPC AND IM_ENABLE_ETCD)
+    add_executable(im_service_tests
+        service_skeleton_test.cpp
+    )
+
+    target_link_libraries(im_service_tests
+        PRIVATE
+            im::service
+            im::rpc_echo_proto
+            GTest::gtest
+    )
+
+    target_compile_options(im_service_tests PRIVATE -Wall -Wextra -Wpedantic)
+
+    gtest_discover_tests(im_service_tests
+        DISCOVERY_MODE PRE_TEST
+        PROPERTIES LABELS "brpc;rpc;etcd;service"
+    )
+endif()
