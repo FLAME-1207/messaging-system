@@ -70,11 +70,11 @@ C:\Users\FLAME\Documents\基于微服务的即时通讯系统
 |---|---|
 | Windows 工作区 | `C:\Users\FLAME\Documents\基于微服务的即时通讯系统` |
 | Git 远程 | 私有 Gitee：`https://gitee.com/FLAME-1207/messaging-system.git` |
-| 最近 Linux 验收稳定节点 | brpc Channel 管理模块（实现 `382516f`，修复 `81f8e18`，CTest 89/89） |
+| 最近 Linux 验收稳定节点 | 统一服务骨架模块（实现 `7c546e5`，验收记录 `667ed71`，CTest 93/93） |
 | 最近课程协议代码节点 | `4b3f884 feat(proto): 实现实时通知notify协议` |
-| 最近完成模块 | brpc Channel 管理模块（`382516f`/`a58e8cb`/`81f8e18`）；Linux 89/89、0 失败、总耗时 9.25 秒、退出码 0 |
-| 当前唯一任务 | 固化统一服务骨架（gflags → 依赖构造 → brpc Server → Etcd 注册 → 优雅退出） |
-| 当前分支 | `master`，HEAD 与 `origin/master` 一致（Channel 模块验收记录提交后） |
+| 最近完成模块 | 统一服务骨架模块（`f4bd837`/`7c546e5`/`667ed71`）；Linux 93/93、0 失败、总耗时 17.25 秒、退出码 0 |
+| 当前唯一任务 | 阶段 3 第一项：可替换的语音识别模拟服务（以统一服务骨架为启动模板） |
+| 当前分支 | `master`，HEAD 与 `origin/master` 一致（统一服务骨架验收记录提交后） |
 | 工作树 | 网关整理文档提交后跟踪文件应干净；仍会保留受保护的私人未跟踪文件 `myrealize.md`，以实际 Git 为准 |
 | Linux 仓库 | `~/git/messaging-system` |
 | Linux 环境 | Ubuntu 22.04.5、GCC 11.4.0、CMake 3.22.1 |
