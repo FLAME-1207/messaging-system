@@ -6,15 +6,15 @@
 
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
-| 用户 | 在 Ubuntu 22.04 正式验收 `feature/notify-proto` | 完整构建输出、CTest 汇总和退出码 | 等待命令 |
-| Codex | 记录代码阅读验收并提交、推送通知协议分支 | 当前实现文件与必要状态文档 | 同步中 |
+| 用户 | 在 Ubuntu 22.04 正式验收 `feature/notify-proto` | 完整构建输出、CTest 汇总和退出码 | 已完成，80/80 |
+| Codex | 记录 Linux 验收并 fast-forward 合并通知协议分支 | 当前实现文件与必要状态文档 | 合并中 |
 | 另一个 AI | 暂未分配；不得修改当前任务文件 | 暂不修改 | 待分配 |
 
 ## 当前项目位置
 
 老师最终仓库包含网关、用户、好友、文件、语音、消息转发和消息存储 7 个服务。当前项目还没有进入这些服务的完整联调阶段，真实位置是：
 
-> 基础构建与 RPC 能力已验证，`base.proto`、用户、文件、语音、消息转发、消息存储和好友 RPC 协议均已完成闭环。好友协议代码 `c6c52ac` 已在 Ubuntu 22.04 通过 CTest 77/77；`feature/notify-proto` 已完成学习、实现和代码阅读，当前只等待 Ubuntu 正式验收。
+> 基础构建与 RPC 能力已验证，`base.proto`、用户、文件、语音、消息转发、消息存储、好友 RPC 和 WebSocket 通知协议均已完成闭环。通知协议代码 `4b3f884` 已在 Ubuntu 22.04 通过 CTest 80/80；当前唯一任务待切换为下一课程阶段。
 
 已经完成：
 
@@ -39,6 +39,8 @@
 - [x] `feature/message-proto` 随验收记录快进合并到 `master`，合并节点为 `888629e`
 - [x] `c6c52ac` 在 Ubuntu 22.04 干净构建并通过 CTest 77/77（新增 4 项好友协议测试）
 - [x] `feature/friend-proto` 随验收记录 fast-forward 合并到 `master`
+- [x] `4b3f884` 在 Ubuntu 22.04 干净构建并通过 CTest 80/80（新增 3 项通知协议测试）
+- [x] `feature/notify-proto` 随验收记录 fast-forward 合并到 `master`
 
 尚未完成：
 
@@ -67,7 +69,7 @@
 - [x] 用户完成 2 个理解题，能区分 Protobuf 解析、契约校验与通知恢复
 - [x] 实现 canonical 协议、CMake 接线和 3 项核心测试并完成本地静态核对
 - [x] 用户完成精简代码阅读，并明确授权推送含交接信息的基线与功能分支
-- [ ] 提交、推送 `feature/notify-proto` 后执行 Ubuntu 正式验收
+- [x] 提交、推送 `feature/notify-proto` 后执行 Ubuntu 正式验收（80/80 通过）
 
 ## 课程阶段队列
 
@@ -82,7 +84,7 @@
 - [x] 学习并对齐 `transmite` 消息转发 RPC
 - [x] 学习并对齐 `message` 消息存储 RPC
 - [x] 对齐并测试好友管理 RPC
-- [ ] 快速学习并对齐 WebSocket 通知协议
+- [x] 快速学习并对齐 WebSocket 通知协议
 - [ ] 最后整理网关 HTTP 路径、请求/响应正文和 WebSocket 通知协议
 - [ ] 建立 Qt 可复用的公共协议生成入口，保持客户端与内部 RPC 边界
 
@@ -671,3 +673,19 @@
 - 默认值理解：能够说明空 `NotifyMessage` 虽可解析且枚举默认值为好友申请，但 oneof 为 `NOT_SET` 说明没有实际载荷，必须由接收端拒绝
 - 验收结论：精简代码阅读通过，不再追加理解题；由 Codex 精确提交并提供 Ubuntu 22.04 正式验收命令
 - 外发授权：用户明确允许把本地文档节点 `fd54aff` 及基于它的 `feature/notify-proto` 推送到 `origin` 私有 Gitee，并知悉交接文档包含本机路径和协作信息
+
+### 2026-08-07 - 用户 - `notify` 协议 Ubuntu Linux 验收
+
+- 分支与代码提交：`feature/notify-proto@4b3f884`；最终状态显示与 `origin/feature/notify-proto` 同步且无跟踪文件改动
+- 验证命令：`bash -n scripts/linux/verify_project_brpc.sh`、`IM_BUILD_JOBS=2 bash scripts/linux/verify_project_brpc.sh`、`echo $?`
+- 验证结果：CTest 80/80 通过，0 个失败，总测试时间 0.69 秒；验证脚本退出码为 `0`
+- 标签结果：`brpc` 与 `config` 标签各包含 8 项测试
+- 回归结论：新增 3 项通知协议契约测试全部通过，此前 77 项基础、RPC 与已完成公共协议测试未回退
+
+### 2026-08-07 - Codex - `notify` 协议 fast-forward 合并
+
+- 来源分支：`feature/notify-proto`，通知协议代码节点为 `4b3f884`，并包含本次 Linux 验收记录
+- 合并前基线：`master/origin/master@fd54aff`
+- 合并方式：核对祖先关系后执行 `git merge --ff-only feature/notify-proto`，再推送 `master`
+- 保留文件：未跟踪的用户文件 `myrealize.md` 未读取、未暂存、未提交
+- 阶段结论：WebSocket 通知协议闭环完成；阶段 1 仅剩网关 HTTP 路径/Qt 公共协议生成入口整理，下一项唯一任务建议为网关协议整理
