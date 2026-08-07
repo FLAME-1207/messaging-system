@@ -6,9 +6,9 @@
 
 项目已完成 CMake、GTest、spdlog、gflags、Protobuf 与 brpc 基础闭环，并加入用户名注册 RPC、线程安全内存仓储和真实 brpc 集成测试。该实现只是验证分层与 RPC 的原型：数据不会持久化，也尚未接入老师用户服务使用的 MySQL/ODB、Redis、Elasticsearch、Etcd 和文件服务。
 
-Ubuntu 22.04 已在好友协议代码提交 `c6c52ac` 完成干净构建，CTest 77/77 通过、0 失败、总耗时 0.67 秒且脚本退出码为 0；其中包含此前 73 项回归测试和新增的 4 项好友协议契约测试。
+Ubuntu 22.04 已在好友协议代码提交 `c6c52ac` 完成干净构建，CTest 77/77 通过、0 失败、总耗时 0.67 秒且脚本退出码为 0；验收记录已随 `master@8933cc5` 推送，其中包含此前 73 项回归测试和新增的 4 项好友协议契约测试。
 
-课程用户、文件、语音、消息转发、消息存储和好友 RPC 协议都已完成学习、实现、Linux 验收和 fast-forward 合并；好友协议代码节点为 `c6c52ac`。下一项只快速学习并对齐 `notify` 实时通知协议，不横向安装新组件。
+课程用户、文件、语音、消息转发、消息存储和好友 RPC 协议都已完成学习、实现、Linux 验收和 fast-forward 合并；好友协议代码节点为 `c6c52ac`。`notify` 的 schema、网关推送和 Qt 接收链已完成只读核对，当前只需回答 2 个理解题，不横向安装新组件。
 
 用户协议已合并到 `master@cec1d62`，文件协议已合并到 `master@0d7b8a5`，语音协议已合并到 `master@f99112a`，消息转发协议已在 `9cdff2e` 通过 66 项 Linux 回归并快进合并，消息存储协议已随 `888629e` 完成 73 项 Linux 回归与快进合并。当前仍未实现文件落盘、语音识别、消息转发或消息存储服务、Etcd 注册或完整用户服务，也未接入真实语音 SDK。
 
@@ -141,6 +141,7 @@ g++ -std=c++17 -Wall -Wextra -Wpedantic apps\bootstrap\main.cpp -o build\manual\
 - `docs/transmite-protocol.md`：消息发送的 HTTP/brpc 双边界、完整消息与目标列表，以及 Qt 零基础异步调用链。
 - `docs/message-protocol.md`：消息异步持久化、三类查询、依赖降级边界和 Qt 历史消息链路。
 - `docs/friend-protocol.md`：好友/申请/会话的 9 个 RPC、身份流向、在线通知和 Qt 缓存更新链路。
+- `docs/notify-protocol.md`：五类 WebSocket 通知、oneof 契约、推送目标和 Qt 初学者接收链。
 - `docs/collaboration.md`：日常协作和任务交接格式。
 
 客户端跟随老师仓库使用 Qt 6 + Qt Widgets，目标平台为 Windows；在公共协议稳定后创建骨架，并按网关开放的业务逐项接入。

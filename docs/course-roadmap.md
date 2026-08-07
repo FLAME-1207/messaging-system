@@ -104,7 +104,7 @@ Qt 客户端通过 HTTP 向网关发起请求，通过 WebSocket 接收通知；
 3. 再扩充 `user.proto`，不在同一任务中实现全部用户业务；
 4. 依次整理 file、speech、transmite、message、friend、notify、gateway 协议。
 
-第一项 `base.proto` 已合并到 `master@bc1afe6`。用户、文件、语音、消息转发和消息存储 RPC 已分别完成 Linux 验收与合并；好友协议代码 `c6c52ac` 通过 Linux CTest 77/77 后随验收记录 fast-forward 合并。下一步快速学习 `notify` 协议。
+第一项 `base.proto` 已合并到 `master@bc1afe6`。用户、文件、语音、消息转发和消息存储 RPC 已分别完成 Linux 验收与合并；好友协议代码 `c6c52ac` 通过 Linux CTest 77/77 后随验收记录 fast-forward 合并到 `master@8933cc5`。`notify` 两端 schema 与实时推送链已经只读核对，当前等待 2 个理解题。
 
 ### C. 按使用点建立公共模块
 
@@ -139,10 +139,10 @@ Qt 客户端通过 HTTP 向网关发起请求，通过 WebSocket 接收通知；
 
 > 快速学习课程 `notify` 实时通知协议，只保留关键调用链和 1～2 个理解题。
 
-`friend` 已完成学习、实现、代码阅读、Linux CTest 77/77 和 fast-forward 合并。当前任务范围是：
+`friend` 已完成学习、实现、代码阅读、Linux CTest 77/77 和 fast-forward 合并。`notify` 的只读核对和精简说明已经完成，当前任务范围是：
 
-1. 只读核对老师固定提交中的服务端与 Qt `notify` 原始协议和关键调用点；
-2. 说明网关 WebSocket 推送方向、消息分派以及 Qt 接收边界；
-3. 只问 1～2 个关键问题，通过后再以 3～4 项核心测试进入实现。
+1. 阅读 `docs/notify-protocol.md` 中的 schema、网关 WebSocket 推送方向和 Qt 接收边界；
+2. 回答 2 个关键问题，简短纠正后进入实现；
+3. 后续只保留 3 项核心契约测试，不逐字段堆叠 GTest。
 
 本任务不实现通知协议或服务，不接入 websocketpp、网关或 Qt 工程，不安装新依赖，也不使用真实密钥。

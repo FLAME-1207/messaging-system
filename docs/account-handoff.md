@@ -1,6 +1,6 @@
 # 跨账号与新对话交接说明
 
-> 最近核对时间：2026-08-06。好友协议代码 `c6c52ac` 已在 Ubuntu 22.04 通过 CTest 77/77、0 失败、总耗时 0.67 秒、退出码 0，并随验收记录 fast-forward 合并；下一项唯一任务是精简学习 `notify` 实时通知协议。后续提交会继续移动 HEAD，因此新对话必须以实际 `git status`、`git log` 和 `TASKS.md` 为准。
+> 最近核对时间：2026-08-07。最近一次 Linux 验收稳定节点为 `8933cc5`，其中好友协议代码 `c6c52ac` 已在 Ubuntu 22.04 通过 CTest 77/77、0 失败、总耗时 0.67 秒、退出码 0。`notify` 的只读核对与精简说明已经完成，下一步是回答 2 个理解题。核对时跟踪文件干净，但刻意保留了用户私人未跟踪文件 `myrealize.md`。本交接文档提交后 HEAD 会继续移动，因此新对话必须以实际 `git status`、`git log` 和 `TASKS.md` 为准。
 
 ## 1. 可直接粘贴到新对话的启动提示词
 
@@ -20,20 +20,22 @@ C:\Users\FLAME\Documents\基于微服务的即时通讯系统
    git status --short --branch
    git log -5 --oneline --decorate
 4. 检查 TASKS.md 中用户、Codex 和另一个 AI 的职责，确认没有文件范围冲突。
-5. 用简体中文向我报告：当前分支和 HEAD、工作区是否干净、最近完成的好友协议 77 项 Linux 基线、尚未实现的边界、下一项唯一小任务。若提示词、文档和仓库事实不一致，以仓库为准并明确指出差异。
-6. 等我确认后，再按“一次一个小闭环、先学习后实现”的方式继续。不要重做已完成的 base/user/file/speech/transmite/message/friend 协议；下一步只快速学习 `notify`，默认 1～2 个理解题和 3～4 项核心测试。不要直接开始完整服务，也不要一次性接入全部第三方组件。
+5. 用简体中文向我报告：当前分支和 HEAD、跟踪文件是否干净、受保护的 `myrealize.md`、最近完成的好友协议 77 项 Linux 基线、尚未实现的边界和下一项唯一小任务。若提示词、文档和仓库事实不一致，以仓库为准并明确指出差异。
+6. 第一次回复到此停止：只能核对 Git、TASKS、真实进度和下一项任务；不要讲解新协议，不要修改文件、安装依赖、编码、切换/创建分支、暂存、提交或推送。
+7. 等我确认后再继续。不要重做已完成的 base/user/file/speech/transmite/message/friend 协议；当前先阅读 `docs/notify-protocol.md` 并完成其中 2 个理解题。通过简短纠正后，再实现 canonical `notify.proto`、CMake 接线和 3 项核心测试；暂不实现 WebSocket、网关或 Qt 工程。
 
 固定协作方式：
 
 - 每个阶段先说明它在整体架构中的位置、本次解决什么、明确不做什么。
-- 先让我阅读最小材料，再问 2～4 个理解题；具体指出我的回答哪里正确、部分正确或错误。
+- 学习材料只保留当前链路所需的最小内容；每个小阶段总计只问 1～2 个关键问题，并具体指出回答哪里正确、部分正确或错误。
 - 我没有学过 Qt；涉及 Qt 时从 `QObject`、信号与槽、事件循环、`QString`/`QByteArray`、异步网络和 QtProtobuf 生成方式讲起，不要默认我已有 Qt 基础。
-- 确认理解后才实现当前小步，并覆盖成功、失败和边界测试。
+- 回答不完整时先简短纠正，然后继续推进；不反复考试。只有误解会直接影响架构、安全或协议兼容时才暂停实现。
+- 默认只写 3～4 项高价值测试覆盖成功、失败和边界；除高风险兼容问题外，不逐字段堆叠 GTest，也不写冗长学习文档。
 - 每次新增或修改代码后，必须给出动态的“建议阅读顺序”：可点击绝对路径、重点类/函数/字段，以及与下一步的关系。
-- 我看完代码后，由 Codex 自主决定是否创建提交并推送功能分支，再给我 Linux 正式验收命令。
-- 默认由 Codex 执行 Windows 侧提交、推送、分支创建/切换和验收后的 fast-forward 合并；我在 Linux 执行正式验收命令并返回完整输出。只能把真实输出记录为已通过，不能把预期值写成结果。
-- 验收通过后先更新 README、TASKS 和相关文档，再完成提交、推送和 fast-forward 合并；每一步都要先核对分支与提交关系。
+- 默认由 Codex 自主完成 Windows 侧功能分支、精确暂存、提交和推送，然后给我 Linux 正式验收命令；我只在 Linux 执行正式验收并返回完整输出。
+- Linux 通过后，Codex 记录真实结果、提交并推送验收文档，再核对祖先关系，执行 `git merge --ff-only` 合并与推送 `master`；不能把预期结果写成已通过，也不因同一提交合并到 `master` 而要求重复测试。
 - Codex 已获持续授权，可根据任务闭环自主 commit、push、创建/切换功能分支，并在验收后执行经核对的 fast-forward 合并；仍禁止改写历史、强制推送或提交我的私人文件。
+- `myrealize.md` 是我的私人未跟踪文件：永远不要读取、修改、删除、暂存或提交；必须使用精确文件列表暂存。
 - 老师课程资料和固定仓库版本是功能与技术选型的第一依据；改进建议单独记录，不能擅自替换课程架构。
 - 使用 C++17/CMake；每个手写 C++ 函数实现末尾添加“函数名：作用”的简体中文尾注释；自有类成员变量以 _ 开头；不修改自动生成或第三方代码。
 - 正式构建在 Ubuntu 22.04 服务器完成，最多使用 2 个编译任务。
@@ -43,7 +45,7 @@ C:\Users\FLAME\Documents\基于微服务的即时通讯系统
 教学目标按实习面试标准：先掌握组件特点、常用接口、项目作用和关键链路，再在真实实现时深入特性、故障和取舍，不要求一开始研究所有组件源码。
 ```
 
-新对话的第一次回复应当只是“核对与复述”，不能直接开始写代码。
+新对话的第一次回复应当只是“核对与复述”。这是硬边界，不能直接开始教学或写代码。
 
 ## 2. 项目目标与资料优先级
 
@@ -68,10 +70,11 @@ C:\Users\FLAME\Documents\基于微服务的即时通讯系统
 |---|---|
 | Windows 工作区 | `C:\Users\FLAME\Documents\基于微服务的即时通讯系统` |
 | Git 远程 | 私有 Gitee：`https://gitee.com/FLAME-1207/messaging-system.git` |
-| 最近稳定分支 | `master` 已 fast-forward 纳入好友协议代码与 Linux 验收记录；实际 HEAD 以 `git log` 为准 |
+| 最近 Linux 验收稳定节点 | `master/origin/master@8933cc5`（本交接更新前）；后续文档提交会移动 HEAD |
 | 最近课程协议代码节点 | `c6c52ac feat(proto): 对齐好友管理RPC协议` |
-| 最近完成协议 | 好友协议 `c6c52ac`，Linux 77/77、0 失败、总耗时 0.67 秒、退出码 0 |
-| 当前分支 | `master`；`feature/friend-proto` 已 fast-forward 合并 |
+| 最近完成协议 | 好友协议代码 `c6c52ac`；验收记录/稳定节点 `8933cc5`；Linux 77/77、0 失败、总耗时 0.67 秒、退出码 0 |
+| 当前分支 | `master`；`feature/friend-proto` 与远端也指向 `8933cc5` |
+| 工作树 | 跟踪文件干净；仅有受保护的私人未跟踪文件 `myrealize.md` |
 | Linux 仓库 | `~/git/messaging-system` |
 | Linux 环境 | Ubuntu 22.04.5、GCC 11.4.0、CMake 3.22.1 |
 | 服务器资源 | 2 核、约 1.9 GiB 内存、2 GiB Swap；构建并发最多 2 |
@@ -94,7 +97,7 @@ C:\Users\FLAME\Documents\基于微服务的即时通讯系统
 | 语音识别 RPC 协议 | `8e60edf` | `f99112a` | CTest 59/59，0 失败，总耗时 0.66 秒，退出码 0 |
 | 消息转发 RPC 协议 | `9cdff2e` | `9cdff2e`（fast-forward 合并节点） | CTest 66/66，0 失败，总耗时 0.66 秒，退出码 0 |
 | 消息存储 RPC 协议 | `1487057` | `888629e`（含验收记录的 fast-forward 合并节点） | CTest 73/73，0 失败，总耗时 0.70 秒，退出码 0 |
-| 好友管理 RPC 协议 | `c6c52ac` | 当前好友验收记录节点 | CTest 77/77，0 失败，总耗时 0.67 秒，退出码 0 |
+| 好友管理 RPC 协议 | `c6c52ac` | `8933cc5`（含 Linux 验收记录） | CTest 77/77，0 失败，总耗时 0.67 秒，退出码 0 |
 
 当前 77 项测试包括基础测试、配置测试、Protobuf/Echo、真实 brpc 成功/失败/超时、内存版用户注册 RPC，以及 `base.proto`、用户、文件、语音、消息转发、消息存储和好友协议契约测试。`brpc` 与 `config` 标签各有 8 项。
 
@@ -117,7 +120,7 @@ echo $?
 - spdlog 日志封装、gflags RPC 配置解析；
 - Protobuf 生成链路和 brpc Echo/失败/超时验证；
 - `base.proto` 公共用户、会话、消息和文件结构；
-- 老师服务端版本的完整 `user.proto`、`file.proto`、`speech.proto` 和 `transmite.proto` RPC 契约；
+- 老师服务端版本的完整 `user.proto`、`file.proto`、`speech.proto`、`transmite.proto`、`message.proto` 和 `friend.proto` RPC 契约；
 - `UserRegister` 的昵称/密码输入检查、线程安全内存昵称判重和真实 brpc 集成测试。
 
 必须避免的误判：
@@ -127,15 +130,18 @@ echo $?
 - `file.proto` 的 4 个 RPC 已生成并测试，不表示文件服务已启动；没有文件落盘、ID 生成、权限、大小限制或 Etcd 注册。
 - `speech.proto` 的 1 个 RPC 已生成并测试，不表示语音服务已启动；没有模拟或真实 ASR、音频业务校验、Etcd 注册、外部 SDK 或真实密钥。
 - `transmite.proto` 的 1 个 RPC 已生成并测试，不表示消息转发服务已启动；没有成员查询、完整消息业务构造、RabbitMQ 发布、Etcd 注册或网关 WebSocket 推送。
+- `message.proto` 的 3 个 RPC 已生成并测试，不表示消息存储服务已启动；没有 RabbitMQ 消费、MySQL/Elasticsearch/文件写入或历史查询业务。
+- `friend.proto` 的 9 个 RPC 已生成并测试，不表示好友服务已启动；没有关系/申请/会话持久化、用户搜索、成员授权或在线通知业务。
+- `notify.proto` 当前只完成学习核对，尚未加入本项目协议、CMake 或测试；它是 WebSocket 通知信封，不是 brpc RPC 服务。
 - 学习过 ES、cpp-httplib、websocketpp、ODB 和 RabbitMQ 的作用与常用接口，不表示它们已经加入 CMake 或业务代码。
 - Qt 是正式交付的一部分，但当前尚未建立 `client/qt/` 骨架。
 
 主要代码入口：
 
-- `proto/base.proto`、`proto/rpc/user.proto`、`proto/rpc/file.proto`、`proto/rpc/speech.proto`、`proto/rpc/transmite.proto`：当前公共与内部 RPC 契约；
+- `proto/base.proto`、`proto/rpc/user.proto`、`proto/rpc/file.proto`、`proto/rpc/speech.proto`、`proto/rpc/transmite.proto`、`proto/rpc/message.proto`、`proto/rpc/friend.proto`：当前公共与内部 RPC 契约；
 - `services/user/`：唯一已有的业务服务原型；
 - `common/logging/`、`common/config/`：已接入的公共模块；
-- `tests/`：65 项 GTest 的源代码；连同顶层 CMake 注册的 `bootstrap_runs`，完整 CTest 为 66 项；
+- `tests/`：76 项 GTest 的源代码；连同顶层 CMake 注册的 `bootstrap_runs`，完整 CTest 为 77 项；
 - `scripts/linux/verify_project_brpc.sh`：正式 Linux 验收入口。
 
 ## 6. 已建立的关键技术理解
@@ -185,17 +191,17 @@ echo $?
 每个任务严格走完一个闭环：
 
 1. **审计**：读取 `AGENTS.md`、`TASKS.md`、Git 状态和老师资料，登记所有权，明确本次不做什么。
-2. **学习**：只说明组件/协议的关键位置、接口和项目作用；默认只问 1～2 个理解题，避免为低风险协议编写过长学习材料。
+2. **学习**：只说明组件/协议的关键位置、接口和项目作用；每个小阶段总计只问 1～2 个理解题，不因回答不完整反复考试，也不重复已经纠正并掌握的概念。
 3. **设计**：只制定一个可验收的小范围，先锁定协议和边界，不提前扩展依赖。
 4. **实现**：保留用户已有修改；C++17；自有成员 `_` 前缀；每个手写函数实现尾部写中文“函数名：作用”注释。
 5. **测试**：默认保留 3～4 项高价值测试覆盖成功、失败和边界；除高风险兼容协议外，不逐字段堆叠 GTest。公共协议或 CMake 变化必须干净构建。
-6. **阅读**：代码完成后给用户动态“建议阅读顺序”，再通过问题确认用户能解释关键链路。
+6. **阅读**：代码完成后给用户动态“建议阅读顺序”；Qt 内容按初学者解释对象、信号槽、事件循环和异步链，再用最多 1～2 题确认关键链路。
 7. **同步**：Codex 在核对暂存范围和验证结果后，自主提交并推送功能分支，不提交用户私人文件。
 8. **Linux 验收**：用户在 `~/git/messaging-system` 拉取功能分支，最多 2 并发，回传完整输出、耗时和退出码。
-9. **记录与合并**：先记录真实结果；由 Codex 提交验收文档、核对提交关系并执行 `git merge --ff-only` 到 `master`，再推送并让 Linux 返回最新 `master`。
+9. **记录与合并**：先记录真实结果；由 Codex 提交验收文档、核对提交关系并执行 `git merge --ff-only` 到 `master`，再推送。若 `master` 只是快进到已经验证的同一提交，不要求用户重复 Linux 测试。
 10. **领取下一步**：前一阶段完全闭环后才更新唯一任务。
 
-用户希望每一步都知道“正在做什么、为什么做、如何连接前后模块”。不要连续完成大量代码后才统一讲解，也不要把当前无关的组件底层细节一次讲完。
+用户希望每一步都知道“正在做什么、为什么做、如何连接前后模块”，但更重视向完整项目业务闭环推进，而不是长时间停留在低风险协议细节。不要连续完成大量代码后才统一讲解，也不要把当前无关的组件底层细节一次讲完。
 
 ## 9. Git 与多 AI 防冲突
 
@@ -203,19 +209,20 @@ echo $?
 - Codex 已获持续授权，可自主 commit、push、创建/切换功能分支，并在验收后执行已核对提交关系的 fast-forward 合并；禁止改写历史、强制推送、删除用户修改或提交私人文件。
 - 用户、Codex 和另一个 AI 必须先在 `TASKS.md` 分配互不重叠的文件或目录。
 - 同一个工作目录不能让两个 AI 同时切换分支或修改同一文件；确需并行时使用独立 clone 或 `git worktree`，并继续登记所有权。
-- 发现脏工作树、陌生未跟踪文件或重叠修改时先停止确认。
+- `myrealize.md` 是已知且受保护的用户私人未跟踪文件，永不读取、修改、删除、暂存或提交；它本身不构成阻塞。暂存必须使用精确文件列表。
+- 发现除 `myrealize.md` 外的陌生未跟踪文件、用户修改或重叠改动时先停止确认。
 - 老师仓库不是 `origin`，课程资料只放在被 Git 忽略的位置。
 
 每次交接必须写明：当前分支、基线/HEAD、修改文件、已运行测试、未验证事项、下一项唯一任务。
 
 ## 10. 下一阶段建议路线
 
-好友协议代码 `c6c52ac` 已通过 Linux CTest 77/77，并随验收记录 fast-forward 合并。当前唯一任务是精简学习 `notify`：
+好友协议代码 `c6c52ac` 已通过 Linux CTest 77/77，并随验收记录 fast-forward 合并到 `master@8933cc5`。`notify` 的 schema 与调用链核对已经完成，当前唯一任务是完成精简学习验收：
 
-1. 只读核对老师固定提交中的服务端与 Qt `notify` schema；
-2. 找出网关 WebSocket 发送点和 Qt 接收分派点；
-3. 只讲关键消息方向、presence/oneof 与 wire 差异，默认问 1～2 题；
-4. 通过理解后再实现 3～4 项核心测试；暂不接入 websocketpp、网关或 Qt 工程。
+1. 阅读 [notify-protocol.md](notify-protocol.md) 中五种推送方向、presence/oneof 和 Qt 接收链；
+2. 回答文末 2 个理解题，Codex 只做一次简短纠正；
+3. 随后实现 canonical `notify.proto`、CMake 接线和 3 项核心测试；
+4. 暂不接入 websocketpp、网关或 Qt 工程。
 
 后续公共协议按 `notify → gateway` 分开完成。公共协议阶段结束后，再按使用点实现 UUID/ID、Etcd 注册发现、brpc Channel 管理和统一服务骨架，然后实现可替换的语音模拟服务、文件服务和正式用户服务。真实语音 SDK 必须继续等待核心聊天链路稳定；RabbitMQ、HTTP/WebSocket、MySQL/ODB、Redis、Elasticsearch 也只在紧邻使用它们的业务阶段接入。
 
@@ -229,10 +236,12 @@ echo $?
 - [ ] 已运行 `git status --short --branch`；
 - [ ] 已运行 `git log -5 --oneline --decorate`；
 - [ ] 已确认 `master` 与 `origin/master` 的真实关系；
+- [ ] 已确认稳定基线记录为 `8933cc5`，并以实际 Git 结果校正；
 - [ ] 已读取 `TASKS.md` 的唯一任务和多 AI 所有权；
+- [ ] 已确认 `myrealize.md` 是受保护的私人未跟踪文件，不读取、不修改、不暂存；
 - [ ] 已区分“协议完成”“业务实现完成”“组件已接入”三种状态；
 - [ ] 已确认当前 Linux 完整回归基线为 77/77，好友协议代码节点为 `c6c52ac`；
-- [ ] 已确认当前分支为 `master`，下一项唯一任务是精简学习 `notify` 通知协议；
+- [ ] 已确认当前分支为 `master`，下一项唯一任务是完成 `notify` 的 2 个理解题；
 - [ ] 已确认 Linux 正式验证目录和 2 并发限制；
 - [ ] 已说明当前小任务、明确不做项和验收标准；
 - [ ] 获得用户确认前没有修改代码、安装组件或创建 Git 提交。

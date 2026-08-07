@@ -6,8 +6,8 @@
 
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
-| 用户 | 等待精简版 `notify` 协议说明 | 1～2 个关键理解题 | 等待下一步 |
-| Codex | 完成 `friend` 验收记录与 fast-forward 合并；下一轮快速核对 `notify` | 必要协议学习与状态文档 | 收尾中 |
+| 用户 | 阅读精简版 `notify` 协议说明 | 回答 2 个关键理解题 | 学习中 |
+| Codex | 已核对 `notify` schema、网关推送方向与 Qt 接收链 | `docs/notify-protocol.md` 与必要状态文档 | 等待理解验收 |
 | 另一个 AI | 暂未分配；不得修改当前任务文件 | 暂不修改 | 待分配 |
 
 ## 当前项目位置
@@ -63,8 +63,8 @@
 当前推进状态：
 
 - [x] `friend` 学习、实现、代码阅读、Linux CTest 77/77 和 fast-forward 合并完成
-- [ ] 只读核对固定提交中的服务端与 Qt `notify` 协议及关键调用点
-- [ ] 用最短材料完成 1～2 个理解题后再进入实现
+- [x] 只读核对固定提交中的服务端与 Qt `notify` 协议及关键调用点
+- [ ] 用户阅读最短材料并完成 2 个理解题后再进入实现
 
 ## 课程阶段队列
 
@@ -79,7 +79,7 @@
 - [x] 学习并对齐 `transmite` 消息转发 RPC
 - [x] 学习并对齐 `message` 消息存储 RPC
 - [x] 对齐并测试好友管理 RPC
-- [ ] 快速学习并对齐通知 RPC
+- [ ] 快速学习并对齐 WebSocket 通知协议
 - [ ] 最后整理网关 HTTP 路径、请求/响应正文和 WebSocket 通知协议
 - [ ] 建立 Qt 可复用的公共协议生成入口，保持客户端与内部 RPC 边界
 
@@ -633,3 +633,14 @@
 - 合并方式：核对祖先关系后执行 `git merge --ff-only feature/friend-proto`，再推送 `master`
 - 保留文件：未跟踪的用户文件 `myrealize.md` 未读取、未暂存、未提交
 - 阶段结论：好友 RPC 协议闭环完成；下一项唯一任务切换为精简学习 `notify` 实时通知协议
+
+### 2026-08-07 - Codex - `notify` 原始协议与实时推送链学习说明
+
+- 启动基线：`master/origin/master@8933cc5`；跟踪文件干净，仅有受保护的用户私人未跟踪文件 `myrealize.md`
+- 权威来源：只读核对老师固定提交 `0238559` 的服务端/Qt `notify.proto`、网关通知发送点以及 Qt `QWebSocket`、`NetClient` 和 `DataCenter` 接收链
+- 协议统计：两端 schema 去除注释和空白后完全一致，均为 6 个 message、13 个字段、1 个 optional、1 个含 5 分支的 oneof、1 个含 5 个值的 enum，且没有 service/RPC
+- 通知方向：网关在好友申请、申请处理、新会话、新消息和删除好友业务成功后，仅向相关在线用户尽力发送二进制 `NotifyMessage`
+- 关键边界：HTTP 业务成功不保证通知送达；普通 enum 默认值与空 oneof、类型/oneof 不匹配仍可能成功解析；课程 Qt 未检查反序列化结果与 oneof 分支，且没有确认、离线补发或重连恢复闭环
+- Qt 初学者说明：将接收链压缩为 `binaryMessageReceived → deserialize → handleWsResponse → DataCenter 缓存/信号 → Widget 槽函数`
+- 修改范围：新增 `docs/notify-protocol.md`，同步 `TASKS.md`、`README.md`、`docs/course-roadmap.md` 和 `docs/account-handoff.md`；未修改协议、CMake、测试或业务代码，未安装依赖，未创建实现分支
+- 下一步：用户回答学习说明中的 2 个理解题；简短纠正后即可进入 3 项核心契约测试的实现，不重复逐字段考试
