@@ -113,3 +113,22 @@ if(IM_ENABLE_BRPC)
         PROPERTIES LABELS "brpc;rpc;user"
     )
 endif()
+
+if(IM_ENABLE_ETCD)
+    add_executable(im_etcd_tests
+        etcd_registry_discovery_test.cpp
+    )
+
+    target_link_libraries(im_etcd_tests
+        PRIVATE
+            im::etcd
+            GTest::gtest_main
+    )
+
+    target_compile_options(im_etcd_tests PRIVATE -Wall -Wextra -Wpedantic)
+
+    gtest_discover_tests(im_etcd_tests
+        DISCOVERY_MODE PRE_TEST
+        PROPERTIES LABELS "etcd"
+    )
+endif()

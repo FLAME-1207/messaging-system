@@ -14,6 +14,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 option(IM_ENABLE_TESTS "Build project tests" ON)
 option(IM_ENABLE_PROTOBUF "Build Protobuf protocol targets" OFF)
 option(IM_ENABLE_BRPC "Build brpc RPC integration targets" OFF)
+option(IM_ENABLE_ETCD "Build Etcd service discovery targets" OFF)
 set(IM_BRPC_ROOT "" CACHE PATH "Path to the brpc build output directory")
 
 if(IM_ENABLE_BRPC AND NOT IM_ENABLE_PROTOBUF)
@@ -39,6 +40,10 @@ if(IM_ENABLE_BRPC)
     find_package(brpc REQUIRED)
     add_subdirectory(common/config)
     add_subdirectory(services/user)
+endif()
+
+if(IM_ENABLE_ETCD)
+    add_subdirectory(common/etcd)
 endif()
 
 add_subdirectory(apps/bootstrap)

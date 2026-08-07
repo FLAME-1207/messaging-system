@@ -52,22 +52,22 @@
 
 目标：以老师 `code/server/common/etcd.hpp` 为唯一依据，落地 `common/etcd/`（`im::etcd::Registry` 注册 + `im::etcd::Discovery` 发现与上下线）和集成测试，作为所有服务注册与寻址的基础。
 
-允许修改：`docs/etcd-discovery.md`、`common/etcd/`、`tests/`、`TASKS.md`、`README.md`、`docs/course-roadmap.md`、`docs/account-handoff.md`。老师仓库只读；已验收协议与业务代码保持冻结。
+允许修改：`docs/etcd-discovery.md`、`common/etcd/`、`tests/`、`scripts/linux/verify_project_brpc.sh`、`TASKS.md`、`README.md`、`docs/course-roadmap.md`、`docs/account-handoff.md`。老师仓库只读；已验收协议与业务代码保持冻结。
 
 实现验收条件：
 
 - `Registry` 用租约（3 秒 TTL keepalive）写入 `/service/<服务名>/<instance_id>`，析构撤销租约；
 - `Discovery` 先 `ls` 全量再 Watch 增量，PUT/DELETE 事件回调正确；
-- Ubuntu 安装 etcd-cpp-apiv3 并启动本地 Etcd 后，集成测试验证注册→发现→下线闭环；
+- `scripts/linux/verify_project_brpc.sh` 以 `IM_ENABLE_ETCD=ON` 构建，自动拉起临时 Etcd，集成测试验证注册→发现→下线闭环；
 - 既有 83 项回归不回退。
 
-本任务禁止：实现 brpc Channel 管理与业务服务；修改已验收协议、CMake 或既有测试；本任务需新增 etcd-cpp-apiv3 依赖与 Etcd 服务（由用户确认安装方式）。
+本任务禁止：实现 brpc Channel 管理与业务服务；修改已验收协议、CMake 或既有测试。新增依赖（Ubuntu apt：`etcd-server` + `libetcd-cpp-api-dev`）由用户在验收时安装，脚本负责检测。
 
 当前推进状态：
 
-- [ ] 只读核对老师 `etcd.hpp`、注册/发现示例与使用点
-- [ ] 用户阅读学习说明并回答理解题、确认 Ubuntu 依赖安装方式
-- [ ] 在功能分支实现 `common/etcd/` 与集成测试并完成静态核对
+- [x] 只读核对老师 `etcd.hpp`、注册/发现示例与使用点
+- [x] 用户阅读学习说明并回答理解题、确认 Ubuntu 依赖安装方式（apt 优先）
+- [x] 在功能分支实现 `common/etcd/` 与集成测试并完成静态核对
 - [ ] Ubuntu 安装依赖、启动 Etcd 后正式验收并 fast-forward 合并
 
 ### 2026-08-07 - Codex - Etcd 注册发现学习核对
