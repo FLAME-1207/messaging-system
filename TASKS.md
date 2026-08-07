@@ -6,8 +6,8 @@
 
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
-| 用户 | 阅读 brpc Channel 管理学习说明并回答理解题 | 学习验收结论 | 待回答 |
-| Codex | 核对老师 channel.hpp 并推进 `common/channel/` 模块 | `docs/channel-manager.md`、`common/channel/`、`tests/` 与必要状态文档 | 核对中 |
+| 用户 | 已阅读统一服务骨架学习说明并通过理解题 | 学习验收结论 | 已完成 |
+| Codex | 实现 `common/service/` 模块并推进 Linux 验收 | `docs/service-skeleton.md`、`common/service/`、`tests/` 与必要状态文档 | 实现中 |
 | 另一个 AI | 暂未分配；不得修改当前任务文件 | 暂不修改 | 待分配 |
 
 ## 当前项目位置
@@ -55,26 +55,27 @@
 - [ ] Etcd、MySQL/ODB、Redis、Elasticsearch 等正式数据与服务框架
 - [ ] 课程 7 个服务的业务闭环、网关、Qt 联调和 Docker 部署
 
-## 当前唯一任务：brpc Channel 管理模块
+## 当前唯一任务：统一服务骨架
 
-目标：以老师 `code/server/common/channel.hpp` 为唯一依据，落地 `common/channel/`（`im::rpc::ServiceChannel` 单服务信道池 + `im::rpc::ServiceManager` 跨服务总管理）和测试，把 Etcd 发现结果转成可发起 RPC 调用的 brpc Channel 池（在线建 Channel、离线移除、RR 轮转选择）。
+目标：以老师固定提交 `0238559` 的 6 个业务服务与网关启动模板为唯一依据，落地 `common/service/`（统一 gflags 参数 + `im::service::ServerBuilder`：依赖构造 → brpc Server → Etcd 注册 → `RunUntilAskedToQuit` 优雅退出）和测试，作为后续所有正式服务的通用启动模板。
 
-允许修改：`docs/channel-manager.md`、`common/channel/`、`tests/`、`TASKS.md`、`README.md`、`docs/course-roadmap.md`、`docs/account-handoff.md`。老师仓库只读；已验收模块与业务代码保持冻结。
+允许修改：`docs/service-skeleton.md`、`common/service/`、`tests/`、`TASKS.md`、`README.md`、`docs/course-roadmap.md`、`docs/account-handoff.md`。老师仓库只读；已验收模块与业务代码保持冻结。
 
 实现验收条件：
 
-- `ServiceChannel.append/remove/choose` 与老师实现对齐（brpc Channel 选项、双结构管理、RR 轮转）；
-- `ServiceManager.declared/onServiceOnline/onServiceOffline/choose` 正确：只管理已声明服务，`getServiceName` 归一 Etcd key；
-- 测试在测试内起真实 brpc 服务验证生命周期与轮转；既有 86 项回归不回退。
+- 统一 gflags 参数只在骨架库 `DEFINE_*` 一次，各服务 `main` 用 `DECLARE_*` 引用；
+- `ServerBuilder.make_rpc_server` 与老师对齐（前置依赖校验、`AddService`、`ServerOptions`、`Start`，失败 `abort()`）；`make_registry_object` 注册 `base_service + instance_name` → `access_host`；
+- `Server.Start()` = `RunUntilAskedToQuit()`（阻塞）；`Stop()` 与 Registry 析构撤销租约形成优雅退出；
+- 测试起真实 brpc Server + 临时 Etcd 验证启动/注册/停止；既有 89 项回归不回退。
 
-本任务禁止：实现统一服务骨架或业务服务；修改协议、Etcd、CMake 或既有测试；安装新依赖。
+本任务禁止：实现具体业务服务；修改协议、Etcd、Channel、CMake 或既有测试；安装新依赖。
 
 当前推进状态：
 
-- [x] 只读核对老师 `channel.hpp` 与使用点
-- [x] 用户阅读学习说明并回答理解题（双结构、RR 轮转）
-- [x] 在功能分支实现 `common/channel/` 与测试并完成静态核对
-- [x] Ubuntu 正式验收并 fast-forward 合并（`81f8e18`；CTest 89/89）
+- [x] 只读核对老师各服务 `main` 模板、Builder 与配置项
+- [x] 用户阅读学习说明并回答理解题（Builder 集中组装校验、信号退出与租约撤销）
+- [x] 在功能分支实现 `common/service/` 与测试并完成静态核对
+- [ ] Ubuntu 正式验收并 fast-forward 合并
 
 ### 2026-08-07 - 用户 - brpc Channel 管理模块 Linux 验收
 
