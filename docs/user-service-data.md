@@ -137,7 +137,7 @@ tests/odb_user_test.cpp          # 新增测试（3 项单测 + 1 项 MySQL 集�
 | 3 | UserTable 增删查改闭环 | 是 | insert → select_by_id/nickname → update → 再查询验证 |
 | 4 | 唯一约束与缺失查询 | 是 | 重复 user_id insert 失败返回 false；查不存在的用户返回 nullptr |
 
-预期：无 MySQL 环境 CTest 105/105（2 项集成测试 SKIP）；配好 MySQL 后 105/105 全过（新增 4 项，含 2 项真实库集成）。
+预期：无 MySQL 环境 CTest 107/107（2 项集成测试 SKIP）；配好 MySQL 后 107/107 全过（新增 4 项，含 2 项真实库集成）。
 
 ## 6. Ubuntu 22.04 依赖安装（验收前执行）
 

@@ -72,8 +72,12 @@ protected:
         }
         _db = im::odb::DatabaseFactory::Create(user, pswd, host, _db_name, "utf8", port, 2);
         // 用 ODB 生成的嵌入式 schema 建表
-        ::odb::schema_catalog::create_schema(*_db);
-    }
+        {
+            ::odb::transaction trans(_db->begin());
+            ::odb::schema_catalog::create_schema(*_db);
+            trans.commit();
+        }
+    } // SetUp：根据环境变量创建临时 MySQL 测试库并用 ODB 初始化表结构
 
     void TearDown() override {
         if (_admin_db != nullptr) {
@@ -81,7 +85,7 @@ protected:
             _admin_db->execute(("DROP DATABASE IF EXISTS `" + _db_name + "`").c_str());
             trans.commit();
         }
-    }
+    } // TearDown：删除临时 MySQL 测试库并释放测试资源
 
     std::shared_ptr<::odb::core::database> _db;
     std::shared_ptr<::odb::core::database> _admin_db;
