@@ -60,7 +60,7 @@ public:
     }
 
 private:
-    friend class odb::access;
+    friend class ::odb::access;
 
     #pragma db id auto
     unsigned long _id = 0;
@@ -69,19 +69,19 @@ private:
     std::string _user_id;
 
     #pragma db type("varchar(64)") index unique
-    odb::nullable<std::string> _nickname; // 昵称 - 不一定存在
+    ::odb::nullable<std::string> _nickname; // 昵称 - 不一定存在
 
     #pragma db type("varchar(64)")
-    odb::nullable<std::string> _description; // 签名 - 不一定存在
+    ::odb::nullable<std::string> _description; // 签名 - 不一定存在
 
     #pragma db type("varchar(64)")
-    odb::nullable<std::string> _password; // 密码 - 不一定存在
+    ::odb::nullable<std::string> _password; // 密码 - 不一定存在
 
     #pragma db type("varchar(64)") index unique
-    odb::nullable<std::string> _phone; // 手机号 - 不一定存在
+    ::odb::nullable<std::string> _phone; // 手机号 - 不一定存在
 
     #pragma db type("varchar(64)")
-    odb::nullable<std::string> _avatar_id; // 头像文件 ID - 不一定存在
+    ::odb::nullable<std::string> _avatar_id; // 头像文件 ID - 不一定存在
 };
 
 } // namespace im::user
