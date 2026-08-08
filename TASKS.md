@@ -6,8 +6,8 @@
 
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
-| 用户 | 阅读文件存储服务学习说明并回答理解题 | 学习验收结论 | 待回答 |
-| Codex | 核对老师 file 服务存储封装并推进 `services/file/` | `docs/file-service.md`、`common/storage/`、`services/file/`、`tests/` 与必要状态文档 | 待启动 |
+| 用户 | 已阅读文件存储服务学习说明并通过理解题 | 学习验收结论 | 已完成 |
+| Codex | 实现 `common/storage/` 与 `services/file/` 并推进 Linux 验收 | `docs/file-service.md`、`common/storage/`、`services/file/`、`tests/` 与必要状态文档 | 实现中 |
 | 另一个 AI | 暂未分配；不得修改当前任务文件 | 暂不修改 | 待分配 |
 
 ## 当前项目位置
@@ -55,27 +55,27 @@
 - [ ] Etcd、MySQL/ODB、Redis、Elasticsearch 等正式数据与服务框架
 - [ ] 课程 7 个服务的业务闭环、网关、Qt 联调和 Docker 部署
 
-## 当前唯一任务：可替换的语音识别模拟服务
+## 当前唯一任务：文件存储服务
 
-目标：以老师固定提交 `0238559` 的语音子服务（`code/server/speech/`）与公共 ASR 封装（`code/server/common/asr.hpp`）为唯一依据，落地 `common/speech/`（`AsrClient` 抽象 + 可注入行为的 `MockAsrClient`）与 `services/speech/`（`SpeechServiceImpl` + 统一骨架 `main`），覆盖成功、外部失败、超时和非法音频四个边界；不接真实语音 SDK、不装新依赖。
+目标：以老师固定提交 `0238559` 的文件存储子服务（`code/server/file/`）与公共工具（`code/server/common/utils.hpp` 的 readFile/writeFile）为唯一依据，落地 `common/storage/`（可替换的 `LocalFileStorage`：Put 生成 UUID 文件 ID、Get 区分缺失与零字节文件）与 `services/file/`（`FileServiceImpl` 对齐老师 4 个 RPC + 统一骨架 `main`），覆盖上传、下载、缺失文件、空文件和大小边界；不接对象存储或云 SDK、不装新依赖。
 
-允许修改：`docs/speech-service.md`、`common/speech/`、`services/speech/`、`tests/`、根 `CMakeLists.txt`、`TASKS.md`、`README.md`、`docs/course-roadmap.md`、`docs/account-handoff.md`。老师仓库只读；已验收模块与业务代码保持冻结。
+允许修改：`docs/file-service.md`、`common/storage/`、`services/file/`、`tests/`、根 `CMakeLists.txt`、`TASKS.md`、`README.md`、`docs/course-roadmap.md`、`docs/account-handoff.md`。老师仓库只读；已验收模块与业务代码保持冻结。
 
 实现验收条件：
 
-- `AsrClient` 为纯虚接口（`Recognize(speech_data, err)` 返回识别文本，失败返回空并写 `err`），`SpeechServiceImpl` 只依赖该抽象；
-- `MockAsrClient` 支持注入识别处理函数，可精确模拟成功、外部失败、超时、非法音频；默认行为空音频返回非法音频错误、非空音频返回固定文本；
-- `services/speech` 的 `main` 复用 `im::service` 统一骨架（DECLARE 统一 gflags、`make_rpc_server`、`make_registry_object`、`server->Start()`），实例 key 与端口对齐老师（`/service/speech_service/instance`、`10001`）；
-- 测试起真实 brpc Server + 临时 Etcd 验证 RPC 成功与失败路径；既有 93 项回归不回退（新增 5 项后预期 CTest 98/98）。
+- `LocalFileStorage` 构造 mkdir + 规范化末尾斜杠；`Put` 用 `im::id::Uuid()` 生成文件 ID 并返回，失败返回空 + err；`Get` 返回 `bool` + 内容 + err，成功（含零字节空文件）返回 true，缺失返回 false + err；
+- `FileServiceImpl` 对齐老师 `Get/Put Single/Multi` 四个 RPC 逻辑，只依赖 `LocalFileStorage` 抽象；`services/file` 的 `main` 复用 `im::service` 统一骨架，`storage_path` 为服务特有 gflags，实例 key 与端口对齐老师（`/service/file_service/instance`、`10002`）；
+- 安全防御（不替换架构）：`Get` 校验文件 ID 必须为 UUID 生成格式，拒绝 `..`、`/` 等路径穿越字符；
+- 测试起真实 brpc Server + 临时 Etcd 验证上传/下载 RPC 往返；既有 98 项回归不回退（新增 5 项后预期 CTest 103/103）。
 
-本任务禁止：接入真实语音 SDK；修改协议、Etcd、Channel、Service 骨架或既有测试；安装新依赖。
+本任务禁止：接入对象存储或云 SDK；修改协议、Etcd、Channel、Service 骨架、既有公共模块或既有测试；安装新依赖。
 
 当前推进状态：
 
-- [x] 只读核对老师 speech 服务 ASR 封装、RPC 实现、conf 与配置项
-- [x] 输出 `docs/speech-service.md` 学习说明
-- [x] 用户阅读学习说明并回答理解题（抽象基类注入实现可替换、handler 控制四边界、确认不取 SDK）
-- [x] 在功能分支实现 `common/speech/`、`services/speech/` 与测试并完成静态核对
+- [x] 只读核对老师 file 服务 RPC 实现、readFile/writeFile 工具、conf 与配置项
+- [x] 输出 `docs/file-service.md` 学习说明
+- [x] 用户阅读学习说明并回答理解题（封装注入可替换与解耦、Get 用 bool 区分文件对象是否存在）
+- [ ] 在功能分支实现 `common/storage/`、`services/file/` 与测试并完成静态核对
 - [ ] Ubuntu 正式验收并 fast-forward 合并
 
 ### 2026-08-07 - 用户 - brpc Channel 管理模块 Linux 验收
@@ -859,6 +859,12 @@
 - 问题 2（handler 注入的意义）：可测试的情况更多、更贴近真实平台行为；成功、外部失败、超时、非法音频四个边界靠测试里填写不同的处理函数控制
 - 明确确认：本次任务不需要获取语音 SDK，真实 SDK 留待阶段 3 末尾核心链路稳定后接入
 - 验收结论：学习门槛通过，进入 `common/speech/` 与 `services/speech/` 实现
+
+### 2026-08-07 - 用户 - 文件存储服务学习验收
+
+- 问题 1（封装 LocalFileStorage 并注入的好处）：将来更改方便、解耦度高，与语音服务 `AsrClient` 同一思路，可替换为对象存储
+- 问题 2（区分零字节文件与缺失）：`Get` 通过返回 `bool` 说明文件对象是否存在，配合内容与 err 让 RPC 层区分"零字节文件"（true + 空内容）与"文件缺失"（false + err）
+- 验收结论：学习门槛通过，进入 `common/storage/` 与 `services/file/` 实现
 
 ### 2026-08-07 - Codex - 可替换语音识别模拟服务模块实现
 
