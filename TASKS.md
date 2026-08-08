@@ -7,7 +7,7 @@
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
 | 用户 | 阅读正式用户管理服务数据层学习说明并回答理解题 | 学习验收结论 | 待回答 |
-| Codex | 核对老师用户服务数据层（ODB/MySQL 实体与连接池）并规划接入 | `docs/user-service-data.md`、`common/odb/`、`tests/` 与必要状态文档 | 待启动 |
+| Codex | 核对老师用户服务数据层（ODB/MySQL 实体与连接池）并规划接入 | `docs/user-service-data.md`、`common/odb/`、`tests/` 与必要状态文档 | 推进中 |
 | 另一个 AI | 暂未分配；不得修改当前任务文件 | 暂不修改 | 待分配 |
 
 ## 当前项目位置
@@ -133,6 +133,11 @@
 ### 阶段 4：正式用户管理服务
 
 - [ ] 独立验证 ODB 编译链路、MySQL 连接池和用户实体（当前唯一任务）
+  - [x] 只读核对老师 user.hxx 实体、mysql.hpp 连接池工厂、mysql_user.hpp 仓储与 conf 的 mysql_* 参数
+  - [x] 输出 `docs/user-service-data.md` 学习说明
+  - [ ] 用户阅读学习说明并回答理解题
+  - [ ] 在功能分支实现 `common/odb/` 与测试并完成静态核对
+  - [ ] Ubuntu 正式验收（安装 ODB/MySQL 依赖后）并 fast-forward 合并
 - [ ] 独立验证 Elasticsearch 客户端与用户索引
 - [ ] 独立验证 Redis 会话和在线状态
 - [ ] 用 MySQL/ODB 仓储替换 `InMemoryUserRepository`，完成真实注册
