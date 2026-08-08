@@ -75,7 +75,7 @@
 - [x] 只读核对老师 file 服务 RPC 实现、readFile/writeFile 工具、conf 与配置项
 - [x] 输出 `docs/file-service.md` 学习说明
 - [x] 用户阅读学习说明并回答理解题（封装注入可替换与解耦、Get 用 bool 区分文件对象是否存在）
-- [ ] 在功能分支实现 `common/storage/`、`services/file/` 与测试并完成静态核对
+- [x] 在功能分支实现 `common/storage/`、`services/file/` 与测试并完成静态核对
 - [ ] Ubuntu 正式验收并 fast-forward 合并
 
 ### 2026-08-07 - 用户 - brpc Channel 管理模块 Linux 验收
@@ -865,6 +865,16 @@
 - 问题 1（封装 LocalFileStorage 并注入的好处）：将来更改方便、解耦度高，与语音服务 `AsrClient` 同一思路，可替换为对象存储
 - 问题 2（区分零字节文件与缺失）：`Get` 通过返回 `bool` 说明文件对象是否存在，配合内容与 err 让 RPC 层区分"零字节文件"（true + 空内容）与"文件缺失"（false + err）
 - 验收结论：学习门槛通过，进入 `common/storage/` 与 `services/file/` 实现
+
+### 2026-08-07 - Codex - 文件存储服务模块实现
+
+- 分支：`feature/file-storage-service`；提交链：`6af748b`（学习说明）→ 本次实现
+- 实现：`common/storage/`（`im::storage::LocalFileStorage`：构造 mkdir + 规范化末尾斜杠、`Put` 用 `im::id::Uuid()` 生成文件 ID、`Get` 返回 bool + 内容 + err 区分缺失与零字节文件、`IsValidFileId` 校验 UUID 格式拒绝路径穿越）；`services/file/`（`FileServiceImpl` 对齐老师 Get/Put Single/Multi 四个 RPC + `main` 复用 `im::service` 统一骨架 + 服务特有 gflags `storage_path` + `conf/file_server.conf` 对齐老师端口 10002 与 key）
+- 测试：`tests/file_service_test.cpp` 5 项（成功往返 + 目录规范化、缺失文件、非法文件 ID 安全边界、零字节空文件、RPC 单/批量上传下载往返 + 256KB 大小边界 + 缺失下载失败），自定义 main 初始化日志
+- 接线：根 CMake `IM_ENABLE_BRPC AND IM_ENABLE_ETCD` 块加 `common/storage`、`services/file`；tests 新增 `im_file_tests`（标签 brpc/rpc/etcd/file）
+- 静态验证：`git diff --check` 通过；修复空内容写入 `write(nullptr, 0)` 未定义行为隐患；函数简体中文尾注释与 `_` 前缀命名核对通过
+- 保留文件：`myrealize.md` 未读取、未修改、未暂存
+- 下一步：Ubuntu 22.04 正式验收（预期 CTest 103/103）并 fast-forward 合并
 
 ### 2026-08-07 - Codex - 可替换语音识别模拟服务模块实现
 

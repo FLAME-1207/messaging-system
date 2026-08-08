@@ -190,4 +190,25 @@ if(IM_ENABLE_BRPC AND IM_ENABLE_ETCD)
         DISCOVERY_MODE PRE_TEST
         PROPERTIES LABELS "brpc;rpc;etcd;speech"
     )
+
+    add_executable(im_file_tests
+        file_service_test.cpp
+    )
+
+    target_link_libraries(im_file_tests
+        PRIVATE
+            im::storage
+            im::file_service
+            im::service
+            im::rpc_file_proto
+            im::common_id
+            GTest::gtest
+    )
+
+    target_compile_options(im_file_tests PRIVATE -Wall -Wextra -Wpedantic)
+
+    gtest_discover_tests(im_file_tests
+        DISCOVERY_MODE PRE_TEST
+        PROPERTIES LABELS "brpc;rpc;etcd;file"
+    )
 endif()
