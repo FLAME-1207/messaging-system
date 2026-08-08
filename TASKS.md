@@ -135,9 +135,11 @@
 - [ ] 独立验证 ODB 编译链路、MySQL 连接池和用户实体（当前唯一任务）
   - [x] 只读核对老师 user.hxx 实体、mysql.hpp 连接池工厂、mysql_user.hpp 仓储与 conf 的 mysql_* 参数
   - [x] 输出 `docs/user-service-data.md` 学习说明
-  - [ ] 用户阅读学习说明并回答理解题
-  - [ ] 在功能分支实现 `common/odb/` 与测试并完成静态核对
-  - [ ] Ubuntu 正式验收（安装 ODB/MySQL 依赖后）并 fast-forward 合并
+  - [x] 用户阅读学习说明并回答理解题
+  - 问题 1（nullable 字段与判空 getter）：不同创建方式下部分字段可能为空，必要字段不可空；解引用前必须判空
+  - 问题 2（事务 + 异常隔离）：调用方只关注请求是否成功，ODB 异常不漏出仓储
+- [x] 在功能分支实现 `common/odb/` 与测试并完成静态核对
+- [ ] Ubuntu 正式验收（安装 ODB/MySQL 依赖后）并 fast-forward 合并
 - [ ] 独立验证 Elasticsearch 客户端与用户索引
 - [ ] 独立验证 Redis 会话和在线状态
 - [ ] 用 MySQL/ODB 仓储替换 `InMemoryUserRepository`，完成真实注册

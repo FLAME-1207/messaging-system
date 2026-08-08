@@ -212,3 +212,23 @@ if(IM_ENABLE_BRPC AND IM_ENABLE_ETCD)
         PROPERTIES LABELS "brpc;rpc;etcd;file"
     )
 endif()
+
+if(IM_ODB_AVAILABLE)
+    add_executable(im_odb_tests
+        odb_user_test.cpp
+    )
+
+    target_link_libraries(im_odb_tests
+        PRIVATE
+            im::odb
+            im::logging
+            GTest::gtest
+    )
+
+    target_compile_options(im_odb_tests PRIVATE -Wall -Wextra)
+
+    gtest_discover_tests(im_odb_tests
+        DISCOVERY_MODE PRE_TEST
+        PROPERTIES LABELS "odb;mysql"
+    )
+endif()

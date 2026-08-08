@@ -1,0 +1,44 @@
+#pragma once
+
+#include <memory>
+#include <string>
+#include <vector>
+
+#include <odb/database.hxx>
+
+#include "im/user/user.hxx"
+#include "user-odb.hxx"
+
+namespace im::user {
+
+// UserTable：用户表的增删查改仓储，ODB 异常隔离为 bool/智能指针返回
+class UserTable {
+public:
+    using ptr = std::shared_ptr<UserTable>;
+
+    // UserTable：保存注入的数据库对象
+    explicit UserTable(std::shared_ptr<::odb::core::database> db);
+
+    // Insert：事务内新增用户，失败返回 false
+    bool Insert(const std::shared_ptr<User>& user);
+
+    // Update：事务内更新用户，失败返回 false
+    bool Update(const std::shared_ptr<User>& user);
+
+    // SelectByNickname：按昵称查询用户，查不到返回空指针
+    std::shared_ptr<User> SelectByNickname(const std::string& nickname);
+
+    // SelectByPhone：按手机号查询用户，查不到返回空指针
+    std::shared_ptr<User> SelectByPhone(const std::string& phone);
+
+    // SelectById：按用户 ID 查询用户，查不到返回空指针
+    std::shared_ptr<User> SelectById(const std::string& user_id);
+
+    // SelectMultiUsers：按用户 ID 列表批量查询用户，空列表返回空结果
+    std::vector<User> SelectMultiUsers(const std::vector<std::string>& id_list);
+
+private:
+    std::shared_ptr<::odb::core::database> _db;
+};
+
+} // namespace im::user

@@ -30,6 +30,21 @@ find_package(spdlog CONFIG REQUIRED)
 add_subdirectory(common/logging)
 add_subdirectory(common/id)
 
+# ODB 持久化层：自动检测编译器与库，检测通过则构建
+find_program(IM_ODB_COMPILER odb)
+find_path(IM_ODB_INCLUDE_DIR odb/database.hxx)
+find_library(IM_ODB_LIBRARY odb)
+find_library(IM_ODB_MYSQL_LIBRARY odb-mysql)
+find_library(IM_MYSQLCLIENT_LIBRARY mysqlclient)
+
+if(IM_ODB_COMPILER AND IM_ODB_INCLUDE_DIR AND IM_ODB_LIBRARY
+   AND IM_ODB_MYSQL_LIBRARY AND IM_MYSQLCLIENT_LIBRARY)
+    add_subdirectory(common/odb)
+    set(IM_ODB_AVAILABLE ON)
+else()
+    message(STATUS "ODB 工具链未检测到，跳过 common/odb（Ubuntu: sudo apt install odb libodb-dev libodb-mysql-dev libmysqlclient-dev）")
+endif()
+
 if(IM_ENABLE_PROTOBUF)
     find_package(Protobuf REQUIRED)
     add_subdirectory(proto)

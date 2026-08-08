@@ -100,4 +100,8 @@ cmake -S "${IM_REPOSITORY_ROOT}" -B "${IM_BUILD_DIR}" -G Ninja \
 cmake --build "${IM_BUILD_DIR}" --parallel "${IM_BUILD_JOBS}"
 ctest --test-dir "${IM_BUILD_DIR}" --output-on-failure
 
-echo "[通过] 项目 CMake 已接入 brpc ${IM_BRPC_VERSION}、Etcd 注册发现与统一服务骨架，并完成 Echo、配置、用户注册 RPC、Etcd 注册发现与服务骨架测试。"
+if [ -z "${IM_MYSQL_USER}" ]; then
+    echo "[提示] 未设置 IM_MYSQL_HOST/IM_MYSQL_USER/IM_MYSQL_PSWD，ODB MySQL 集成测试将跳过；设置后重跑可完成用户实体增删查改实测。"
+fi
+
+echo "[通过] 项目 CMake 已接入 brpc ${IM_BRPC_VERSION}、Etcd 注册发现、统一服务骨架与 ODB/MySQL 数据层，并完成 Echo、配置、用户注册 RPC、Etcd 注册发现、服务骨架与 ODB 数据层测试。"

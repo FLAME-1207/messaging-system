@@ -1,0 +1,42 @@
+set(odb_generated_dir "${CMAKE_CURRENT_BINARY_DIR}/generated")
+set(odb_source "${CMAKE_CURRENT_SOURCE_DIR}/include/im/user/user.hxx")
+set(odb_header "${odb_generated_dir}/user-odb.hxx")
+set(odb_cxx "${odb_generated_dir}/user-odb.cxx")
+
+# 用 ODB 编译器生成 user-odb.hxx / user-odb.cxx，schema 以嵌入式方式随生成代码注册
+add_custom_command(
+    OUTPUT "${odb_header}" "${odb_cxx}"
+    COMMAND "${CMAKE_COMMAND}" -E make_directory "${odb_generated_dir}"
+    COMMAND "${IM_ODB_COMPILER}" -d mysql --std c++11 --generate-query
+            --generate-schema --schema-format embedded
+            --output-dir "${odb_generated_dir}" "${odb_source}"
+    DEPENDS "${odb_source}"
+    COMMENT "生成用户实体 ODB 框架代码"
+    VERBATIM
+)
+
+add_library(im_odb STATIC
+    src/database_factory.cpp
+    src/user_table.cpp
+    "${odb_cxx}"
+)
+
+add_library(im::odb ALIAS im_odb)
+
+target_include_directories(im_odb
+    PUBLIC
+        "${CMAKE_CURRENT_SOURCE_DIR}/include"
+        "${CMAKE_CURRENT_SOURCE_DIR}/include/im/user"
+        "${odb_generated_dir}"
+)
+
+target_link_libraries(im_odb
+    PUBLIC
+        im::logging
+    PRIVATE
+        "${IM_ODB_LIBRARY}"
+        "${IM_ODB_MYSQL_LIBRARY}"
+        "${IM_MYSQLCLIENT_LIBRARY}"
+)
+
+target_compile_options(im_odb PRIVATE -Wall -Wextra)
