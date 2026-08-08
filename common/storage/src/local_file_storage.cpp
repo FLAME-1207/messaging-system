@@ -93,4 +93,8 @@ bool LocalFileStorage::Get(const std::string& file_id, std::string& content, std
     return true;
 } // Get：校验文件 ID 后读取文件内容，成功返回 true（零字节文件内容为空），缺失或非法返回 false 并写入错误信息
 
+const std::string& LocalFileStorage::StoragePath() const {
+    return _storage_path;
+} // StoragePath：返回规范化后的存储目录
+
 } // namespace im::storage
