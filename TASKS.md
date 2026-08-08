@@ -141,6 +141,13 @@
 - [x] 在功能分支实现 `common/odb/` 与测试并完成静态核对
 - [x] Ubuntu 正式验收（安装 ODB/MySQL 依赖后）并 fast-forward 合并
 - [ ] 独立验证 Elasticsearch 客户端与用户索引（当前唯一任务）
+  - [x] 只读核对老师 data_es.hpp、icsearch.hpp、conf 的 es_host 参数与 make_es_object 接线
+  - [x] 输出 `docs/user-service-es.md` 学习说明
+  - [ ] 用户阅读学习说明并回答理解题
+  - 问题 1（uid 作为文档 ID 与覆盖语义）：
+  - 问题 2（keyword 字段 `.keyword` 子字段不存在与查询修正）：
+- [ ] 在功能分支实现 `common/es/` 与测试并完成静态核对
+- [ ] Ubuntu 正式验收（安装 elasticlient/cpr/jsoncpp 与 ES+IK 后）并 fast-forward 合并
 - [ ] 独立验证 Redis 会话和在线状态
 - [ ] 用 MySQL/ODB 仓储替换 `InMemoryUserRepository`，完成真实注册
 - [ ] 同步和查询 Elasticsearch 用户索引
