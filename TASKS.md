@@ -869,3 +869,12 @@
 - 静态验证：`git diff --check` 通过；函数简体中文尾注释与 `_` 前缀命名核对通过
 - 保留文件：`myrealize.md` 未读取、未修改、未暂存
 - 下一步：Ubuntu 22.04 正式验收（预期 CTest 98/98）并 fast-forward 合并
+
+### 2026-08-07 - 用户 - 可替换语音识别模拟服务模块 Linux 验收
+
+- 分支与代码提交：`feature/speech-mock-service`，提交链 `859344f` + `43e7041`；最终状态与 `origin/feature/speech-mock-service` 同步
+- 验证命令：`bash -n scripts/linux/verify_project_brpc.sh`、`IM_BUILD_JOBS=2 bash scripts/linux/verify_project_brpc.sh`、`echo $?`
+- 验证结果：CTest 98/98 通过，0 个失败，总测试时间 17.31 秒；验证脚本退出码为 `0`
+- 标签结果：`brpc` 20 项、`config` 8 项、`etcd` 3 项
+- 回归结论：新增 5 项语音服务测试全部通过，此前 93 项基础、RPC、协议、UUID、Etcd、Channel 与服务骨架测试未回退
+- 阶段结论：可替换语音识别模拟服务验收通过，阶段 3 第一项闭环；剩余工作是提交本验收记录并 fast-forward 合并
