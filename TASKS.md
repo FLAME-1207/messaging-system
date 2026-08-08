@@ -876,6 +876,15 @@
 - 保留文件：`myrealize.md` 未读取、未修改、未暂存
 - 下一步：Ubuntu 22.04 正式验收（预期 CTest 103/103）并 fast-forward 合并
 
+### 2026-08-07 - 用户 - 文件存储服务模块 Linux 验收
+
+- 分支与代码提交：`feature/file-storage-service`，提交链 `6af748b` + `08b6e3d` + `04177d6`（补实现 `StoragePath`）；最终状态与 `origin/feature/file-storage-service` 同步
+- 验证命令：`bash -n scripts/linux/verify_project_brpc.sh`、`IM_BUILD_JOBS=2 bash scripts/linux/verify_project_brpc.sh`、`echo $?`
+- 验证结果：CTest 103/103 通过，0 个失败，总测试时间 22.22 秒；验证脚本退出码为 `0`
+- 标签结果：`brpc` 25 项、`config` 8 项、`etcd` 3 项
+- 回归结论：新增 5 项文件服务测试全部通过，此前 98 项基础、RPC、协议、UUID、Etcd、Channel、服务骨架与语音服务测试未回退
+- 阶段结论：文件存储服务验收通过，阶段 3 低依赖服务（语音模拟、文件存储）闭环；剩余工作是提交本验收记录并 fast-forward 合并
+
 ### 2026-08-07 - Codex - 可替换语音识别模拟服务模块实现
 
 - 分支：`feature/speech-mock-service`；提交链：`859344f`（学习说明）→ 本次实现
