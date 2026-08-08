@@ -104,7 +104,7 @@ Qt 客户端通过 HTTP 向网关发起请求，通过 WebSocket 接收通知；
 3. 再扩充 `user.proto`，不在同一任务中实现全部用户业务；
 4. 依次整理 file、speech、transmite、message、friend、notify、gateway 协议。
 
-第一项 `base.proto` 已合并到 `master@bc1afe6`。用户、文件、语音、消息转发、消息存储、好友和通知协议已分别完成 Linux 验收与合并；通知协议代码 `4b3f884` 通过 Linux CTest 80/80 后随验收记录 fast-forward 合并到 `master@d897e2e`。网关整理随 `master@3c0ab70` 收尾，Qt 公共协议生成入口随 `master@678a1ad` 收尾，UUID/ID 生成模块随 `master@a7e325f` 收尾（CTest 83/83），Etcd 注册发现模块随 `master@a248049` 收尾（CTest 86/86），brpc Channel 管理模块随 `master@5994da4` 收尾（CTest 89/89），统一服务骨架随 `master@667ed71` 收尾（CTest 93/93），阶段 2 公共模块全部闭环。
+第一项 `base.proto` 已合并到 `master@bc1afe6`。用户、文件、语音、消息转发、消息存储、好友和通知协议已分别完成 Linux 验收与合并；通知协议代码 `4b3f884` 通过 Linux CTest 80/80 后随验收记录 fast-forward 合并到 `master@d897e2e`。网关整理随 `master@3c0ab70` 收尾，Qt 公共协议生成入口随 `master@678a1ad` 收尾，UUID/ID 生成模块随 `master@a7e325f` 收尾（CTest 83/83），Etcd 注册发现模块随 `master@a248049` 收尾（CTest 86/86），brpc Channel 管理模块随 `master@5994da4` 收尾（CTest 89/89），统一服务骨架随 `master@667ed71` 收尾（CTest 93/93），可替换语音识别模拟服务随 `master@114e32b` 收尾（CTest 98/98），阶段 2 公共模块与阶段 3 第一项全部闭环。
 
 ### C. 按使用点建立公共模块
 
@@ -135,8 +135,8 @@ Qt 客户端通过 HTTP 向网关发起请求，通过 WebSocket 接收通知；
 
 ## 8. 当前唯一任务
 
-阶段 2 公共模块（UUID/ID、Etcd 注册发现、brpc Channel 管理、统一服务骨架）已全部闭环，CTest 基线为 93/93。当前唯一允许推进的任务是：
+阶段 2 公共模块（UUID/ID、Etcd 注册发现、brpc Channel 管理、统一服务骨架）与阶段 3 第一项（可替换语音识别模拟服务）已全部闭环，CTest 基线为 98/98。当前唯一允许推进的任务是：
 
-> 阶段 3 第一项：可替换的语音识别模拟服务。以统一服务骨架为启动模板，实现老师 `ASRClient` 的可替换模拟版（成功、外部失败、超时和非法音频边界），并完成真实 brpc 服务、Etcd 注册与测试闭环。
+> 阶段 3 第二项：文件存储服务。以统一服务骨架为启动模板，实现老师文件服务的存储能力（上传、下载、缺失文件、空文件和大小边界），并完成真实 brpc 服务、Etcd 注册与测试闭环。
 
-本任务不接入真实语音 SDK，不实现文件、用户、消息或网关服务，不安装新依赖。
+本任务不接入真实对象存储或云厂商 SDK，不实现用户、消息、网关或语音识别服务，不安装新依赖。
