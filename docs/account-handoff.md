@@ -1,6 +1,6 @@
 # 跨账号与新对话交接说明
 
-> 最近核对时间：2026-08-07。最近一次 Linux 验收稳定节点为 brpc Channel 管理模块（CTest 89/89）。阶段 1 公共协议、网关整理、Qt 生成入口、UUID、Etcd 注册发现与 brpc Channel 管理模块已全部闭环；当前唯一任务是阶段 2 第四项：统一服务骨架（gflags → 依赖构造 → brpc Server → Etcd 注册 → 优雅退出）。`myrealize.md` 仍是受保护的私人未跟踪文件。新对话必须以实际 `git status`、`git log` 和 `TASKS.md` 为准。
+> 最近核对时间：2026-08-08。最近一次 Linux 验收稳定节点为 ODB/MySQL 用户数据层（CTest 107/107）。阶段 1 公共协议、阶段 2 公共模块、阶段 3 低依赖服务与阶段 4 第一项已闭环；当前唯一任务是正式验证 Elasticsearch 客户端与用户索引。`myrealize.md` 仍是受保护的私人未跟踪文件。新对话必须以实际 `git status`、`git log` 和 `TASKS.md` 为准。
 
 ## 1. 可直接粘贴到新对话的启动提示词
 
@@ -74,8 +74,8 @@ C:\Users\FLAME\Documents\基于微服务的即时通讯系统
 | 最近课程协议代码节点 | `4b3f884 feat(proto): 实现实时通知notify协议` |
 | 最近完成模块 | ODB/MySQL 用户数据层（`common/odb/`：`User` 实体 + `DatabaseFactory` 连接池 + `UserTable` 仓储）；Linux 107/107、0 失败、总耗时 18.14 秒、退出码 0 |
 | 当前唯一任务 | 阶段 4 第二项：独立验证 Elasticsearch 客户端与用户索引 |
-| 当前分支 | `master`，HEAD 与 `origin/master` 一致（文件存储服务验收记录提交后） |
-| 工作树 | 网关整理文档提交后跟踪文件应干净；仍会保留受保护的私人未跟踪文件 `myrealize.md`，以实际 Git 为准 |
+| 当前分支 | `feature/user-es`，基于 `master/origin/master@42d4139`；ES 实现推送状态以实际 Git 为准 |
+| 工作树 | ES 实现提交后跟踪文件应干净；仍会保留受保护的私人未跟踪文件 `myrealize.md`，以实际 Git 为准 |
 | Linux 仓库 | `~/git/messaging-system` |
 | Linux 环境 | Ubuntu 22.04.5、GCC 11.4.0、CMake 3.22.1 |
 | 服务器资源 | 2 核、约 1.9 GiB 内存、2 GiB Swap；构建并发最多 2 |
@@ -132,21 +132,21 @@ echo $?
 
 - `user.proto` 声明了 11 个 RPC，不表示登录、验证码、资料查询和修改已经实现；业务层目前只实现 `UserRegister` 原型。
 - 注册原型使用 `InMemoryUserRepository`，不会持久化，不保存完整正式用户数据，重启后清空，也没有真实验证码校验。
-- `file.proto` 的 4 个 RPC 已生成并测试，不表示文件服务已启动；没有文件落盘、ID 生成、权限、大小限制或 Etcd 注册。
-- `speech.proto` 的 1 个 RPC 已生成并测试，不表示语音服务已启动；没有模拟或真实 ASR、音频业务校验、Etcd 注册、外部 SDK 或真实密钥。
+- `file.proto` 的 4 个 RPC 已生成并测试，后续已实现 `LocalFileStorage` 与文件服务闭环；当前仍是本地文件存储，不含对象存储、用户权限或云 SDK。
+- `speech.proto` 的 1 个 RPC 已生成并测试，后续已实现可替换的模拟 ASR 服务；仍未接真实 SDK、外部平台或真实密钥。
 - `transmite.proto` 的 1 个 RPC 已生成并测试，不表示消息转发服务已启动；没有成员查询、完整消息业务构造、RabbitMQ 发布、Etcd 注册或网关 WebSocket 推送。
 - `message.proto` 的 3 个 RPC 已生成并测试，不表示消息存储服务已启动；没有 RabbitMQ 消费、MySQL/Elasticsearch/文件写入或历史查询业务。
 - `friend.proto` 的 9 个 RPC 已生成并测试，不表示好友服务已启动；没有关系/申请/会话持久化、用户搜索、成员授权或在线通知业务。
 - `notify.proto` 已完成协议、CMake 和 3 项契约测试，并在 Ubuntu 22.04 通过 CTest 80/80 正式验收（代码节点 `4b3f884`）；它是 WebSocket 通知信封，不是 brpc RPC 服务。
-- 学习过 ES、cpp-httplib、websocketpp、ODB 和 RabbitMQ 的作用与常用接口，不表示它们已经加入 CMake 或业务代码。
+- ODB/MySQL 独立数据层已经验收；Elasticsearch 客户端与用户索引在当前功能分支等待 Linux 验收；cpp-httplib、websocketpp 和 RabbitMQ 尚未正式接入。
 - Qt 是正式交付的一部分，但当前尚未建立 `client/qt/` 骨架。
 
 主要代码入口：
 
 - `proto/base.proto`、`proto/rpc/{user,file,speech,transmite,message,friend,notify}.proto`：已通过 Linux 的公共与内部协议契约；
-- `services/user/`：唯一已有的业务服务原型；
-- `common/logging/`、`common/config/`：已接入的公共模块；
-- `tests/`：已验证完整 CTest 80 项（含 3 项通知协议契约测试）；
+- `services/user/`：当前注册业务原型；`services/speech/` 与 `services/file/`：已验收的低依赖服务；
+- `common/logging/`、`common/config/`、`common/id/`、`common/etcd/`、`common/channel/`、`common/service/`、`common/odb/`：已接入并验收的公共与数据模块；`common/es/`：当前待 Linux 验收模块；
+- `tests/`：当前 Linux 稳定基线为 CTest 107/107，ES 功能分支新增 4 项后预期 111/111；
 - `scripts/linux/verify_project_brpc.sh`：正式 Linux 验收入口。
 
 ## 6. 已建立的关键技术理解
@@ -168,17 +168,17 @@ echo $?
 | 组件 | 当前状态 | 后续作用 |
 |---|---|---|
 | Protobuf、brpc、gflags、spdlog、GTest | 已正式接入并通过 Linux 验收 | 协议、内部 RPC、配置、日志和测试 |
-| Etcd | 未正式接入 | 第一个正式服务前完成注册、发现、上下线和 Channel 生命周期 |
-| MySQL + ODB | 仅学习，未接入 | 正式用户、好友、会话和消息元数据持久化 |
+| Etcd | 已正式接入并通过 Linux 验收 | 服务注册、发现、上下线和 Channel 生命周期 |
+| MySQL + ODB | 独立用户数据层已通过 Linux 验收，尚未替换注册内存仓储 | 正式用户、好友、会话和消息元数据持久化 |
 | Redis | 未接入 | 登录会话、在线状态、验证码和网关鉴权 |
-| Elasticsearch | 仅学习，未接入 | 用户搜索与文字消息搜索 |
+| Elasticsearch | 用户客户端与索引已实现，等待 Linux 7.17.21 + IK 验收；尚未接业务 | 用户搜索与文字消息搜索 |
 | RabbitMQ + AMQP-CPP | 服务器做过准备，代码未接入；实际 RabbitMQ/AMQP-CPP 版本仍待确认 | 解耦消息实时转发与异步持久化 |
 | cpp-httplib | 仅学习，未接入 | 网关 HTTP POST 入口 |
 | websocketpp | 仅学习，未接入 | 网关向在线 Qt 客户端主动推送 |
 | Qt 6 | 已确定技术路线，尚未建骨架 | Windows 桌面客户端和最终演示 |
 | 短信 DMS / 语音 ASR | 不接入真实密钥 | 先使用可替换模拟实现，核心链路稳定后再评估真实 SDK |
 
-不要因为服务器上曾准备 RabbitMQ/AMQP-CPP 就提前开展消息业务，也不要一次安装 Elasticsearch、ODB、httplib 和 websocketpp。
+不要因为服务器上曾准备 RabbitMQ/AMQP-CPP 就提前开展消息业务；当前只安装 Elasticsearch 阶段所需依赖，不提前安装 Redis、httplib 或 websocketpp。
 
 已经学习过、后续按使用点复习的常见接口与区别：
 
@@ -222,13 +222,13 @@ echo $?
 
 ## 10. 下一阶段建议路线
 
-brpc Channel 管理模块已闭环（CTest 89/89，对齐老师 `channel.hpp`）。阶段 2 公共模块下一项为统一服务骨架，当前唯一任务是固化 `common/service/`：
+ODB/MySQL 用户数据层已闭环（CTest 107/107）。当前唯一任务是完成 Elasticsearch 客户端与用户索引的正式 Linux 验收：
 
-1. Codex 只读核对老师各服务 `main.cc` 的启动模板与配置项，输出 `docs/service-skeleton.md`；
-2. 用户阅读学习说明并回答理解题；
-3. 通过后在功能分支实现公共骨架与测试，Ubuntu 正式验收并 fast-forward 合并。
+1. Codex 在 `feature/user-es` 完成 `common/es/`、4 项测试、CMake 与验收脚本并推送；
+2. 用户按 `docs/user-service-es.md` 安装固定 elasticlient/CPR、Elasticsearch 7.17.21 与同版本 IK；
+3. Ubuntu 运行正式脚本，确认 CTest 111/111 且两项 ES 集成不 Skip，再登记结果并 fast-forward 合并。
 
-后续公共模块按低依赖服务（语音模拟、文件）推进。真实语音 SDK 必须继续等待核心聊天链路稳定；RabbitMQ、HTTP/WebSocket、MySQL/ODB、Redis、Elasticsearch 也只在紧邻使用它们的业务阶段接入。
+下一项才是 Redis 会话与在线状态。真实语音 SDK、RabbitMQ 和 HTTP/WebSocket 继续等待对应业务阶段，不与当前任务并行接入。
 
 当前本地老师参考仓库可能是部分克隆，部分后续文件对象尚未缓存。正式实施前必须重新读取固定提交的原始协议；若读取触发网络失败，应报告阻塞并在网络恢复后重试，不能凭文件名或记忆补写字段。
 
@@ -240,12 +240,12 @@ brpc Channel 管理模块已闭环（CTest 89/89，对齐老师 `channel.hpp`）
 - [ ] 已运行 `git status --short --branch`；
 - [ ] 已运行 `git log -5 --oneline --decorate`；
 - [ ] 已确认 `master` 与 `origin/master` 的真实关系；
-- [ ] 已确认稳定基线记录为 brpc Channel 管理模块（CTest 89/89），并以实际 Git 结果校正；
+- [ ] 已确认稳定基线记录为 ODB/MySQL 用户数据层（CTest 107/107），并以实际 Git 结果校正；
 - [ ] 已读取 `TASKS.md` 的唯一任务和多 AI 所有权；
 - [ ] 已确认 `myrealize.md` 是受保护的私人未跟踪文件，不读取、不修改、不暂存；
 - [ ] 已区分“协议完成”“业务实现完成”“组件已接入”三种状态；
-- [ ] 已确认当前 Linux 完整回归基线为 89/89，brpc Channel 管理模块已闭环；
-- [ ] 已确认当前唯一任务为固化统一服务骨架（`common/service/`：gflags → 依赖构造 → brpc Server → Etcd 注册 → 优雅退出，不实现具体业务服务）；
+- [ ] 已确认当前 Linux 完整回归基线为 107/107，ODB/MySQL 用户数据层已闭环；
+- [ ] 已确认当前唯一任务为正式验证 `common/es/` 客户端与用户索引，不接完整用户业务；
 - [ ] 已确认 Linux 正式验证目录和 2 并发限制；
 - [ ] 已说明当前小任务、明确不做项和验收标准；
 - [ ] 获得用户确认前没有修改代码、安装组件或创建 Git 提交。

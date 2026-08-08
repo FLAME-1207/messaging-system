@@ -6,8 +6,8 @@
 
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
-| 用户 | Ubuntu 22.04 执行阶段 4 第二项正式验收 | 验收命令执行与结果回传 | 待启动 |
-| Codex | 核对老师 Elasticsearch 客户端与用户索引并规划接入 | `docs/user-service-es.md`、`common/es/`、`tests/` 与必要状态文档 | 待启动 |
+| 用户 | Ubuntu 22.04 执行阶段 4 第二项正式验收 | 验收命令执行与结果回传 | 待执行 |
+| Codex | 实现并静态核对 Elasticsearch 客户端与用户索引 | `docs/user-service-es.md`、`common/es/`、`tests/` 与必要状态文档 | 实现完成，待 Linux 验收 |
 | 另一个 AI | 暂未分配；不得修改当前任务文件 | 暂不修改 | 待分配 |
 
 ## 当前项目位置
@@ -51,32 +51,32 @@
 
 尚未完成：
 
-- [ ] 其余正式协议
-- [ ] Etcd、MySQL/ODB、Redis、Elasticsearch 等正式数据与服务框架
+- [ ] Redis、Elasticsearch 等尚未完成 Linux 验收的数据组件
+- [ ] 正式用户、好友、消息转发与消息存储等业务服务
 - [ ] 课程 7 个服务的业务闭环、网关、Qt 联调和 Docker 部署
 
-## 当前唯一任务：文件存储服务
+## 当前唯一任务：Elasticsearch 客户端与用户索引
 
-目标：以老师固定提交 `0238559` 的文件存储子服务（`code/server/file/`）与公共工具（`code/server/common/utils.hpp` 的 readFile/writeFile）为唯一依据，落地 `common/storage/`（可替换的 `LocalFileStorage`：Put 生成 UUID 文件 ID、Get 区分缺失与零字节文件）与 `services/file/`（`FileServiceImpl` 对齐老师 4 个 RPC + 统一骨架 `main`），覆盖上传、下载、缺失文件、空文件和大小边界；不接对象存储或云 SDK、不装新依赖。
+目标：以老师固定提交 `0238559` 的 `code/server/common/data_es.hpp`、`icsearch.hpp` 与用户服务 `es_host` 接线为课程依据，落地 `common/es/` 的客户端工厂和用户索引，覆盖合法 mapping、文档写入/覆盖、手机号/用户 ID/中文昵称搜索、排除列表、缺失索引与空结果；只验证独立数据层，不接注册/登录业务、Redis 或短信。
 
-允许修改：`docs/file-service.md`、`common/storage/`、`services/file/`、`tests/`、根 `CMakeLists.txt`、`TASKS.md`、`README.md`、`docs/course-roadmap.md`、`docs/account-handoff.md`。老师仓库只读；已验收模块与业务代码保持冻结。
+允许修改：`docs/user-service-es.md`、`common/es/`、`tests/`、根 `CMakeLists.txt`、`scripts/linux/verify_project_brpc.sh`、`TASKS.md`、`README.md`、`docs/course-roadmap.md`、`docs/account-handoff.md`。老师仓库只读；已验收模块与业务代码保持冻结。
 
 实现验收条件：
 
-- `LocalFileStorage` 构造 mkdir + 规范化末尾斜杠；`Put` 用 `im::id::Uuid()` 生成文件 ID 并返回，失败返回空 + err；`Get` 返回 `bool` + 内容 + err，成功（含零字节空文件）返回 true，缺失返回 false + err；
-- `FileServiceImpl` 对齐老师 `Get/Put Single/Multi` 四个 RPC 逻辑，只依赖 `LocalFileStorage` 抽象；`services/file` 的 `main` 复用 `im::service` 统一骨架，`storage_path` 为服务特有 gflags，实例 key 与端口对齐老师（`/service/file_service/instance`、`10002`）；
-- 安全防御（不替换架构）：`Get` 校验文件 ID 必须为 UUID 生成格式，拒绝 `..`、`/` 等路径穿越字符；
-- 测试起真实 brpc Server + 临时 Etcd 验证上传/下载 RPC 往返；既有 98 项回归不回退（新增 5 项后预期 CTest 103/103）。
+- `ESClientFactory::Create` 校验节点列表、补齐末尾 `/`，使用有限连接/请求超时且保持懒连接；
+- `UserIndex::CreateIndex` 调用真正的 `PUT /{index}`，生成 ES 7.17 合法的五字段 mapping；`AppendData` 以 uid 为文档 ID 实现覆盖；`Search` 对 keyword 使用 term、对昵称使用 match，并用 must_not terms 排除用户；
+- 真实测试使用 `im_user_test_<pid>_<nanosecond>` 唯一索引，前后只精确删除同名索引，写入后显式 `_refresh`，绝不触碰默认 `user` 索引；
+- 两项纯 JSON 测试 + 两项真实 Elasticsearch/IK 集成测试；既有 107 项回归不回退，预期 CTest 111/111，真实 ES 两项不得 Skip。
 
-本任务禁止：接入对象存储或云 SDK；修改协议、Etcd、Channel、Service 骨架、既有公共模块或既有测试；安装新依赖。
+本任务禁止：接入完整用户业务、Redis、短信或消息索引；修改协议、Etcd、Channel、Service 骨架、ODB 数据层、既有公共模块或既有测试；使用通配符删除 Elasticsearch 索引。
 
 当前推进状态：
 
-- [x] 只读核对老师 file 服务 RPC 实现、readFile/writeFile 工具、conf 与配置项
-- [x] 输出 `docs/file-service.md` 学习说明
-- [x] 用户阅读学习说明并回答理解题（封装注入可替换与解耦、Get 用 bool 区分文件对象是否存在）
-- [x] 在功能分支实现 `common/storage/`、`services/file/` 与测试并完成静态核对
-- [ ] Ubuntu 正式验收并 fast-forward 合并
+- [x] 只读核对老师 `data_es.hpp`、`icsearch.hpp`、conf 与 `make_es_object` 接线
+- [x] 输出 `docs/user-service-es.md` 学习说明并登记课程代码的 ES 7.17 兼容性修正
+- [ ] 用户阅读学习说明并回答理解题
+- [x] 在功能分支实现 `common/es/` 与测试并完成静态核对
+- [ ] Ubuntu 安装 elasticlient/CPR/JsonCpp 与 Elasticsearch 7.17.21 + IK 后正式验收并 fast-forward 合并
 
 ### 2026-08-07 - 用户 - brpc Channel 管理模块 Linux 验收
 
@@ -111,7 +111,7 @@
 - [x] 对齐并测试好友管理 RPC
 - [x] 快速学习并对齐 WebSocket 通知协议
 - [x] 最后整理网关 HTTP 路径、请求/响应正文和 WebSocket 通知协议（`master@4248456`）
-- [ ] 建立 Qt 可复用的公共协议生成入口，保持客户端与内部 RPC 边界
+- [x] 建立 Qt 可复用的公共协议生成入口，保持客户端与内部 RPC 边界（`master@678a1ad`）
 
 验收：每次只改一组协议；C++ 生成成功；正常、截断、字段存在性和 oneof 边界测试通过；Linux 干净构建通过。
 
@@ -935,3 +935,14 @@
 - 合并方式：核对祖先关系后执行 `git merge --ff-only feature/user-odb-mysql`，随后推送 `master`
 - 保留文件：未跟踪的用户文件 `myrealize.md` 未读取、未暂存、未提交
 - 阶段结论：ODB/MySQL 用户数据层闭环；当前唯一任务切换为阶段 4 第二项：独立验证 Elasticsearch 客户端与用户索引
+
+### 2026-08-08 - Codex - Elasticsearch 客户端与用户索引实现
+
+- 分支：`feature/user-es`；课程依据：老师仓库固定提交 `0238559` 的 `data_es.hpp`、`icsearch.hpp` 与用户服务 `es_host` 接线
+- 实现：`ESClientFactory`（节点校验、末尾斜杠、2 秒连接/6 秒请求超时）与 `UserIndex`（真正的 `PUT /{index}` 建索引、uid 文档 ID 写入/覆盖、手机号/uid 精确搜索、中文昵称分词搜索、排除列表、响应转 `User`）；同一 `UserIndex` 对固定版本 elasticlient 的请求加锁，避免并发共享客户端的数据竞争
+- 兼容性修正：去掉 keyword 的非法 analyzer、用 `index:false` 代替标量字段非法 enabled、查询直接使用 keyword 字段而非不存在的 `.keyword` 子字段；不改变老师五字段结构与 `AppendData(uid, phone, nickname, description, avatar_id)` 顺序
+- 测试：2 项纯 JSON/输入边界 + 2 项真实 ES 集成；真实测试使用 PID+纳秒唯一索引、精确删除、显式 refresh，并覆盖同客户端并发写入、中文搜索、排除、同 uid 覆盖、缺失索引、空结果与空关键字
+- 接线：`IM_ENABLE_ES` 默认关闭；显式开启时要求同一固定前缀的 elasticlient 2.1.0 + CPR 1.5.1 共享库、JsonCpp、ODB 用户实体，并新增 `im_es_tests` 标签 `es;elasticsearch`
+- 静态验证：新增生产源和测试均通过 C++17 + 固定 elasticlient 真实头文件的 `-fsyntax-only`；`bash -n`、`git diff --check` 与 ES=ON（含测试目标）的全新 CMake 配置通过；正式依赖编译和真实 ES 请求留待 Ubuntu
+- 保留文件：`myrealize.md` 未读取、未修改、未暂存
+- 下一步：Ubuntu 22.04 安装固定依赖与 Elasticsearch 7.17.21 + 同版本 IK，执行正式脚本，预期 CTest 111/111 且两项 ES 集成不得 Skip

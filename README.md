@@ -4,13 +4,13 @@
 
 ## 当前状态
 
-项目已完成 CMake、GTest、spdlog、gflags、Protobuf 与 brpc 基础闭环，并加入用户名注册 RPC、线程安全内存仓储和真实 brpc 集成测试。该实现只是验证分层与 RPC 的原型：数据不会持久化，也尚未接入老师用户服务使用的 Redis、Elasticsearch 和文件服务。阶段 2 公共模块已全部闭环：UUID/ID 生成（CTest 83/83）、Etcd 注册发现（CTest 86/86）、brpc Channel 管理（CTest 89/89）、统一服务骨架（CTest 93/93）；阶段 3 低依赖服务（可替换语音识别模拟服务 CTest 98/98、文件存储服务 CTest 103/103）也已闭环；阶段 4 第一项 ODB/MySQL 用户数据层（CTest 107/107）已闭环。
+项目已完成 CMake、GTest、spdlog、gflags、Protobuf 与 brpc 基础闭环，并加入用户名注册 RPC 和真实 brpc 集成测试。当前注册 RPC 仍使用线程安全内存仓储，但可替换语音识别模拟服务、本地文件存储服务以及独立的 ODB/MySQL 用户数据层已经分别实现和验收；它们尚未接入完整用户业务。阶段 4 第二项的 Elasticsearch 客户端与用户索引已在 `feature/user-es` 实现，等待 Ubuntu 22.04 的 ES 7.17.21 + IK 正式验收。
 
 Ubuntu 22.04 已完成全部阶段 1 协议、阶段 2 公共模块、阶段 3 低依赖服务与阶段 4 第一项的干净构建验收：好友协议 CTest 77/77、通知协议 80/80、UUID 83/83、Etcd 注册发现 86/86、brpc Channel 管理 89/89、统一服务骨架 93/93、语音识别模拟服务 98/98、文件存储服务 103/103、ODB/MySQL 用户数据层 107/107（退出码 0）。
 
-课程用户、文件、语音、消息转发、消息存储、好友、通知协议、网关整理和 Qt 生成入口（`master@678a1ad`）都已收尾；UUID/ID、Etcd 注册发现、brpc Channel 管理、统一服务骨架、可替换语音识别模拟服务、文件存储服务与 ODB/MySQL 用户数据层分别随 `master@a7e325f`、`master@a248049`、`master@5994da4`、`master@667ed71`、`master@114e32b`、`master@4ebeac3` 及本次验收闭环。当前唯一任务是阶段 4 第二项：独立验证 Elasticsearch 客户端与用户索引。
+课程用户、文件、语音、消息转发、消息存储、好友、通知协议、网关整理和 Qt 生成入口（`master@678a1ad`）都已收尾；UUID/ID、Etcd 注册发现、brpc Channel 管理、统一服务骨架、可替换语音识别模拟服务、文件存储服务与 ODB/MySQL 用户数据层分别随 `master@a7e325f`、`master@a248049`、`master@5994da4`、`master@667ed71`、`master@114e32b`、`master@4ebeac3` 与 `master@42d4139` 闭环。当前唯一任务是阶段 4 第二项：正式验证 Elasticsearch 客户端与用户索引。
 
-用户协议已合并到 `master@cec1d62`，文件协议已合并到 `master@0d7b8a5`，语音协议已合并到 `master@f99112a`，消息转发协议已在 `9cdff2e` 通过 66 项 Linux 回归并快进合并，消息存储协议已随 `888629e` 完成 73 项 Linux 回归与快进合并，好友协议已随 `8933cc5` 完成 77 项回归，通知协议已随 `d897e2e` 完成 80 项回归。当前仍未实现文件落盘、语音识别、消息转发或消息存储服务、网关、Etcd 注册或完整用户服务，也未接入真实语音 SDK 和 Qt 客户端工程。
+用户协议已合并到 `master@cec1d62`，文件协议已合并到 `master@0d7b8a5`，语音协议已合并到 `master@f99112a`，消息转发协议已在 `9cdff2e` 通过 66 项 Linux 回归并快进合并，消息存储协议已随 `888629e` 完成 73 项 Linux 回归与快进合并，好友协议已随 `8933cc5` 完成 77 项回归，通知协议已随 `d897e2e` 完成 80 项回归。当前仍未完成消息转发/存储与好友业务服务、网关、Redis 会话、完整用户服务、真实语音 SDK 和 Qt 客户端工程；独立数据组件完成不等于已经接入上述业务闭环。
 
 ## 路线入口
 
@@ -88,7 +88,7 @@ bash -n scripts/linux/verify_project_brpc.sh
 bash scripts/linux/verify_project_brpc.sh
 ```
 
-该脚本会干净构建项目，并运行基础、Protobuf、Echo、配置解析、用户注册真实 RPC、`base.proto`、用户协议、文件协议、语音协议、消息转发、消息存储、好友和通知协议契约测试。通知协议代码 `4b3f884` 已在 Ubuntu 22.04 上通过 80/80 测试并随验收记录合并。`IM_ENABLE_BRPC` 默认仍为 `OFF`，不会影响 Windows 客户端和未安装 brpc 的基础构建。
+该脚本会干净构建项目，并运行基础、Protobuf、Echo、配置解析、用户注册真实 RPC、各组协议契约、公共模块、低依赖服务以及当前数据层测试。当前功能分支上的脚本还会强制验证 Elasticsearch 7.17.21 与 IK；运行前请按 `docs/user-service-es.md` 安装依赖并设置 `IM_ES_HOST`。`IM_ENABLE_BRPC` 与 `IM_ENABLE_ES` 默认仍为 `OFF`，不会影响 Windows 客户端和未安装正式依赖的基础构建。
 
 启用 brpc 时同时提供以下 gflags RPC 服务配置：
 
@@ -147,6 +147,7 @@ g++ -std=c++17 -Wall -Wextra -Wpedantic apps\bootstrap\main.cpp -o build\manual\
 - `docs/uuid-id.md`：全系统唯一 ID 生成模块、进程内唯一边界与验证码工具。
 - `docs/etcd-discovery.md`：Etcd 服务注册/发现与上下线、租约机制与 key 约定。
 - `docs/channel-manager.md`：brpc Channel 管理、RR 轮转、服务上下线与按需关注。
+- `docs/user-service-es.md`：Elasticsearch 客户端、用户索引 mapping/query 修正、依赖安装与 Linux 验收命令。
 - `docs/collaboration.md`：日常协作和任务交接格式。
 
 客户端跟随老师仓库使用 Qt 6 + Qt Widgets，目标平台为 Windows；在公共协议稳定后创建骨架，并按网关开放的业务逐项接入。

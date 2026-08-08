@@ -232,3 +232,26 @@ if(IM_ODB_AVAILABLE)
         PROPERTIES LABELS "odb;mysql"
     )
 endif()
+
+if(TARGET im_es)
+    add_executable(im_es_tests
+        es_user_index_test.cpp
+    )
+
+    target_link_libraries(im_es_tests
+        PRIVATE
+            im::es
+            im::logging
+            Threads::Threads
+            ${IM_CPR_LINK_TARGET}
+            ${IM_JSONCPP_LINK_TARGET}
+            GTest::gtest
+    )
+
+    target_compile_options(im_es_tests PRIVATE -Wall -Wextra -Wpedantic)
+
+    gtest_discover_tests(im_es_tests
+        DISCOVERY_MODE PRE_TEST
+        PROPERTIES LABELS "es;elasticsearch"
+    )
+endif()

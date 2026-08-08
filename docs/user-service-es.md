@@ -20,8 +20,8 @@
 
 | 类 | 作用 | 最终请求 |
 |---|---|---|
-| `ESIndex` | 建索引 | `PUT /{index}/{type}/{id}`，body 含 `settings.analysis`（IK 分词器）与 `mappings.properties` |
-| `ESInsert` | 写文档 | `PUT /{index}/{type}/{id}`，body 是文档 JSON |
+| `ESIndex` | 老师意图为建索引，实际调用了写文档 API | `POST /{index}/{type}/{id}`，body 被当作普通文档而不是 mapping |
+| `ESInsert` | 写文档 | `POST /{index}/{type}/{id}`，body 是文档 JSON |
 | `ESRemove` | 删文档 | `DELETE /{index}/{type}/{id}` |
 | `ESSearch` | 查询 | `POST /{index}/{type}/_search`，body 是 bool 查询 |
 
@@ -31,19 +31,21 @@
 - 每个操作先 `Serialize`（jsoncpp StreamWriter，`emitUTF8` 开启）构造 body，再 try-catch 发请求，**状态码不在 200~299 或抛异常都返回 false/空结果**；
 - 默认 type 是 `_doc`（ES 7 兼容写法）。
 
+这里必须区分写文档与建索引端点：固定版本 elasticlient 的 `index()` 使用 `POST /{index}/{type}/{id}` 写文档，真正创建索引应通过公开的 `performRequest(PUT, index_name, mapping_body)` 调用 `PUT /{index}`。本项目按后者实现，否则 ES 自动建索引时只会动态映射一篇名为 `default_index_id` 的错误文档。
+
 ### 2.2 data_es.hpp：ESUser
 
 `ESClientFactory::create(host_list)`：把 conf 的 es_host 包成 `std::vector<std::string>`，`make_shared<elasticlient::Client>(host_list)`，**构造时不连 ES**（懒连接，首次请求才建立）。
 
 `ESUser` 三个方法，索引名固定 `user`：
 
-- **createIndex**：链式 append 五个字段后 `.create()`：
-  - `user_id`：keyword（精确）＋ enabled
+- **createIndex**：课程代码链式 append 五个字段后 `.create()`；本项目保留字段意图并生成 ES 7.17 合法 mapping：
+  - `user_id`：keyword（精确）
   - `nickname`：**默认 text + ik_max_word 中文分词**
   - `phone`：keyword
-  - `description`：text + standard
-  - `avatar_id`：keyword
-- **appendData(uid, phone, nickname, description, avatar_id)**：把五个字段用 **uid 作为文档 ID** 写入（`ESInsert(...).insert(uid)`），重复写入同一 uid 即覆盖；
+  - `description`：text + standard，`index:false`（保留在 `_source`，不参与搜索）
+  - `avatar_id`：keyword，`index:false`（保留在 `_source`，不参与搜索）
+- **appendData(uid, phone, nickname, description, avatar_id)**：按老师接口顺序接收五个字段，并用 **uid 作为文档 ID** 写入（`ESInsert(...).insert(uid)`），重复写入同一 uid 即覆盖；
 - **search(key, uid_list)**：`ESSearch` 三个 `should_match`（phone / user_id / nickname 任一命中）+ 一个 `must_not_terms`（排除已在好友列表的 uid），返回 `hits.hits` 数组并逐个解析成 `User`。
 
 ### 2.3 conf 与接线
@@ -58,15 +60,19 @@
 
 ### 3.1 elasticlient：ES 的轻量 HTTP 客户端
 
-elasticlient 是基于 cpr 的 ES 客户端库（源码编译，GitHub `elasticlient/elasticlient`）。核心 API：
+elasticlient 是基于 cpr 的 ES 客户端库（源码编译，官方仓库 `seznam/elasticlient`，本项目固定提交 `d68e30e` / 内部版本 2.1.0）。核心 API：
 
 ```cpp
 elasticlient::Client client({ "http://127.0.0.1:9200/" });
 auto rsp = client.index("user", "_doc", "uid-1", "{...json body...}");
-// rsp.status_code（int）、rsp.text（响应正文）
+auto create_rsp = client.performRequest(
+    elasticlient::Client::HTTPMethod::PUT, "user", "{...mapping body...}");
+// rsp.status_code（HTTP 状态码）、rsp.text（响应正文）
 ```
 
 它只负责"发 HTTP + 返回原始响应"，**索引/文档的语义完全由我们拼的 JSON 决定**。
+
+该固定版本客户端内部复用可变的 cpr Session 与节点游标，没有公开线程安全保证。本项目的 `UserIndex` 用成员互斥锁串行保护同一客户端上的 Create/Append/Search 请求，避免未来被并发 brpc handler 共享时发生数据竞争。
 
 ### 3.2 jsoncpp 与 JSON 拼接
 
@@ -78,11 +84,13 @@ mapping、文档、查询都是 `Json::Value` 拼出来的。`Serialize` 开启 
 
 ## 4. 关键边界与修正（学习记录）
 
-对照老师实现，有三处会影响可运行性，我们落地时修正并在 TASKS 登记，**不改变老师的数据结构与查询语义**：
+对照老师实现，有五处会影响可运行性。本项目只修正 HTTP 端点和 ES 7.17 mapping/query 合法性，**不改变老师的五字段数据结构与用户搜索语义**：
 
-1. **keyword 字段的 `.keyword` 子字段不存在**：`phone`/`user_id` 在 mapping 里是 keyword 类型，只有 text 类型字段才有自动 `.keyword` 子字段。老师 search 里 `append_should_match("phone.keyword", key)` / `"user_id.keyword"` 会因字段不存在导致查询失败或空结果。修正：直接查 `phone` / `user_id`（keyword 字段支持精确匹配），`nickname` 保持 text 分词查询。
-2. **analyzer 对 keyword 无效**：keyword 类型不参与分词，`append("user_id", "keyword", "standard", ...)` 里的 analyzer 参数被 ES 忽略。保留老师写法，但要理解它不生效。
-3. **createIndex 幂等**：`PUT /user` 重复创建同索引返回 400（resource_already_exists），老师返回 false 仅记日志。独立验证时测试先删索引再建，保证可重复运行。
+1. **建索引端点错误**：`Client::index()` 只写文档；改用 `performRequest(PUT, index_name, body)` 调用 Create Index API，并在真实测试中读取 `GET /{index}/_mapping` 证明 mapping 生效。
+2. **keyword 字段的 `.keyword` 子字段不存在**：`phone`/`user_id` 已直接映射为 keyword。查询直接使用 `phone` / `user_id` 的 `term` 精确匹配，`nickname` 保持 text 的 `match` 分词查询。
+3. **keyword 上的 analyzer 是非法参数**：它不是“被忽略”，而会令正确的 Create Index API 返回 400；因此 keyword 只声明 `type`，不写 `analyzer`。
+4. **标量字段不能使用 enabled**：`enabled` 只适用于顶层 mapping 或 object 字段。课程中希望不参与检索的 `description` / `avatar_id` 改用合法的 `index:false`，内容仍保留在 `_source` 并可回填 `User`。
+5. **createIndex 非幂等**：`PUT /user` 重复创建同索引返回 400（resource_already_exists）。真实测试使用可注入的 `im_user_test_<pid>_<nanosecond>` 索引名，并在前后只精确删除该索引，绝不操作默认 `user` 或使用通配符。
 
 ## 5. 实现方案：common/es/
 
@@ -91,51 +99,106 @@ mapping、文档、查询都是 `Json::Value` 拼出来的。`Serialize` 开启 
 ```
 common/es/
   include/im/es/es_client_factory.h    // ESClientFactory::Create(host_list) → elasticlient::Client（懒连接）
-  include/im/es/user_index.h           // UserIndex：createIndex / appendData / search（对齐老师 ESUser）
+  include/im/es/user_index.h           // UserIndex：CreateIndex / AppendData / Search（对齐老师 ESUser）
+  include/im/es/detail/user_index_json.h // 可独立测试的 mapping/query JSON 构造
   src/es_client_factory.cpp
   src/user_index.cpp
   CMakeLists.txt                       // 链接 elasticlient/cpr/jsoncpp
 ```
 
-- `UserIndex::search` 返回 `std::vector<im::user::User>`（复用已有 `common/odb` 的 `User` 实体），修正第 4 节的查询字段；
-- 请求 JSON 的 `Serialize`/`UnSerialize` 做成 `common/es` 内部工具（对齐 icsearch.hpp 的 emitUTF8 行为）；
-- 测试 4 项：mapping JSON 结构与查询 body 校验（纯逻辑，不连 ES）+ 真实 ES 建索引→写入→查询闭环、缺失索引/空结果边界（`IM_ES_HOST` 环境变量门控，缺失则 SKIP，同 MySQL 模式）；
-- 根 CMake 自动检测 ES 依赖与 `IM_ENABLE_ES`，验证脚本同步提示。
+- `UserIndex::Search` 返回 `std::vector<im::user::User>`（复用已有 `common/odb` 的 `User` 实体），因此 `im::es` 公开依赖 `im::odb`；
+- JSON 序列化继续使用 jsoncpp 的 `emitUTF8`，mapping/query builder 由生产代码与纯逻辑测试共用；
+- `UserIndex` 默认索引名为课程约定的 `user`，仅允许调用方注入测试索引名以避免污染真实数据；
+- 测试 4 项：mapping 与查询 body 两项纯逻辑测试，加两项 `IM_ES_HOST` 门控的真实 ES 集成测试；直接运行测试程序时只有环境变量缺失才 SKIP，显式配置却连接失败会令测试失败；正式验收脚本则强制要求 `IM_ES_HOST` 且先实测 ES 与 IK，不允许静默跳过；
+- `IM_ENABLE_ES` 默认 `OFF`；显式设为 `ON` 后缺少 ODB、elasticlient、cpr 或 jsoncpp 会在 CMake 配置阶段直接失败，不会静默漏测。
 
 ## 6. Ubuntu 22.04 依赖安装（用户执行，正式验收前）
 
 ```bash
-# 1) jsoncpp（apt 直接有）
-sudo apt install -y libjsoncpp-dev
+# 1) 系统开发依赖
+sudo apt-get update
+sudo apt-get install -y build-essential cmake ninja-build git pkg-config \
+  ca-certificates curl wget gnupg libcurl4-openssl-dev libjsoncpp-dev
 
-# 2) cpr（Ubuntu 22.04 无 libcpr-dev，源码编译 1.10.5）
-git clone -b 1.10.5 https://github.com/libcpr/cpr.git /tmp/cpr
-cmake -S /tmp/cpr -B /tmp/cpr/build -DCPR_USE_SYSTEM_CURL=ON -DCPR_BUILD_TESTS=OFF
-cmake --build /tmp/cpr/build --parallel 2 && sudo cmake --install /tmp/cpr/build
+# 2) elasticlient 2.1.0 + 它固定的 CPR 1.5.1 子模块
+if [ ! -d /tmp/im-elasticlient-d68e30e/.git ]; then
+  git clone https://github.com/seznam/elasticlient.git /tmp/im-elasticlient-d68e30e
+fi
+git -C /tmp/im-elasticlient-d68e30e checkout d68e30e382b5f2817be8cd901494736b26d4896e
+git -C /tmp/im-elasticlient-d68e30e submodule update --init external/cpr
+cmake -S /tmp/im-elasticlient-d68e30e -B /tmp/im-elasticlient-d68e30e/build \
+  -DUSE_SYSTEM_CPR=NO -DUSE_SYSTEM_JSONCPP=YES \
+  -DBUILD_ELASTICLIENT_TESTS=NO -DBUILD_ELASTICLIENT_EXAMPLE=NO \
+  -DBUILD_SHARED_LIBS=YES
+cmake --build /tmp/im-elasticlient-d68e30e/build --parallel 1
+sudo cmake --install /tmp/im-elasticlient-d68e30e/build --prefix /opt/im-deps/es
+echo '/opt/im-deps/es/lib' | sudo tee /etc/ld.so.conf.d/im-es-deps.conf
+sudo ldconfig
 
-# 3) elasticlient（源码编译）
-git clone https://github.com/elasticlient/elasticlient.git /tmp/elasticlient
-cmake -S /tmp/elasticlient -B /tmp/elasticlient/build
-cmake --build /tmp/elasticlient/build --parallel 2 && sudo cmake --install /tmp/elasticlient/build
+# 3) 课程固定 Elasticsearch 7.17.21（使用 signed-by，避免已弃用的 apt-key）
+wget -qO - https://artifacts.elastic.co/GPG-KEY-elasticsearch | \
+  sudo gpg --dearmor --yes -o /usr/share/keyrings/elasticsearch-keyring.gpg
+echo "deb [signed-by=/usr/share/keyrings/elasticsearch-keyring.gpg] https://artifacts.elastic.co/packages/7.x/apt stable main" | \
+  sudo tee /etc/apt/sources.list.d/elasticsearch-7.x.list
+sudo apt-get update
+sudo apt-get install -y elasticsearch=7.17.21
 
-# 4) Elasticsearch 7.17.16 + IK 分词插件（版本必须匹配）
-wget https://artifacts.elastic.co/downloads/elasticsearch/elasticsearch-7.17.16-linux-x86_64.tar.gz
-tar -xzf elasticsearch-7.17.16-linux-x86_64.tar.gz -C ~/git
-cd ~/git/elasticsearch-7.17.16
-./bin/elasticsearch-plugin install https://github.com/medcl/elasticsearch-analysis-ik/releases/download/v7.17.16/elasticsearch-analysis-ik-7.17.16.zip
-./bin/elasticsearch -d          # 后台启动
-curl http://127.0.0.1:9200/     # 验证 {"tagline":"You Know, for Search"...}
+# 4) 安装严格同版本 IK（已安装时不重复下载）
+if ! sudo /usr/share/elasticsearch/bin/elasticsearch-plugin list | grep -Fxq analysis-ik; then
+  sudo /usr/share/elasticsearch/bin/elasticsearch-plugin install --batch \
+    https://get.infini.cloud/elasticsearch/analysis-ik/7.17.21
+fi
+sudo grep -Fx 'elasticsearch.version=7.17.21' \
+  /usr/share/elasticsearch/plugins/analysis-ik/plugin-descriptor.properties
+
+# 5) 约 1.9 GiB 的课程服务器限制 ES 堆为 512 MiB
+printf '%s\n' '-Xms512m' '-Xmx512m' | \
+  sudo tee /etc/elasticsearch/jvm.options.d/im-test.options
+
+# 6) 在 /etc/elasticsearch/elasticsearch.yml 中确认以下两项后重启
+# network.host: 127.0.0.1
+# discovery.type: single-node
+sudo systemctl daemon-reload
+sudo systemctl restart elasticsearch
+
+# 2 GiB 服务器首次启动较慢，最多等待约 120 秒
+for _ in $(seq 1 60); do
+  curl -fsS http://127.0.0.1:9200/ >/dev/null 2>&1 && break
+  sleep 2
+done
+curl -fsS http://127.0.0.1:9200/
+sudo /usr/share/elasticsearch/bin/elasticsearch-plugin list | grep -Fx analysis-ik
+curl -fsS -X POST http://127.0.0.1:9200/_analyze \
+  -H 'Content-Type: application/json' \
+  -d '{"analyzer":"ik_max_word","text":"即时通讯系统"}'
 ```
 
-> 注意：ES 需要 JVM（openjdk-17），启动后首次分配堆、建立分片需要几十秒，验收前先 `curl` 确认可访问。若 elasticlient 与新 cpr 编译有 API 兼容问题，备选方案是复用 cpp-httplib 自封最小 ES 客户端（仅 index/remove/search 三个方法，行为对齐 elasticlient），遇到再决定。
+> 课程截图先启动 ES 再安装插件；实际安装插件后必须重启服务，上述顺序直接在插件安装完成后启动，避免漏重启。Deb 包自带 JDK，不需要额外安装 OpenJDK。首次启动可能需要几十秒，可用 `sudo systemctl status elasticsearch --no-pager -l` 检查。验收完成后可执行 `sudo systemctl stop elasticsearch`，避免在 2 GiB 服务器上长期占用内存。
+
+依赖与服务就绪后执行正式验收：
+
+```bash
+cd ~/git/messaging-system
+git switch feature/user-es
+git pull --ff-only
+export IM_ES_HOST=http://127.0.0.1:9200/
+# 可选：同时重跑已闭环的两项 MySQL 真实集成测试
+export IM_MYSQL_HOST=127.0.0.1
+export IM_MYSQL_PORT=3306
+export IM_MYSQL_USER=im_test
+export IM_MYSQL_PSWD=im_test_pwd
+# 若依赖没有安装到默认 /opt/im-deps/es，再导出 IM_PROJECT_ES_ROOT
+IM_BUILD_JOBS=1 bash scripts/linux/verify_project_brpc.sh
+echo $?
+```
 
 ## 7. 测试计划（4 项，基线 107 → 预期 111）
 
 | # | 测试 | 依赖 |
 |---|---|---|
-| 1 | mapping JSON：settings.analysis.ik 分词器、五个字段类型/enabled 断言 | 无 |
-| 2 | 查询 body：should 三字段 + must_not terms 结构与 key 修正断言 | 无 |
-| 3 | 真实 ES：createIndex → appendData（uid 为文档 ID）→ search 命中与排除 uid_list 闭环 | `IM_ES_HOST` |
+| 1 | mapping JSON：IK、自定义 analyzer、五字段类型、`index:false` 及无非法 analyzer/enabled | 无 |
+| 2 | 查询 body：keyword term + nickname match + must_not terms，确认无错误 `.keyword` | 无 |
+| 3 | 真实 ES：CreateIndex → GET mapping → 同客户端并发 AppendData → 中文 Search/排除 → 同 uid 覆盖 | `IM_ES_HOST` |
 | 4 | 边界：索引不存在 search 返回空、空结果数组返回空 vector | `IM_ES_HOST` |
 
 既有 107 项回归不回退。

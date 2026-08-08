@@ -15,7 +15,9 @@ option(IM_ENABLE_TESTS "Build project tests" ON)
 option(IM_ENABLE_PROTOBUF "Build Protobuf protocol targets" OFF)
 option(IM_ENABLE_BRPC "Build brpc RPC integration targets" OFF)
 option(IM_ENABLE_ETCD "Build Etcd service discovery targets" OFF)
+option(IM_ENABLE_ES "Build Elasticsearch user index targets" OFF)
 set(IM_BRPC_ROOT "" CACHE PATH "Path to the brpc build output directory")
+set(IM_ES_ROOT "" CACHE PATH "Pinned elasticlient and CPR installation prefix")
 
 if(IM_ENABLE_BRPC AND NOT IM_ENABLE_PROTOBUF)
     message(FATAL_ERROR "IM_ENABLE_BRPC requires IM_ENABLE_PROTOBUF=ON")
@@ -43,6 +45,83 @@ if(IM_ODB_COMPILER AND IM_ODB_INCLUDE_DIR AND IM_ODB_LIBRARY
     set(IM_ODB_AVAILABLE ON)
 else()
     message(STATUS "ODB 工具链未检测到，跳过 common/odb（Ubuntu: sudo apt install odb libodb-dev libodb-mysql-dev libmysqlclient-dev）")
+endif()
+
+if(IM_ENABLE_ES)
+    if(NOT IM_ODB_AVAILABLE)
+        message(FATAL_ERROR "IM_ENABLE_ES requires the ODB/MySQL user entity target")
+    endif()
+    if(NOT IM_ES_ROOT)
+        message(FATAL_ERROR
+            "IM_ENABLE_ES requires IM_ES_ROOT to select one pinned elasticlient/CPR installation")
+    endif()
+
+    find_path(IM_ELASTICLIENT_INCLUDE_DIR
+        NAMES elasticlient/client.h
+        PATHS "${IM_ES_ROOT}/include"
+        NO_DEFAULT_PATH)
+    find_library(IM_ELASTICLIENT_LIBRARY
+        NAMES elasticlient
+        PATHS "${IM_ES_ROOT}/lib" "${IM_ES_ROOT}/lib64"
+        NO_DEFAULT_PATH)
+    find_path(IM_CPR_INCLUDE_DIR
+        NAMES cpr/cpr.h
+        PATHS "${IM_ES_ROOT}/include"
+        NO_DEFAULT_PATH)
+    find_library(IM_CPR_LIBRARY
+        NAMES cpr
+        PATHS "${IM_ES_ROOT}/lib" "${IM_ES_ROOT}/lib64"
+        NO_DEFAULT_PATH)
+
+    find_package(Threads REQUIRED)
+    find_package(jsoncpp CONFIG QUIET)
+    if(TARGET JsonCpp::JsonCpp)
+        set(IM_JSONCPP_LINK_TARGET JsonCpp::JsonCpp)
+    elseif(TARGET jsoncpp_lib)
+        set(IM_JSONCPP_LINK_TARGET jsoncpp_lib)
+    elseif(TARGET jsoncpp_static)
+        set(IM_JSONCPP_LINK_TARGET jsoncpp_static)
+    else()
+        find_path(IM_JSONCPP_INCLUDE_DIR NAMES json/json.h PATH_SUFFIXES jsoncpp)
+        find_library(IM_JSONCPP_LIBRARY NAMES jsoncpp)
+        if(IM_JSONCPP_INCLUDE_DIR AND IM_JSONCPP_LIBRARY)
+            add_library(im_es_jsoncpp UNKNOWN IMPORTED)
+            set_target_properties(im_es_jsoncpp PROPERTIES
+                IMPORTED_LOCATION "${IM_JSONCPP_LIBRARY}"
+                INTERFACE_INCLUDE_DIRECTORIES "${IM_JSONCPP_INCLUDE_DIR}")
+            set(IM_JSONCPP_LINK_TARGET im_es_jsoncpp)
+        endif()
+    endif()
+
+    if(NOT IM_ELASTICLIENT_INCLUDE_DIR OR NOT IM_ELASTICLIENT_LIBRARY
+       OR NOT IM_CPR_INCLUDE_DIR OR NOT IM_CPR_LIBRARY
+       OR NOT IM_JSONCPP_LINK_TARGET)
+        message(FATAL_ERROR
+            "IM_ENABLE_ES requires pinned elasticlient/CPR under IM_ES_ROOT and jsoncpp; "
+            "see docs/user-service-es.md")
+    endif()
+    if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND
+       (IM_ELASTICLIENT_LIBRARY MATCHES "\\.a$" OR
+        IM_CPR_LIBRARY MATCHES "\\.a$"))
+        message(FATAL_ERROR
+            "IM_ES_ROOT must contain the documented shared elasticlient/CPR build; "
+            "static archives do not carry all transitive CURL dependencies")
+    endif()
+
+    add_library(im_es_cpr UNKNOWN IMPORTED)
+    set_target_properties(im_es_cpr PROPERTIES
+        IMPORTED_LOCATION "${IM_CPR_LIBRARY}"
+        INTERFACE_INCLUDE_DIRECTORIES "${IM_CPR_INCLUDE_DIR}")
+    set(IM_CPR_LINK_TARGET im_es_cpr)
+
+    add_library(im_es_elasticlient UNKNOWN IMPORTED)
+    set_target_properties(im_es_elasticlient PROPERTIES
+        IMPORTED_LOCATION "${IM_ELASTICLIENT_LIBRARY}"
+        INTERFACE_INCLUDE_DIRECTORIES "${IM_ELASTICLIENT_INCLUDE_DIR}"
+        INTERFACE_LINK_LIBRARIES im_es_cpr)
+    add_library(elasticlient::elasticlient ALIAS im_es_elasticlient)
+
+    add_subdirectory(common/es)
 endif()
 
 if(IM_ENABLE_PROTOBUF)
