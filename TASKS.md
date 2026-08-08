@@ -6,15 +6,15 @@
 
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
-| 用户 | 阅读正式用户管理服务数据层学习说明并回答理解题 | 学习验收结论 | 待回答 |
-| Codex | 核对老师用户服务数据层（ODB/MySQL 实体与连接池）并规划接入 | `docs/user-service-data.md`、`common/odb/`、`tests/` 与必要状态文档 | 推进中 |
+| 用户 | Ubuntu 22.04 执行阶段 4 第二项正式验收 | 验收命令执行与结果回传 | 待启动 |
+| Codex | 核对老师 Elasticsearch 客户端与用户索引并规划接入 | `docs/user-service-es.md`、`common/es/`、`tests/` 与必要状态文档 | 待启动 |
 | 另一个 AI | 暂未分配；不得修改当前任务文件 | 暂不修改 | 待分配 |
 
 ## 当前项目位置
 
 老师最终仓库包含网关、用户、好友、文件、语音、消息转发和消息存储 7 个服务。当前项目还没有进入这些服务的完整联调阶段，真实位置是：
 
-> 基础构建与 RPC 能力已验证，`base.proto`、用户、文件、语音、消息转发、消息存储、好友 RPC、WebSocket 通知协议、网关整理和 Qt 生成入口均已完成闭环；UUID/ID（CTest 83/83）、Etcd 注册发现（CTest 86/86）、brpc Channel 管理（CTest 89/89）、统一服务骨架（CTest 93/93）、可替换语音识别模拟服务（CTest 98/98）与文件存储服务（CTest 103/103）已通过 Linux 验收，阶段 2 公共模块与阶段 3 低依赖服务全部闭环。当前唯一任务为阶段 4 第一项：独立验证 ODB 编译链路、MySQL 连接池和用户实体（首次接入持久化数据层，需要 Ubuntu 安装 MySQL 开发库与 ODB）。
+> 基础构建与 RPC 能力已验证，`base.proto`、用户、文件、语音、消息转发、消息存储、好友 RPC、WebSocket 通知协议、网关整理和 Qt 生成入口均已完成闭环；UUID/ID（CTest 83/83）、Etcd 注册发现（CTest 86/86）、brpc Channel 管理（CTest 89/89）、统一服务骨架（CTest 93/93）、可替换语音识别模拟服务（CTest 98/98）、文件存储服务（CTest 103/103）与 ODB/MySQL 用户数据层（CTest 107/107）已通过 Linux 验收，阶段 2 公共模块、阶段 3 低依赖服务与阶段 4 第一项全部闭环。当前唯一任务为阶段 4 第二项：独立验证 Elasticsearch 客户端与用户索引。
 
 已经完成：
 
@@ -132,15 +132,15 @@
 
 ### 阶段 4：正式用户管理服务
 
-- [ ] 独立验证 ODB 编译链路、MySQL 连接池和用户实体（当前唯一任务）
+- [x] 独立验证 ODB 编译链路、MySQL 连接池和用户实体（CTest 107/107）
   - [x] 只读核对老师 user.hxx 实体、mysql.hpp 连接池工厂、mysql_user.hpp 仓储与 conf 的 mysql_* 参数
   - [x] 输出 `docs/user-service-data.md` 学习说明
   - [x] 用户阅读学习说明并回答理解题
   - 问题 1（nullable 字段与判空 getter）：不同创建方式下部分字段可能为空，必要字段不可空；解引用前必须判空
   - 问题 2（事务 + 异常隔离）：调用方只关注请求是否成功，ODB 异常不漏出仓储
 - [x] 在功能分支实现 `common/odb/` 与测试并完成静态核对
-- [ ] Ubuntu 正式验收（安装 ODB/MySQL 依赖后）并 fast-forward 合并
-- [ ] 独立验证 Elasticsearch 客户端与用户索引
+- [x] Ubuntu 正式验收（安装 ODB/MySQL 依赖后）并 fast-forward 合并
+- [ ] 独立验证 Elasticsearch 客户端与用户索引（当前唯一任务）
 - [ ] 独立验证 Redis 会话和在线状态
 - [ ] 用 MySQL/ODB 仓储替换 `InMemoryUserRepository`，完成真实注册
 - [ ] 同步和查询 Elasticsearch 用户索引
@@ -910,3 +910,21 @@
 - 标签结果：`brpc` 20 项、`config` 8 项、`etcd` 3 项
 - 回归结论：新增 5 项语音服务测试全部通过，此前 93 项基础、RPC、协议、UUID、Etcd、Channel 与服务骨架测试未回退
 - 阶段结论：可替换语音识别模拟服务验收通过，阶段 3 第一项闭环；剩余工作是提交本验收记录并 fast-forward 合并
+
+### 2026-08-07 - 用户 - ODB/MySQL 用户数据层 Linux 验收
+
+- 分支与代码提交：`feature/user-odb-mysql`，提交链 `39157c1`（学习说明）+ `b6cfdb3`（实现）+ `e9cc96e`（移除 `db->schema()` 弱断言）+ `001dc2e`（`user.hxx` 限定名改 `::odb`）+ `024a214`（嵌入式 schema 建表补事务）；最终状态与 `origin/feature/user-odb-mysql` 同步
+- 环境：Ubuntu 22.04、ODB 2.4.0（apt 安装）、GCC 11.4.0，构建并发为 2
+- 验证命令：`bash -n scripts/linux/verify_project_brpc.sh`、`IM_BUILD_JOBS=2 bash scripts/linux/verify_project_brpc.sh`、`echo $?`
+- 验证结果：CTest 107/107 通过，0 个失败，总测试时间 18.14 秒；验证脚本退出码为 `0`
+- 标签结果：`brpc` 25 项、`config` 8 项、`etcd` 3 项、`odb` 4 项
+- 回归结论：新增 4 项 ODB 数据层测试全部通过（2 项真实 MySQL 集成因未设 `IM_MYSQL_*` 环境变量显示 Skipped，属正常），此前 103 项基础、RPC、协议、公共模块与低依赖服务测试未回退
+- 修复记录：`odb::database` 2.4 无 `schema()` 成员，删除弱断言；`im::odb` 命名空间遮蔽 `im::user` 内的全局 `odb`，`user.hxx` 的 `friend class odb::access` 与 5 个 `odb::nullable` 改为 `::odb::` 全局限定；嵌入式 schema 建表补事务
+- 阶段结论：阶段 4 第一项（ODB 编译链路、MySQL 连接池、用户实体）验收通过
+
+### 2026-08-07 - Codex - ODB/MySQL 用户数据层 fast-forward 合并
+
+- 来源分支：`feature/user-odb-mysql`，合并前基线 `master/origin/master@13e2120`
+- 合并方式：核对祖先关系后执行 `git merge --ff-only feature/user-odb-mysql`，随后推送 `master`
+- 保留文件：未跟踪的用户文件 `myrealize.md` 未读取、未暂存、未提交
+- 阶段结论：ODB/MySQL 用户数据层闭环；当前唯一任务切换为阶段 4 第二项：独立验证 Elasticsearch 客户端与用户索引

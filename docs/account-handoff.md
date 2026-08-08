@@ -70,10 +70,10 @@ C:\Users\FLAME\Documents\基于微服务的即时通讯系统
 |---|---|
 | Windows 工作区 | `C:\Users\FLAME\Documents\基于微服务的即时通讯系统` |
 | Git 远程 | 私有 Gitee：`https://gitee.com/FLAME-1207/messaging-system.git` |
-| 最近 Linux 验收稳定节点 | 文件存储服务（实现 `08b6e3d` + 修复 `04177d6`，验收记录 `4ebeac3`，CTest 103/103） |
+| 最近 Linux 验收稳定节点 | ODB/MySQL 用户数据层（提交链 `39157c1`+`b6cfdb3`+`e9cc96e`+`001dc2e`+`024a214`，CTest 107/107） |
 | 最近课程协议代码节点 | `4b3f884 feat(proto): 实现实时通知notify协议` |
-| 最近完成模块 | 文件存储服务（`6af748b`/`08b6e3d`/`04177d6`/`4ebeac3`）；Linux 103/103、0 失败、总耗时 22.22 秒、退出码 0 |
-| 当前唯一任务 | 阶段 4 第一项：独立验证 ODB 编译链路、MySQL 连接池和用户实体（首次接入持久化数据层，需 Ubuntu 安装 MySQL 开发库与 ODB） |
+| 最近完成模块 | ODB/MySQL 用户数据层（`common/odb/`：`User` 实体 + `DatabaseFactory` 连接池 + `UserTable` 仓储）；Linux 107/107、0 失败、总耗时 18.14 秒、退出码 0 |
+| 当前唯一任务 | 阶段 4 第二项：独立验证 Elasticsearch 客户端与用户索引 |
 | 当前分支 | `master`，HEAD 与 `origin/master` 一致（文件存储服务验收记录提交后） |
 | 工作树 | 网关整理文档提交后跟踪文件应干净；仍会保留受保护的私人未跟踪文件 `myrealize.md`，以实际 Git 为准 |
 | Linux 仓库 | `~/git/messaging-system` |
