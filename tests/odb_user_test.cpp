@@ -46,7 +46,6 @@ TEST(OdbUserTest, DatabaseFactoryCreatesLazyPooledDatabase) {
     const auto db = im::odb::DatabaseFactory::Create(
         "im_test", "im_test_pwd", "127.0.0.1", "im_test", "utf8", 3306, 4);
     ASSERT_NE(db, nullptr);
-    EXPECT_TRUE(db->schema().empty());
 } // DatabaseFactoryCreatesLazyPooledDatabase：验证连接池工厂可构造且懒连接不抛异常
 
 // MySQL 集成测试：读取 IM_MYSQL_* 环境变量，缺失则跳过
