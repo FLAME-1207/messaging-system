@@ -69,10 +69,10 @@ curl --connect-timeout 3 --max-time 10 -fsS -X POST "${IM_ES_HOST%/}/_analyze" \
     fail "未找到 libbrpc.a，请先运行 scripts/linux/verify_brpc_echo.sh。"
 
 redis_server_version="$(redis-server --version | awk '{
-    for (index = 1; index <= NF; ++index) {
-        if ($index ~ /^v=/) {
-            sub(/^v=/, "", $index)
-            print $index
+    for (field_index = 1; field_index <= NF; ++field_index) {
+        if ($field_index ~ /^v=/) {
+            sub(/^v=/, "", $field_index)
+            print $field_index
             exit
         }
     }
