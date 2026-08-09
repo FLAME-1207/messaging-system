@@ -5,7 +5,7 @@
 正式用户管理服务的数据层共三块，按课程顺序逐个验证：
 
 1. MySQL/ODB（`common/odb/`，已闭环，CTest 107/107）；
-2. **Elasticsearch 用户索引（本任务）**：验证 ES 客户端连接、用户索引创建、文档写入与查询闭环；
+2. **Elasticsearch 用户索引（已完成 Linux 验收，CTest 111/111）**：验证 ES 客户端连接、用户索引创建、文档写入与查询闭环；
 3. Redis 会话和在线状态（下一任务）。
 
 本任务不实现注册/登录业务，不接入 Redis/短信，只落地 `common/es/` 的客户端工厂与 `UserIndex`（对齐老师 `ESUser`）。
@@ -126,14 +126,23 @@ if [ ! -d /tmp/im-elasticlient-d68e30e/.git ]; then
 fi
 git -C /tmp/im-elasticlient-d68e30e checkout d68e30e382b5f2817be8cd901494736b26d4896e
 git -C /tmp/im-elasticlient-d68e30e submodule update --init external/cpr
+
+# 必须清理旧缓存；否则 CMake 会继续使用错误的 jsoncpp_lib 链接项
+cmake -E remove_directory /tmp/im-elasticlient-d68e30e/build
+
 cmake -S /tmp/im-elasticlient-d68e30e -B /tmp/im-elasticlient-d68e30e/build \
   -DUSE_SYSTEM_CPR=NO -DUSE_SYSTEM_JSONCPP=YES \
+  -DCMAKE_DISABLE_FIND_PACKAGE_jsoncpp:BOOL=TRUE \
+  -DJsonCpp_LIBRARY:FILEPATH=/usr/lib/x86_64-linux-gnu/libjsoncpp.so \
+  -DJsonCpp_INCLUDE_DIR:PATH=/usr/include/jsoncpp \
   -DBUILD_ELASTICLIENT_TESTS=NO -DBUILD_ELASTICLIENT_EXAMPLE=NO \
   -DBUILD_SHARED_LIBS=YES
-cmake --build /tmp/im-elasticlient-d68e30e/build --parallel 1
-sudo cmake --install /tmp/im-elasticlient-d68e30e/build --prefix /opt/im-deps/es
+cmake --build /tmp/im-elasticlient-d68e30e/build --parallel 1 && \
+  sudo cmake --install /tmp/im-elasticlient-d68e30e/build --prefix /opt/im-deps/es
 echo '/opt/im-deps/es/lib' | sudo tee /etc/ld.so.conf.d/im-es-deps.conf
 sudo ldconfig
+test -f /opt/im-deps/es/lib/libelasticlient.so.2.1.0
+ldd /opt/im-deps/es/lib/libelasticlient.so | grep -E 'jsoncpp|cpr|curl'
 
 # 3) 课程固定 Elasticsearch 7.17.21（使用 signed-by，避免已弃用的 apt-key）
 wget -qO - https://artifacts.elastic.co/GPG-KEY-elasticsearch | \
@@ -142,6 +151,8 @@ echo "deb [signed-by=/usr/share/keyrings/elasticsearch-keyring.gpg] https://arti
   sudo tee /etc/apt/sources.list.d/elasticsearch-7.x.list
 sudo apt-get update
 sudo apt-get install -y elasticsearch=7.17.21
+dpkg-query -W -f='${Status}\nVersion: ${Version}\n' elasticsearch
+sudo -u elasticsearch /usr/share/elasticsearch/bin/elasticsearch --version
 
 # 4) 安装严格同版本 IK（已安装时不重复下载）
 if ! sudo /usr/share/elasticsearch/bin/elasticsearch-plugin list | grep -Fxq analysis-ik; then
@@ -155,25 +166,32 @@ sudo grep -Fx 'elasticsearch.version=7.17.21' \
 printf '%s\n' '-Xms512m' '-Xmx512m' | \
   sudo tee /etc/elasticsearch/jvm.options.d/im-test.options
 
-# 6) 在 /etc/elasticsearch/elasticsearch.yml 中确认以下两项后重启
-# network.host: 127.0.0.1
-# discovery.type: single-node
+# 6) 仅监听本机并使用单节点发现；已有有效配置时不重复追加
+sudo grep -qE '^[[:space:]]*network\.host:' \
+  /etc/elasticsearch/elasticsearch.yml || \
+  echo 'network.host: 127.0.0.1' | \
+  sudo tee -a /etc/elasticsearch/elasticsearch.yml
+sudo grep -qE '^[[:space:]]*discovery\.type:' \
+  /etc/elasticsearch/elasticsearch.yml || \
+  echo 'discovery.type: single-node' | \
+  sudo tee -a /etc/elasticsearch/elasticsearch.yml
 sudo systemctl daemon-reload
 sudo systemctl restart elasticsearch
 
 # 2 GiB 服务器首次启动较慢，最多等待约 120 秒
 for _ in $(seq 1 60); do
-  curl -fsS http://127.0.0.1:9200/ >/dev/null 2>&1 && break
+  curl --connect-timeout 2 --max-time 5 -fsS \
+    http://127.0.0.1:9200/ >/dev/null 2>&1 && break
   sleep 2
 done
-curl -fsS http://127.0.0.1:9200/
+curl --connect-timeout 2 --max-time 5 -fsS http://127.0.0.1:9200/
 sudo /usr/share/elasticsearch/bin/elasticsearch-plugin list | grep -Fx analysis-ik
 curl -fsS -X POST http://127.0.0.1:9200/_analyze \
   -H 'Content-Type: application/json' \
   -d '{"analyzer":"ik_max_word","text":"即时通讯系统"}'
 ```
 
-> 课程截图先启动 ES 再安装插件；实际安装插件后必须重启服务，上述顺序直接在插件安装完成后启动，避免漏重启。Deb 包自带 JDK，不需要额外安装 OpenJDK。首次启动可能需要几十秒，可用 `sudo systemctl status elasticsearch --no-pager -l` 检查。验收完成后可执行 `sudo systemctl stop elasticsearch`，避免在 2 GiB 服务器上长期占用内存。
+> 固定版本 elasticlient 的旧 CMake 会在 Ubuntu 22.04 上把 JsonCpp 导出的 `jsoncpp_lib` target 名错误传给同级 `src/`，最终产生 `cannot find -ljsoncpp_lib`。上面的配置先清理旧缓存，再禁用 lowercase JsonCpp config 路径并显式传入系统头文件和真实共享库；`build && install` 也能避免编译失败后继续形成“只安装了 CPR”的部分安装。课程截图先启动 ES 再安装插件；实际安装插件后必须重启服务，上述顺序直接在插件安装完成后启动，避免漏重启。Deb 包自带 JDK，不需要额外安装 OpenJDK。普通用户直接执行 `elasticsearch --version` 可能因无权读取 `/etc/default/elasticsearch` 失败，应使用上面的 `sudo -u elasticsearch`。首次启动可能需要几十秒，可用 `sudo systemctl status elasticsearch --no-pager -l` 检查。验收完成后可执行 `sudo systemctl stop elasticsearch`，避免在 2 GiB 服务器上长期占用内存。
 
 依赖与服务就绪后执行正式验收：
 
@@ -192,7 +210,7 @@ IM_BUILD_JOBS=1 bash scripts/linux/verify_project_brpc.sh
 echo $?
 ```
 
-## 7. 测试计划（4 项，基线 107 → 预期 111）
+## 7. 测试结果（4 项，基线 107 → 实际 111）
 
 | # | 测试 | 依赖 |
 |---|---|---|
@@ -201,7 +219,7 @@ echo $?
 | 3 | 真实 ES：CreateIndex → GET mapping → 同客户端并发 AppendData → 中文 Search/排除 → 同 uid 覆盖 | `IM_ES_HOST` |
 | 4 | 边界：索引不存在 search 返回空、空结果数组返回空 vector | `IM_ES_HOST` |
 
-既有 107 项回归不回退。
+2026-08-09 在 Ubuntu 22.04 正式执行验收脚本：CTest 111/111、0 失败，总耗时 23.44 秒，退出码 0；`es` 标签共 4 项，两项真实 Elasticsearch/IK 集成测试均执行且未 Skip。既有 107 项回归没有回退。
 
 ## 8. 本次任务范围
 

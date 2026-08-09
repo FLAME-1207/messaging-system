@@ -6,8 +6,8 @@
 
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
-| 用户 | Ubuntu 22.04 执行阶段 4 第二项正式验收 | 验收命令执行与结果回传 | 待执行 |
-| Codex | 实现并静态核对 Elasticsearch 客户端与用户索引 | `docs/user-service-es.md`、`common/es/`、`tests/` 与必要状态文档 | 实现完成，待 Linux 验收 |
+| 用户 | Ubuntu 22.04 执行阶段 4 第二项正式验收 | 验收命令执行与结果回传 | 已完成：111/111，退出码 0 |
+| Codex | 登记 Elasticsearch 验收、修正依赖说明并 fast-forward 合并 | `docs/user-service-es.md` 与必要状态文档 | 收尾中 |
 | 另一个 AI | 暂未分配；不得修改当前任务文件 | 暂不修改 | 待分配 |
 
 ## 当前项目位置
@@ -76,7 +76,8 @@
 - [x] 输出 `docs/user-service-es.md` 学习说明并登记课程代码的 ES 7.17 兼容性修正
 - [ ] 用户阅读学习说明并回答理解题
 - [x] 在功能分支实现 `common/es/` 与测试并完成静态核对
-- [ ] Ubuntu 安装 elasticlient/CPR/JsonCpp 与 Elasticsearch 7.17.21 + IK 后正式验收并 fast-forward 合并
+- [x] Ubuntu 安装 elasticlient/CPR/JsonCpp 与 Elasticsearch 7.17.21 + IK 后正式验收（CTest 111/111）
+- [ ] 推送验收记录并 fast-forward 合并到 `master`
 
 ### 2026-08-07 - 用户 - brpc Channel 管理模块 Linux 验收
 
@@ -146,8 +147,9 @@
   - [ ] 用户阅读学习说明并回答理解题
   - 问题 1（uid 作为文档 ID 与覆盖语义）：
   - 问题 2（keyword 字段 `.keyword` 子字段不存在与查询修正）：
-- [ ] 在功能分支实现 `common/es/` 与测试并完成静态核对
-- [ ] Ubuntu 正式验收（安装 elasticlient/cpr/jsoncpp 与 ES+IK 后）并 fast-forward 合并
+- [x] 在功能分支实现 `common/es/` 与测试并完成静态核对
+- [x] Ubuntu 正式验收（安装 elasticlient/cpr/jsoncpp 与 ES+IK 后，CTest 111/111）
+- [ ] 推送验收记录并 fast-forward 合并到 `master`
 - [ ] 独立验证 Redis 会话和在线状态
 - [ ] 用 MySQL/ODB 仓储替换 `InMemoryUserRepository`，完成真实注册
 - [ ] 同步和查询 Elasticsearch 用户索引
@@ -946,3 +948,14 @@
 - 静态验证：新增生产源和测试均通过 C++17 + 固定 elasticlient 真实头文件的 `-fsyntax-only`；`bash -n`、`git diff --check` 与 ES=ON（含测试目标）的全新 CMake 配置通过；正式依赖编译和真实 ES 请求留待 Ubuntu
 - 保留文件：`myrealize.md` 未读取、未修改、未暂存
 - 下一步：Ubuntu 22.04 安装固定依赖与 Elasticsearch 7.17.21 + 同版本 IK，执行正式脚本，预期 CTest 111/111 且两项 ES 集成不得 Skip
+
+### 2026-08-09 - 用户 - Elasticsearch 客户端与用户索引 Linux 验收
+
+- 分支与代码提交：`feature/user-es@f128c87`；课程固定 Elasticsearch 7.17.21、IK 7.17.21、elasticlient 2.1.0（提交 `d68e30e`）与 CPR 1.5.1
+- 环境：Ubuntu 22.04、GCC 11.4.0、2 核约 1.9 GiB 内存；Elasticsearch 堆限制为 512 MiB，构建并发为 1
+- 验证命令：设置 `IM_ES_HOST` 与 `IM_MYSQL_*` 后执行 `bash -n scripts/linux/verify_project_brpc.sh`、`IM_BUILD_JOBS=1 bash scripts/linux/verify_project_brpc.sh` 并核对退出码
+- 验证结果：CTest 111/111 通过，0 个失败，总测试时间 23.44 秒；验证脚本退出码为 `0`
+- 标签结果：`brpc` 25 项、`config` 8 项、`etcd` 3 项、`odb` 4 项、`es` 4 项；脚本已强制实测 Elasticsearch 7.17.21 与 `ik_max_word`，两项真实 ES 集成测试未 Skip
+- 回归结论：新增 4 项 ES 用户索引测试全部通过，此前 107 项基础、RPC、协议、公共模块、低依赖服务与 ODB/MySQL 数据层测试未回退
+- 安装修复：旧 elasticlient CMake 将 JsonCpp imported target 名泄漏为 `-ljsoncpp_lib`；清理构建缓存、禁用 lowercase JsonCpp config 并显式传入 `/usr/include/jsoncpp` 与 `/usr/lib/x86_64-linux-gnu/libjsoncpp.so` 后成功构建，动态链接无 `not found`
+- 阶段结论：Elasticsearch 客户端与用户索引的代码及 Linux 技术验收门槛关闭；剩余工作是提交本记录并 fast-forward 合并
