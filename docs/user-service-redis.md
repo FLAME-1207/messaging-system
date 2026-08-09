@@ -152,7 +152,7 @@ tests/redis_user_state_test.cpp
 3. **OnlineStatusRoundTripAndIdempotence**：上线、重复上线、下线、未知用户和重复下线。
 4. **VerificationCodeExpiresAndCanBeRemoved**：立即读取、覆盖、显式删除，并用短 TTL 有界轮询验证自动过期。
 
-当前基线是 111 项；实现后预计为 115 项。正式 Linux 验收要求 Redis 4 项真实执行，不允许 Skip。
+正式 Linux 验收已达到 115/115；Redis 4 项全部真实执行，不允许 Skip。
 
 ## 7. 依赖与 Linux 验证原则
 
@@ -170,7 +170,7 @@ sudo apt-get install -y build-essential cmake ninja-build git pkg-config \
 
 if [ ! -d /tmp/im-redis-plus-plus-1.3.15/.git ]; then
   git clone --branch 1.3.15 --depth 1 \
-    https://github.com/sewenew/redis-plus-plus.git \
+    https://gitcode.com/gh_mirrors/re/redis-plus-plus.git \
     /tmp/im-redis-plus-plus-1.3.15
 fi
 git -C /tmp/im-redis-plus-plus-1.3.15 checkout \
@@ -202,6 +202,15 @@ ldd /opt/im-deps/redis/lib/libredis++.so | grep hiredis
 ```
 
 当前 CMake 使用显式的 `IM_ENABLE_REDIS`（默认 `OFF`）和 `/opt/im-deps/redis`；显式开启后若头文件或库缺失，配置阶段直接失败。正式验收脚本会启动一个仅监听 `127.0.0.1`、禁用 RDB/AOF、限制 64 MB 且使用 `noeviction` 的临时 Redis，等待 `PING` 返回 `PONG`，再运行完整回归并在退出时清理临时进程。测试只操作唯一 Key，不清空数据库。
+
+GitCode 仅作为服务器无法访问 GitHub 时的下载镜像；安装命令仍强制核对完整提交 `a63ac43bf192772910b52e27cd2b42a6098a0071`。若 `redis-server --version` 意外显示 5.0.14，应先用 `type -a redis-server redis-cli` 检查 `/usr/local/bin` 是否有旧手工安装版本遮蔽 Ubuntu `/usr/bin` 的 6.0.16，保留备份后再让系统包版本进入 `PATH`。
+
+### 7.1 Ubuntu 正式验收结果
+
+- 环境：Ubuntu 22.04，Redis Server/CLI 6.0.16，hiredis 0.14.1，redis-plus-plus 1.3.15；
+- 结果：CTest 115/115，0 失败，总耗时 31.74 秒；Redis 标签 4 项全部执行；
+- 临时实例：独占 `127.0.0.1:16379`，关闭 RDB/AOF，64 MB `noeviction`，退出时精确清理；
+- 结论：客户端工厂、Session、在线状态和验证码 TTL 独立数据层完成 Linux 闭环，尚未接入正式登录或网关业务。
 
 参考资料：
 

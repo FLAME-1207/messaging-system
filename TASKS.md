@@ -6,15 +6,15 @@
 
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
-| 用户 | 待在 Ubuntu 安装固定 Redis 依赖并执行正式验收 | Linux 服务器 | 等待功能分支推送 |
-| Codex | 收尾独立 Redis 临时状态数据层与 4 项测试 | `common/redis/`、Redis 测试、CMake、Linux 脚本与任务文档 | 本地审查通过，待提交推送 |
+| 用户 | 已在 Ubuntu 完成 Redis 固定依赖安装与正式验收 | Linux 服务器 | CTest 115/115，Redis 4 项通过 |
+| Codex | 收尾 Redis 验收记录并快进合并 | Redis 状态文档与 Git 收尾 | 正在记录真实结果 |
 | 另一个 AI | 暂未分配；不得修改当前任务文件 | 暂不修改 | 待分配 |
 
 ## 当前项目位置
 
 老师最终仓库包含网关、用户、好友、文件、语音、消息转发和消息存储 7 个服务。当前项目还没有进入这些服务的完整联调阶段，真实位置是：
 
-> 基础构建与 RPC 能力已验证，`base.proto`、用户、文件、语音、消息转发、消息存储、好友 RPC、WebSocket 通知协议、网关整理和 Qt 生成入口均已完成闭环；UUID/ID（CTest 83/83）、Etcd 注册发现（CTest 86/86）、brpc Channel 管理（CTest 89/89）、统一服务骨架（CTest 93/93）、可替换语音识别模拟服务（CTest 98/98）、文件存储服务（CTest 103/103）、ODB/MySQL 用户数据层（CTest 107/107）与 Elasticsearch 用户索引（CTest 111/111）已通过 Linux 验收，阶段 2 公共模块、阶段 3 低依赖服务与阶段 4 前两项全部闭环。当前唯一任务为阶段 4 第三项：独立验证 Redis 会话与在线状态。
+> 基础构建与 RPC 能力已验证，`base.proto`、用户、文件、语音、消息转发、消息存储、好友 RPC、WebSocket 通知协议、网关整理和 Qt 生成入口均已完成闭环；UUID/ID（CTest 83/83）、Etcd 注册发现（CTest 86/86）、brpc Channel 管理（CTest 89/89）、统一服务骨架（CTest 93/93）、可替换语音识别模拟服务（CTest 98/98）、文件存储服务（CTest 103/103）、ODB/MySQL 用户数据层（CTest 107/107）、Elasticsearch 用户索引（CTest 111/111）与 Redis 临时状态数据层（CTest 115/115）已通过 Linux 验收，阶段 2 公共模块、阶段 3 低依赖服务与阶段 4 三项独立数据层全部闭环。当前唯一任务切换为用 MySQL/ODB 仓储替换内存仓储，完成真实注册。
 
 已经完成：
 
@@ -51,20 +51,20 @@
 - [x] 统一服务骨架、可替换语音识别模拟服务、文件存储服务分别通过 CTest 93/93、98/98、103/103 并合并到 `master`
 - [x] ODB/MySQL 用户数据层通过 CTest 107/107 并合并到 `master@42d4139`
 - [x] Elasticsearch 客户端与用户索引通过 CTest 111/111，并随验收记录 fast-forward 合并到 `master@8bef145`
+- [x] Redis 会话、在线状态与验证码数据层通过 CTest 115/115（Redis 标签 4 项）
 
 尚未完成：
 
-- [ ] Redis 等尚未完成 Linux 验收的数据组件
 - [ ] 正式用户、好友、消息转发与消息存储等业务服务
 - [ ] 课程 7 个服务的业务闭环、网关、Qt 联调和 Docker 部署
 
-## 当前唯一任务：Redis 会话与在线状态（实现完成，待 Linux 验收）
+## 当前唯一任务：真实用户注册（待课程只读核对）
 
-目标：按老师固定提交 `0238559` 的课程语义，先独立验证 Redis 客户端、登录会话、在线状态与验证码 TTL，不提前接入登录 RPC、网关鉴权或短信业务。学习说明、理解确认与独立数据层实现已完成，当前只剩 Ubuntu 真实 Redis 验收和验收后快进合并。
+目标：在已验收的 ODB/MySQL 用户数据层基础上，只读核对老师真实注册链路，再用持久化仓储替换当前 `InMemoryUserRepository`。本阶段先完成注册成功、昵称冲突、数据库失败和边界输入，不提前接入登录、短信、网关或 Qt。
 
-允许修改：`docs/user-service-redis.md`、`common/redis/`、`tests/redis_user_state_test.cpp`、根与 tests CMake、`scripts/linux/verify_project_brpc.sh`，以及收尾状态文档。禁止修改 `services/user/`、协议、Etcd、ODB、ES、网关和既有测试；禁止 `FLUSHDB`、真实短信密钥、未经确认的 Key 前缀，以及擅自给 Session/Status 增加 TTL。
+当前先只读核对老师固定提交 `0238559` 的注册调用链、密码处理、ODB 仓储接线和错误码；确认最小范围后再建立功能分支，不在 Redis 收尾提交中提前修改业务代码。
 
-验收：保留 4 项高价值测试，覆盖工厂失败隔离、Session 闭环、在线状态幂等和验证码过期；Linux 使用 Redis 6.0.16、hiredis 0.14.1 与 redis-plus-plus 1.3.15 真实执行，预计完整基线 115/115，Redis 4 项不得 Skip。
+验收基线：Redis 阶段已在 Ubuntu 22.04 使用 Redis 6.0.16、hiredis 0.14.1 与 redis-plus-plus 1.3.15 完成 CTest 115/115；下一阶段测试数量待只读核对后确定。
 
 当前推进状态：
 
@@ -76,7 +76,15 @@
   - 问题 2：异常断线/网关崩溃不会执行显式删除，会留下阻止重登的 Status 和仍可能有效的旧 Session；本阶段不擅自加 TTL，因为那会同时引入续期、心跳和两类 Key 一致性设计
 - [x] 用户确认理解后创建 `feature/user-redis`
 - [x] 实现 `common/redis/`、4 项测试、CMake 与 Linux 验收脚本
-- [ ] Ubuntu 安装固定依赖并执行 CTest 115/115，Redis 4 项不得 Skip
+- [x] Ubuntu 安装固定依赖并执行 CTest 115/115，Redis 4 项不得 Skip
+
+### 2026-08-09 - 用户/Codex - Redis 临时状态数据层 Linux 验收
+
+- 环境：Ubuntu 22.04，Redis Server/CLI 6.0.16，hiredis 0.14.1，redis-plus-plus 1.3.15
+- 结果：CTest 115/115，0 失败，总耗时 31.74 秒；Redis 标签 4 项全部真实执行，未 Skip
+- 同时回归：brpc 25 项、config 8 项、ES 4 项、Etcd 3 项、ODB 4 项全部通过
+- 修复记录：移走 `/usr/local/bin` 中遮蔽系统包的 Redis 5.0.14 旧二进制；验收脚本兼容 AWK 内置名称限制和 Ubuntu `/usr/lib/x86_64-linux-gnu` 多架构 hiredis 路径
+- 结论：Redis 独立数据层闭环，下一唯一任务切换为真实用户注册的课程只读核对
 
 ### 2026-08-09 - Codex - Redis 临时状态数据层实现
 
@@ -86,7 +94,7 @@
 - 构建：新增默认 `OFF` 的 `IM_ENABLE_REDIS`，固定 `/opt/im-deps/redis` 共享库并与系统 hiredis 显式链接
 - Linux 脚本：启动独占端口、无 RDB/AOF、64 MB `noeviction` 的临时 Redis，验证版本并在退出时精确清理
 - 本地验证：Redis ON/OFF CMake 配置通过；默认 Windows 构建与 CTest 13/13 通过；用 redis-plus-plus 1.3.15 + hiredis 0.14.1 真实头文件完成 C++17 `-fsyntax-only`；脚本 `bash -n` 通过
-- 未验证：Windows 不运行 Redis 集成测试；正式结论仍以 Ubuntu CTest 115/115 且 Redis 4 项不 Skip 为准
+- Linux 验收：Ubuntu CTest 115/115，Redis 4 项真实执行且全部通过
 - 保留文件：`myrealize.md` 未读取、未修改、未暂存
 
 ### 2026-08-09 - Codex - Redis 会话与在线状态课程核对
@@ -171,14 +179,14 @@
 - [x] 在功能分支实现 `common/es/` 与测试并完成静态核对
 - [x] Ubuntu 正式验收（安装 elasticlient/cpr/jsoncpp 与 ES+IK 后，CTest 111/111）
 - [x] 推送验收记录并 fast-forward 合并到 `master@8bef145`
-- [ ] 独立验证 Redis 会话、在线状态和验证码 TTL（当前唯一任务）
+- [x] 独立验证 Redis 会话、在线状态和验证码 TTL（CTest 115/115）
   - [x] 只读核对老师 Redis 工厂、Session、Status、Codes、配置与业务调用点
   - [x] 输出 `docs/user-service-redis.md` 并登记最小范围、4 项测试和 Linux 原则
   - [x] 用户阅读学习说明并回答 2 个理解题
   - [x] 创建 `feature/user-redis`
   - [x] 实现 `common/redis/`、CMake 与 4 项测试
-  - [ ] Ubuntu 真实 Redis 验收（预期 CTest 115/115）并 fast-forward 合并
-- [ ] 用 MySQL/ODB 仓储替换 `InMemoryUserRepository`，完成真实注册
+  - [x] Ubuntu 真实 Redis 验收（CTest 115/115，Redis 4 项）并 fast-forward 合并
+- [ ] 用 MySQL/ODB 仓储替换 `InMemoryUserRepository`，完成真实注册（当前唯一任务）
 - [ ] 同步和查询 Elasticsearch 用户索引
 - [ ] 登录、Redis 会话/状态、短信 DMS 模拟实现和网关鉴权所需接口
 - [ ] 用户资料、头像和手机号业务

@@ -4,11 +4,11 @@
 
 ## 当前状态
 
-项目已完成 CMake、GTest、spdlog、gflags、Protobuf 与 brpc 基础闭环，并加入用户名注册 RPC 和真实 brpc 集成测试。当前注册 RPC 仍使用线程安全内存仓储，但可替换语音识别模拟服务、本地文件存储服务、独立 ODB/MySQL 用户数据层以及 Elasticsearch 用户索引已经分别实现和验收；Redis 临时状态数据层已在功能分支完成实现，等待 Ubuntu 正式验收。这些独立组件尚未接入完整用户业务。
+项目已完成 CMake、GTest、spdlog、gflags、Protobuf 与 brpc 基础闭环，并加入用户名注册 RPC 和真实 brpc 集成测试。当前注册 RPC 仍使用线程安全内存仓储，但可替换语音识别模拟服务、本地文件存储服务、独立 ODB/MySQL 用户数据层、Elasticsearch 用户索引以及 Redis 临时状态数据层已经分别实现和验收。这些独立组件尚未接入完整用户业务。
 
-Ubuntu 22.04 已完成全部阶段 1 协议、阶段 2 公共模块、阶段 3 低依赖服务与阶段 4 前两项的干净构建验收：好友协议 CTest 77/77、通知协议 80/80、UUID 83/83、Etcd 注册发现 86/86、brpc Channel 管理 89/89、统一服务骨架 93/93、语音识别模拟服务 98/98、文件存储服务 103/103、ODB/MySQL 用户数据层 107/107、Elasticsearch 用户索引 111/111（退出码 0）。
+Ubuntu 22.04 已完成全部阶段 1 协议、阶段 2 公共模块、阶段 3 低依赖服务与阶段 4 三项独立数据层的干净构建验收：好友协议 CTest 77/77、通知协议 80/80、UUID 83/83、Etcd 注册发现 86/86、brpc Channel 管理 89/89、统一服务骨架 93/93、语音识别模拟服务 98/98、文件存储服务 103/103、ODB/MySQL 用户数据层 107/107、Elasticsearch 用户索引 111/111、Redis 临时状态数据层 115/115（Redis 标签 4 项）。
 
-课程用户、文件、语音、消息转发、消息存储、好友、通知协议、网关整理和 Qt 生成入口（`master@678a1ad`）都已收尾；UUID/ID、Etcd 注册发现、brpc Channel 管理、统一服务骨架、可替换语音识别模拟服务、文件存储服务、ODB/MySQL 用户数据层与 Elasticsearch 用户索引分别随 `master@a7e325f`、`master@a248049`、`master@5994da4`、`master@667ed71`、`master@114e32b`、`master@4ebeac3`、`master@42d4139` 与 `master@8bef145` 闭环。当前唯一任务是阶段 4 第三项：`feature/user-redis` 已完成 Redis 独立数据层与 4 项测试，待 Ubuntu CTest 115/115 验收后快进合并。
+课程用户、文件、语音、消息转发、消息存储、好友、通知协议、网关整理和 Qt 生成入口（`master@678a1ad`）都已收尾；UUID/ID、Etcd 注册发现、brpc Channel 管理、统一服务骨架、可替换语音识别模拟服务、文件存储服务、ODB/MySQL 用户数据层、Elasticsearch 用户索引与 Redis 临时状态数据层均已闭环。当前唯一任务切换为阶段 4 的真实用户注册：先只读核对课程注册链路，再用 MySQL/ODB 仓储替换 `InMemoryUserRepository`。
 
 用户协议已合并到 `master@cec1d62`，文件协议已合并到 `master@0d7b8a5`，语音协议已合并到 `master@f99112a`，消息转发协议已在 `9cdff2e` 通过 66 项 Linux 回归并快进合并，消息存储协议已随 `888629e` 完成 73 项 Linux 回归与快进合并，好友协议已随 `8933cc5` 完成 77 项回归，通知协议已随 `d897e2e` 完成 80 项回归。当前仍未完成消息转发/存储与好友业务服务、网关、Redis 会话业务接入、完整用户服务、真实语音 SDK 和 Qt 客户端工程；独立数据组件完成不等于已经接入上述业务闭环。
 
