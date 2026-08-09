@@ -128,7 +128,8 @@ linked_hiredis="$(awk '/libhiredis\.so/ {print $3; exit}' <<<"${redis_plus_plus_
     fail "redis-plus-plus 未链接到可用的 hiredis 共享库。"
 expected_hiredis_dir="$(readlink -f "$(pkg-config --variable=libdir hiredis)")"
 linked_hiredis_dir="$(dirname "$(readlink -f "${linked_hiredis}")")"
-[[ "${linked_hiredis_dir}" == "${expected_hiredis_dir}" ]] ||
+[[ "${linked_hiredis_dir}" == "${expected_hiredis_dir}" ||
+   "${linked_hiredis_dir}" == "${expected_hiredis_dir%/}/"* ]] ||
     fail "redis-plus-plus 链接的 hiredis 位于 ${linked_hiredis_dir}，但 pkg-config 选中 ${expected_hiredis_dir}。"
 echo "[信息] Redis Server/CLI=${redis_server_version}，hiredis=${hiredis_version}，redis-plus-plus=${redis_plus_plus_version}"
 
