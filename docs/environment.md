@@ -37,7 +37,7 @@
 |---|---|---|
 | Etcd | 3.3.25 | 第一个正式微服务框架 |
 | MySQL | 8.0.39 | ODB 实体和正式用户持久化 |
-| Redis | 6.0.16 | 登录会话、状态与网关鉴权 |
+| Redis | 服务端 6.0.16；hiredis 0.14.1；redis-plus-plus 1.3.15 | 登录会话、状态与网关鉴权 |
 | Elasticsearch | 7.17.21 | 用户搜索、文字消息搜索 |
 | RabbitMQ | 3.9.13 | 消息转发与消息存储 |
 | cpp-httplib | 老师仓库内头文件版本 0.16.0 | 网关 HTTP 阶段 |
@@ -51,7 +51,7 @@
 - RabbitMQ 服务端已经在服务器上进行过手动安装准备，但准确版本与服务状态尚未回传；当前路线不要求启动它。
 - AMQP-CPP 已从源码安装到 `/usr/local/include/amqpcpp`、`/usr/local/lib` 和对应 CMake/pkg-config 目录；准确提交或版本尚待记录。
 - 这两项只是环境准备，不表示 RabbitMQ 已接入 CMake、业务代码或测试。
-- ODB/MySQL 与 Elasticsearch 7.17.21 + IK 已为正式验收安装并通过回归；Elasticsearch 验收结束后可停止服务节省内存。当前 Redis 阶段先探测服务端、redis-plus-plus 与 hiredis 的真实版本，不凭老师仓库缺失信息猜测客户端版本。cpp-httplib 和 websocketpp 仍未进入安装阶段。
+- ODB/MySQL 与 Elasticsearch 7.17.21 + IK 已为正式验收安装并通过回归；Elasticsearch 验收结束后可停止服务节省内存。Redis 课程服务端固定 6.0.16，项目因课程未固定 C++ 客户端而单独选择 Ubuntu hiredis 0.14.1 与 redis-plus-plus 1.3.15；待 Linux 安装后回传实际版本与 CTest 115/115。cpp-httplib 和 websocketpp 仍未进入安装阶段。
 
 进入 RabbitMQ 阶段前先执行并记录：
 
@@ -83,7 +83,7 @@ pkg-config --modversion amqpcpp
 ## 仍待确认
 
 - RabbitMQ 服务端的实际版本、当前运行状态，以及 AMQP-CPP 的准确提交或版本。
-- Redis 服务器当前实际版本，以及 redis-plus-plus/hiredis 的准确版本与可复现安装来源。
+- Redis 6.0.16、hiredis 0.14.1 与 redis-plus-plus 1.3.15 在 Ubuntu 服务器的实际安装与 115/115 验收结果。
 - 正式进入 websocketpp 等阶段时，课程文档对应的可复现版本。
 
 仓库禁止保存密码、Token、Access Key、短信签名密钥或服务器私钥。本地敏感配置统一放入被 Git 忽略的 `.env` 或 `config/local.*`；老师仓库中出现的示例密钥也不得复制。

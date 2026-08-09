@@ -4,13 +4,13 @@
 
 ## 当前状态
 
-项目已完成 CMake、GTest、spdlog、gflags、Protobuf 与 brpc 基础闭环，并加入用户名注册 RPC 和真实 brpc 集成测试。当前注册 RPC 仍使用线程安全内存仓储，但可替换语音识别模拟服务、本地文件存储服务、独立 ODB/MySQL 用户数据层以及 Elasticsearch 用户索引已经分别实现和验收；它们尚未接入完整用户业务。Elasticsearch 客户端与用户索引已在 Ubuntu 22.04 使用 ES 7.17.21 + IK 完成真实集成验证。
+项目已完成 CMake、GTest、spdlog、gflags、Protobuf 与 brpc 基础闭环，并加入用户名注册 RPC 和真实 brpc 集成测试。当前注册 RPC 仍使用线程安全内存仓储，但可替换语音识别模拟服务、本地文件存储服务、独立 ODB/MySQL 用户数据层以及 Elasticsearch 用户索引已经分别实现和验收；Redis 临时状态数据层已在功能分支完成实现，等待 Ubuntu 正式验收。这些独立组件尚未接入完整用户业务。
 
 Ubuntu 22.04 已完成全部阶段 1 协议、阶段 2 公共模块、阶段 3 低依赖服务与阶段 4 前两项的干净构建验收：好友协议 CTest 77/77、通知协议 80/80、UUID 83/83、Etcd 注册发现 86/86、brpc Channel 管理 89/89、统一服务骨架 93/93、语音识别模拟服务 98/98、文件存储服务 103/103、ODB/MySQL 用户数据层 107/107、Elasticsearch 用户索引 111/111（退出码 0）。
 
-课程用户、文件、语音、消息转发、消息存储、好友、通知协议、网关整理和 Qt 生成入口（`master@678a1ad`）都已收尾；UUID/ID、Etcd 注册发现、brpc Channel 管理、统一服务骨架、可替换语音识别模拟服务、文件存储服务、ODB/MySQL 用户数据层与 Elasticsearch 用户索引分别随 `master@a7e325f`、`master@a248049`、`master@5994da4`、`master@667ed71`、`master@114e32b`、`master@4ebeac3`、`master@42d4139` 与 `master@8bef145` 闭环。当前唯一任务是阶段 4 第三项：Redis 课程核对和学习说明已完成，等待确认 Session/Status/验证码语义后实现独立数据层。
+课程用户、文件、语音、消息转发、消息存储、好友、通知协议、网关整理和 Qt 生成入口（`master@678a1ad`）都已收尾；UUID/ID、Etcd 注册发现、brpc Channel 管理、统一服务骨架、可替换语音识别模拟服务、文件存储服务、ODB/MySQL 用户数据层与 Elasticsearch 用户索引分别随 `master@a7e325f`、`master@a248049`、`master@5994da4`、`master@667ed71`、`master@114e32b`、`master@4ebeac3`、`master@42d4139` 与 `master@8bef145` 闭环。当前唯一任务是阶段 4 第三项：`feature/user-redis` 已完成 Redis 独立数据层与 4 项测试，待 Ubuntu CTest 115/115 验收后快进合并。
 
-用户协议已合并到 `master@cec1d62`，文件协议已合并到 `master@0d7b8a5`，语音协议已合并到 `master@f99112a`，消息转发协议已在 `9cdff2e` 通过 66 项 Linux 回归并快进合并，消息存储协议已随 `888629e` 完成 73 项 Linux 回归与快进合并，好友协议已随 `8933cc5` 完成 77 项回归，通知协议已随 `d897e2e` 完成 80 项回归。当前仍未完成消息转发/存储与好友业务服务、网关、Redis 会话、完整用户服务、真实语音 SDK 和 Qt 客户端工程；独立数据组件完成不等于已经接入上述业务闭环。
+用户协议已合并到 `master@cec1d62`，文件协议已合并到 `master@0d7b8a5`，语音协议已合并到 `master@f99112a`，消息转发协议已在 `9cdff2e` 通过 66 项 Linux 回归并快进合并，消息存储协议已随 `888629e` 完成 73 项 Linux 回归与快进合并，好友协议已随 `8933cc5` 完成 77 项回归，通知协议已随 `d897e2e` 完成 80 项回归。当前仍未完成消息转发/存储与好友业务服务、网关、Redis 会话业务接入、完整用户服务、真实语音 SDK 和 Qt 客户端工程；独立数据组件完成不等于已经接入上述业务闭环。
 
 ## 路线入口
 
@@ -89,7 +89,7 @@ bash -n scripts/linux/verify_project_brpc.sh
 bash scripts/linux/verify_project_brpc.sh
 ```
 
-该脚本会干净构建项目，并运行基础、Protobuf、Echo、配置解析、用户注册真实 RPC、各组协议契约、公共模块、低依赖服务以及当前数据层测试；还会强制验证 Elasticsearch 7.17.21 与 IK。完整回归前请按 `docs/user-service-es.md` 准备依赖并设置 `IM_ES_HOST`；该路径已在 Ubuntu 22.04 通过 CTest 111/111。`IM_ENABLE_BRPC` 与 `IM_ENABLE_ES` 默认仍为 `OFF`，不会影响 Windows 客户端和未安装正式依赖的基础构建。
+该脚本会干净构建项目，并运行基础、Protobuf、Echo、配置解析、用户注册真实 RPC、各组协议契约、公共模块、低依赖服务以及当前数据层测试；它会强制验证 Elasticsearch 7.17.21 + IK，并启动、实测、清理 Redis 6.0.16 临时实例。完整回归前请按 `docs/user-service-es.md` 与 `docs/user-service-redis.md` 准备固定依赖，并设置 `IM_ES_HOST`。`IM_ENABLE_BRPC`、`IM_ENABLE_ES` 与 `IM_ENABLE_REDIS` 默认均为 `OFF`，不会影响 Windows 客户端和未安装正式依赖的基础构建。
 
 启用 brpc 时同时提供以下 gflags RPC 服务配置：
 

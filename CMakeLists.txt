@@ -16,8 +16,10 @@ option(IM_ENABLE_PROTOBUF "Build Protobuf protocol targets" OFF)
 option(IM_ENABLE_BRPC "Build brpc RPC integration targets" OFF)
 option(IM_ENABLE_ETCD "Build Etcd service discovery targets" OFF)
 option(IM_ENABLE_ES "Build Elasticsearch user index targets" OFF)
+option(IM_ENABLE_REDIS "Build Redis temporary-state targets" OFF)
 set(IM_BRPC_ROOT "" CACHE PATH "Path to the brpc build output directory")
 set(IM_ES_ROOT "" CACHE PATH "Pinned elasticlient and CPR installation prefix")
+set(IM_REDIS_ROOT "" CACHE PATH "Pinned redis-plus-plus installation prefix")
 
 if(IM_ENABLE_BRPC AND NOT IM_ENABLE_PROTOBUF)
     message(FATAL_ERROR "IM_ENABLE_BRPC requires IM_ENABLE_PROTOBUF=ON")
@@ -122,6 +124,45 @@ if(IM_ENABLE_ES)
     add_library(elasticlient::elasticlient ALIAS im_es_elasticlient)
 
     add_subdirectory(common/es)
+endif()
+
+if(IM_ENABLE_REDIS)
+    if(NOT IM_REDIS_ROOT)
+        message(FATAL_ERROR
+            "IM_ENABLE_REDIS requires IM_REDIS_ROOT to select one pinned redis-plus-plus installation")
+    endif()
+
+    find_package(Threads REQUIRED)
+    find_package(PkgConfig REQUIRED)
+    pkg_check_modules(IM_HIREDIS REQUIRED IMPORTED_TARGET hiredis=0.14.1)
+
+    find_path(IM_REDIS_PLUS_PLUS_INCLUDE_DIR
+        NAMES sw/redis++/redis++.h
+        PATHS "${IM_REDIS_ROOT}/include"
+        NO_DEFAULT_PATH)
+    find_library(IM_REDIS_PLUS_PLUS_LIBRARY
+        NAMES redis++
+        PATHS "${IM_REDIS_ROOT}/lib" "${IM_REDIS_ROOT}/lib64"
+        NO_DEFAULT_PATH)
+
+    if(NOT IM_REDIS_PLUS_PLUS_INCLUDE_DIR OR NOT IM_REDIS_PLUS_PLUS_LIBRARY)
+        message(FATAL_ERROR
+            "IM_ENABLE_REDIS requires pkg-config hiredis and pinned redis-plus-plus under IM_REDIS_ROOT; "
+            "see docs/user-service-redis.md")
+    endif()
+    if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND
+       IM_REDIS_PLUS_PLUS_LIBRARY MATCHES "\\.a$")
+        message(FATAL_ERROR
+            "IM_REDIS_ROOT must contain the documented shared redis-plus-plus build")
+    endif()
+
+    add_library(im_redis_plus_plus_dependency UNKNOWN IMPORTED)
+    set_target_properties(im_redis_plus_plus_dependency PROPERTIES
+        IMPORTED_LOCATION "${IM_REDIS_PLUS_PLUS_LIBRARY}"
+        INTERFACE_INCLUDE_DIRECTORIES "${IM_REDIS_PLUS_PLUS_INCLUDE_DIR}"
+        INTERFACE_LINK_LIBRARIES "PkgConfig::IM_HIREDIS;Threads::Threads")
+
+    add_subdirectory(common/redis)
 endif()
 
 if(IM_ENABLE_PROTOBUF)

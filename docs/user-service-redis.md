@@ -132,7 +132,7 @@ tests/redis_user_state_test.cpp
 - Session 提供保存、查询和删除；
 - OnlineStatus 提供上线、下线和查询；
 - VerificationCode 提供保存、查询和删除，默认 TTL 保持 5 分钟，并允许测试注入短 TTL；
-- 对外返回 `bool` 或 `std::optional<std::string>`，不把 redis-plus-plus 的类型和异常泄漏到业务层；
+- 写入/删除返回 `bool`，Session/验证码查询返回 `std::optional<std::string>`；在线查询返回 `std::optional<bool>`，从而区分在线、确定离线与 Redis 故障，避免依赖故障被误判成离线后放行重复登录；
 - 捕获 `sw::redis::Error`，记录日志并转换为稳定失败结果；
 - 删除不存在的 Key 视为幂等成功。
 
@@ -145,9 +145,9 @@ tests/redis_user_state_test.cpp
 - 不接真实短信密钥，不复制老师仓库中的敏感配置；
 - 不加入 Key 前缀、ACL、TLS、Sentinel 或 Cluster 等课程外扩展。
 
-## 6. 计划保留的 4 项测试
+## 6. 保留的 4 项测试
 
-1. **FactoryAndInvalidInputAreRejected**：非法参数被拒绝；不可达 Redis 的异常被隔离，不崩溃也不长时间挂起。
+1. **FactoryRejectsInvalidInputAndIsolatesConnectionFailure**：非法参数被拒绝；不可达 Redis 的异常被隔离，不崩溃也不长时间挂起。
 2. **SessionRoundTripOverwriteRemoveAndMissing**：保存、读取、同 session 覆盖、删除、缺失读取和幂等清理。
 3. **OnlineStatusRoundTripAndIdempotence**：上线、重复上线、下线、未知用户和重复下线。
 4. **VerificationCodeExpiresAndCanBeRemoved**：立即读取、覆盖、显式删除，并用短 TTL 有界轮询验证自动过期。
@@ -156,26 +156,62 @@ tests/redis_user_state_test.cpp
 
 ## 7. 依赖与 Linux 验证原则
 
-课程固定的 Redis 服务端版本是 `6.0.16`；C++ 使用 redis-plus-plus，并链接 redis-plus-plus、hiredis 和线程库。老师仓库没有固定 redis-plus-plus/hiredis 的版本，所以现在不能凭空填写安装版本。编码前先在 Ubuntu 22.04 记录真实环境：
+课程固定的 Redis 服务端版本是 `6.0.16`；C++ 使用 redis-plus-plus，并链接 redis-plus-plus、hiredis 和线程库。老师仓库没有固定两个客户端库的版本，因此本项目单独记录可复现选择：Ubuntu 22.04 系统 `libhiredis-dev` 0.14.1，加官方 redis-plus-plus `1.3.15`（提交 `a63ac43`）。redis-plus-plus 官方最低要求 hiredis 0.12.1，这组同步 RESP2 用法兼容；禁止再安装第二份 hiredis。
+
+Ubuntu 22.04 安装命令：
 
 ```bash
+(
+set -Eeuo pipefail
+
+sudo apt-get update
+sudo apt-get install -y build-essential cmake ninja-build git pkg-config \
+  redis-server redis-tools libhiredis-dev
+
+if [ ! -d /tmp/im-redis-plus-plus-1.3.15/.git ]; then
+  git clone --branch 1.3.15 --depth 1 \
+    https://github.com/sewenew/redis-plus-plus.git \
+    /tmp/im-redis-plus-plus-1.3.15
+fi
+git -C /tmp/im-redis-plus-plus-1.3.15 checkout \
+  a63ac43bf192772910b52e27cd2b42a6098a0071
+test "$(git -C /tmp/im-redis-plus-plus-1.3.15 rev-parse HEAD)" = \
+  a63ac43bf192772910b52e27cd2b42a6098a0071
+cmake -E remove_directory /tmp/im-redis-plus-plus-1.3.15/build
+cmake -S /tmp/im-redis-plus-plus-1.3.15 \
+  -B /tmp/im-redis-plus-plus-1.3.15/build -G Ninja \
+  -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_INSTALL_PREFIX=/opt/im-deps/redis \
+  -DREDIS_PLUS_PLUS_CXX_STANDARD=17 \
+  -DREDIS_PLUS_PLUS_BUILD_TEST=OFF \
+  -DREDIS_PLUS_PLUS_BUILD_STATIC=OFF \
+  -DREDIS_PLUS_PLUS_BUILD_SHARED=ON \
+  -DREDIS_PLUS_PLUS_USE_TLS=OFF && \
+cmake --build /tmp/im-redis-plus-plus-1.3.15/build --parallel 1 && \
+sudo cmake --install /tmp/im-redis-plus-plus-1.3.15/build
+echo '/opt/im-deps/redis/lib' | \
+  sudo tee /etc/ld.so.conf.d/im-redis-deps.conf
+sudo ldconfig
+
 redis-server --version
 redis-cli --version
 pkg-config --modversion hiredis
-pkg-config --modversion redis++
-apt-cache policy redis-server libhiredis-dev libredis++-dev
+test -f /opt/im-deps/redis/lib/libredis++.so.1.3.15
+ldd /opt/im-deps/redis/lib/libredis++.so | grep hiredis
+)
 ```
 
-后续 CMake 将使用显式的 `IM_ENABLE_REDIS`（默认 `OFF`）；显式开启后若头文件或库缺失，配置阶段直接失败。正式验收脚本会启动一个仅监听 `127.0.0.1`、禁用 RDB/AOF 的临时 Redis，等待 `PING` 返回 `PONG`，再运行完整回归并在退出时清理临时进程。测试只操作唯一 Key，不清空数据库。
+当前 CMake 使用显式的 `IM_ENABLE_REDIS`（默认 `OFF`）和 `/opt/im-deps/redis`；显式开启后若头文件或库缺失，配置阶段直接失败。正式验收脚本会启动一个仅监听 `127.0.0.1`、禁用 RDB/AOF、限制 64 MB 且使用 `noeviction` 的临时 Redis，等待 `PING` 返回 `PONG`，再运行完整回归并在退出时清理临时进程。测试只操作唯一 Key，不清空数据库。
 
 参考资料：
 
 - [老师课程仓库](https://gitee.com/bitedu-tech/cpp-chatsystem)（固定提交 `0238559`）
-- [redis-plus-plus 官方仓库](https://github.com/sewenew/redis-plus-plus)
+- [redis-plus-plus 1.3.15](https://github.com/sewenew/redis-plus-plus/tree/1.3.15)
 - [hiredis 官方仓库](https://github.com/redis/hiredis)
+- [Ubuntu 22.04 libhiredis-dev 软件包](https://launchpad.net/ubuntu/jammy/+package/libhiredis-dev)
 - [Ubuntu 22.04 Redis Server 软件包](https://packages.ubuntu.com/jammy/redis-server)
 
-## 8. 当前需要确认的两个问题
+## 8. 理解题结果
 
-1. 为什么只保存 `Status(user_id → 在线)` 不能代替 `Session(session_id → user_id)` 完成网关鉴权？
-2. 老师让 Session/Status 不过期、只在 WebSocket 关闭时显式删除，这在网关崩溃或网络异常时会留下什么风险？为什么本阶段仍不能直接给它们加 TTL？
+1. **Session 与 Status**：用户已理解 Status 只表示 uid 在线，Session 才将客户端持有的会话凭证映射到可信 uid，避免客户端直接声称其他身份。
+2. **无 TTL 风险**：用户已识别旧 Session/Status 会残留；进一步校正为，残留根因是异常退出绕过显式删除，而不是“没有续约”。课程当前根本没有 TTL；若擅自增加 TTL，就必须同时设计心跳续期和两类 Key 的一致性，因此留到后续登录/网关业务阶段。

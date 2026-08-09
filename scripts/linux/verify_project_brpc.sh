@@ -6,13 +6,20 @@ readonly IM_BRPC_VERSION="1.16.0"
 readonly IM_BRPC_COMMIT="37efd2e2b26aa6408fd308490acf14d86713c3fc"
 readonly IM_EXPECTED_PROTOBUF_VERSION="3.12.4"
 readonly IM_EXPECTED_ES_VERSION="7.17.21"
+readonly IM_EXPECTED_REDIS_VERSION="6.0.16"
+readonly IM_EXPECTED_HIREDIS_VERSION="0.14.1"
+readonly IM_EXPECTED_REDIS_PLUS_PLUS_VERSION="1.3.15"
 readonly IM_ETCD_ENDPOINT="${IM_ETCD_ENDPOINT:-http://127.0.0.1:2379}"
 readonly IM_ETCD_PORT="${IM_ETCD_PORT:-2379}"
+readonly IM_REDIS_TEST_HOST="127.0.0.1"
+readonly IM_REDIS_TEST_PORT="${IM_REDIS_TEST_PORT:-16379}"
+readonly IM_REDIS_TEST_DB="0"
 readonly IM_SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 readonly IM_REPOSITORY_ROOT="$(cd "${IM_SCRIPT_DIR}/../.." && pwd)"
 readonly IM_BRPC_ROOT="${IM_PROJECT_BRPC_ROOT:-${IM_REPOSITORY_ROOT}/../im-brpc-work/brpc-1.16.0/build-im/output}"
 readonly IM_BRPC_SOURCE_DIR="${IM_BRPC_ROOT}/../.."
 readonly IM_ES_DEPENDENCY_ROOT="${IM_PROJECT_ES_ROOT:-/opt/im-deps/es}"
+readonly IM_REDIS_DEPENDENCY_ROOT="${IM_PROJECT_REDIS_ROOT:-/opt/im-deps/redis}"
 readonly IM_BUILD_DIR="${IM_REPOSITORY_ROOT}/build/brpc-linux"
 readonly IM_BUILD_JOBS="${IM_BUILD_JOBS:-1}"
 
@@ -27,7 +34,7 @@ require_command() {
         fail "缺少命令 ${command_name}，请先安装项目构建依赖。"
 } # require_command：确认项目 brpc 验证所需命令已经安装
 
-for required_command in git cmake ctest ninja protoc pkg-config awk curl grep; do
+for required_command in git cmake ctest ninja protoc pkg-config awk curl grep redis-server redis-cli mktemp readlink ldd tail; do
     require_command "${required_command}"
 done
 
@@ -41,6 +48,9 @@ done
 
 [[ "${IM_BUILD_JOBS}" =~ ^[12]$ ]] ||
     fail "IM_BUILD_JOBS 只能设置为 1 或 2，当前值为 ${IM_BUILD_JOBS}。"
+[[ "${IM_REDIS_TEST_PORT}" =~ ^[0-9]+$ ]] &&
+    ((10#${IM_REDIS_TEST_PORT} >= 1024 && 10#${IM_REDIS_TEST_PORT} <= 65535)) ||
+    fail "IM_REDIS_TEST_PORT 必须是 1024 到 65535 的整数，当前值为 ${IM_REDIS_TEST_PORT}。"
 [[ -n "${IM_ES_HOST:-}" ]] ||
     fail "未设置 IM_ES_HOST；请先启动 Elasticsearch 7.17.21 并导出例如 http://127.0.0.1:9200/。"
 
@@ -58,11 +68,97 @@ curl --connect-timeout 3 --max-time 10 -fsS -X POST "${IM_ES_HOST%/}/_analyze" \
 [[ -f "${IM_BRPC_ROOT}/lib/libbrpc.a" ]] ||
     fail "未找到 libbrpc.a，请先运行 scripts/linux/verify_brpc_echo.sh。"
 
+redis_server_version="$(redis-server --version | awk '{
+    for (index = 1; index <= NF; ++index) {
+        if ($index ~ /^v=/) {
+            sub(/^v=/, "", $index)
+            print $index
+            exit
+        }
+    }
+}')"
+[[ "${redis_server_version}" == "${IM_EXPECTED_REDIS_VERSION}" ]] ||
+    fail "Redis Server=${redis_server_version:-未知}，课程固定版本应为 ${IM_EXPECTED_REDIS_VERSION}。"
+redis_cli_version="$(redis-cli --version | awk '{print $2}')"
+[[ "${redis_cli_version}" == "${IM_EXPECTED_REDIS_VERSION}" ]] ||
+    fail "redis-cli=${redis_cli_version:-未知}，课程固定版本应为 ${IM_EXPECTED_REDIS_VERSION}。"
+
+hiredis_version="$(pkg-config --modversion hiredis 2>/dev/null || true)"
+[[ "${hiredis_version}" == "${IM_EXPECTED_HIREDIS_VERSION}" ]] ||
+    fail "hiredis=${hiredis_version:-未知}，项目固定版本应为 ${IM_EXPECTED_HIREDIS_VERSION}。"
+
+redis_plus_plus_version_header="${IM_REDIS_DEPENDENCY_ROOT}/include/sw/redis++/version.h"
+[[ -f "${redis_plus_plus_version_header}" ]] ||
+    fail "未找到 redis-plus-plus 版本头文件：${redis_plus_plus_version_header}"
+redis_plus_plus_version="$(awk '
+    $3 == "VERSION_MAJOR" {gsub(/;/, "", $5); major = $5}
+    $3 == "VERSION_MINOR" {gsub(/;/, "", $5); minor = $5}
+    $3 == "VERSION_PATCH" {gsub(/;/, "", $5); patch = $5}
+    END {
+        if (major != "" && minor != "" && patch != "") {
+            print major "." minor "." patch
+        }
+    }
+' "${redis_plus_plus_version_header}")"
+[[ "${redis_plus_plus_version}" == "${IM_EXPECTED_REDIS_PLUS_PLUS_VERSION}" ]] ||
+    fail "redis-plus-plus=${redis_plus_plus_version:-未知}，项目固定版本应为 ${IM_EXPECTED_REDIS_PLUS_PLUS_VERSION}。"
+redis_runtime_library_path="${IM_REDIS_DEPENDENCY_ROOT}/lib:${IM_REDIS_DEPENDENCY_ROOT}/lib64"
+if [[ -n "${LD_LIBRARY_PATH:-}" ]]; then
+    redis_runtime_library_path="${redis_runtime_library_path}:${LD_LIBRARY_PATH}"
+fi
+export LD_LIBRARY_PATH="${redis_runtime_library_path}"
+
+redis_plus_plus_library=""
+for candidate in \
+    "${IM_REDIS_DEPENDENCY_ROOT}/lib/libredis++.so" \
+    "${IM_REDIS_DEPENDENCY_ROOT}/lib64/libredis++.so"; do
+    [[ -e "${candidate}" ]] && redis_plus_plus_library="${candidate}" && break
+done
+[[ -e "${redis_plus_plus_library}" ]] ||
+    fail "未在 ${IM_REDIS_DEPENDENCY_ROOT}/lib 或 lib64 找到 redis-plus-plus 共享库。"
+redis_plus_plus_library_target="$(readlink -f "${redis_plus_plus_library}")"
+[[ "${redis_plus_plus_library_target}" == *"/libredis++.so.${IM_EXPECTED_REDIS_PLUS_PLUS_VERSION}" ]] ||
+    fail "libredis++.so 实际指向 ${redis_plus_plus_library_target:-未知}，预期版本为 ${IM_EXPECTED_REDIS_PLUS_PLUS_VERSION}。"
+redis_plus_plus_ldd="$(ldd "${redis_plus_plus_library}" 2>&1)" ||
+    fail "无法解析 redis-plus-plus 共享库依赖。"
+grep -q 'not found' <<<"${redis_plus_plus_ldd}" &&
+    fail "redis-plus-plus 存在未找到的动态库依赖。"
+linked_hiredis="$(awk '/libhiredis\.so/ {print $3; exit}' <<<"${redis_plus_plus_ldd}")"
+[[ -n "${linked_hiredis}" && -e "${linked_hiredis}" ]] ||
+    fail "redis-plus-plus 未链接到可用的 hiredis 共享库。"
+expected_hiredis_dir="$(readlink -f "$(pkg-config --variable=libdir hiredis)")"
+linked_hiredis_dir="$(dirname "$(readlink -f "${linked_hiredis}")")"
+[[ "${linked_hiredis_dir}" == "${expected_hiredis_dir}" ]] ||
+    fail "redis-plus-plus 链接的 hiredis 位于 ${linked_hiredis_dir}，但 pkg-config 选中 ${expected_hiredis_dir}。"
+echo "[信息] Redis Server/CLI=${redis_server_version}，hiredis=${hiredis_version}，redis-plus-plus=${redis_plus_plus_version}"
+
 etcd_port_open() {
     (exec 3<>"/dev/tcp/127.0.0.1/${IM_ETCD_PORT}") 2>/dev/null
 } # etcd_port_open：探测本地 Etcd 端口是否可连接
 
+redis_port_open() {
+    (exec 4<>"/dev/tcp/${IM_REDIS_TEST_HOST}/${IM_REDIS_TEST_PORT}") 2>/dev/null
+} # redis_port_open：探测临时 Redis 测试端口是否已被占用
+
 started_etcd=""
+started_redis=""
+redis_temp_dir=""
+
+cleanup_dependencies() {
+    if [ -n "${started_redis}" ]; then
+        kill "${started_redis}" 2>/dev/null || true
+        wait "${started_redis}" 2>/dev/null || true
+    fi
+    if [[ "${redis_temp_dir}" == /tmp/im-redis-verify.* ]]; then
+        rm -rf -- "${redis_temp_dir}" || true
+    fi
+    if [ -n "${started_etcd}" ]; then
+        kill "${started_etcd}" 2>/dev/null || true
+        wait "${started_etcd}" 2>/dev/null || true
+    fi
+} # cleanup_dependencies：精确停止脚本启动的 Redis 与 Etcd 并删除临时 Redis 目录
+trap cleanup_dependencies EXIT
+
 if ! etcd_port_open; then
     echo "[信息] 未检测到 ${IM_ETCD_PORT} 端口的 Etcd 服务，启动临时实例…"
     rm -rf -- /tmp/im-etcd-verify
@@ -79,13 +175,33 @@ if ! etcd_port_open; then
     etcd_port_open || fail "临时 Etcd 启动失败，请检查 /tmp/im-etcd-verify/etcd.log"
 fi
 
-cleanup_etcd() {
-    if [ -n "${started_etcd}" ]; then
-        kill "${started_etcd}" 2>/dev/null || true
-        wait "${started_etcd}" 2>/dev/null || true
-    fi
-} # cleanup_etcd：结束时停止本次脚本启动的临时 Etcd
-trap cleanup_etcd EXIT
+redis_port_open &&
+    fail "临时 Redis 端口 ${IM_REDIS_TEST_PORT} 已被占用；请设置其他 IM_REDIS_TEST_PORT，脚本不会复用或停止未知实例。"
+redis_temp_dir="$(mktemp -d /tmp/im-redis-verify.XXXXXX)"
+unset REDISCLI_AUTH || true
+redis-server \
+    --bind "${IM_REDIS_TEST_HOST}" \
+    --protected-mode yes \
+    --port "${IM_REDIS_TEST_PORT}" \
+    --dir "${redis_temp_dir}" \
+    --save "" \
+    --appendonly no \
+    --maxmemory 64mb \
+    --maxmemory-policy noeviction \
+    >"${redis_temp_dir}/redis.log" 2>&1 &
+started_redis=$!
+for _ in $(seq 1 50); do
+    [[ "$(redis-cli -h "${IM_REDIS_TEST_HOST}" -p "${IM_REDIS_TEST_PORT}" ping 2>/dev/null || true)" == "PONG" ]] && break
+    sleep 0.2
+done
+if [[ "$(redis-cli -h "${IM_REDIS_TEST_HOST}" -p "${IM_REDIS_TEST_PORT}" ping 2>/dev/null || true)" != "PONG" ]]; then
+    tail -n 50 "${redis_temp_dir}/redis.log" >&2 || true
+    fail "临时 Redis 启动失败。"
+fi
+
+export IM_REDIS_HOST="${IM_REDIS_TEST_HOST}"
+export IM_REDIS_PORT="${IM_REDIS_TEST_PORT}"
+export IM_REDIS_DB="${IM_REDIS_TEST_DB}"
 
 checked_out_commit="$(git -C "${IM_BRPC_SOURCE_DIR}" rev-parse HEAD 2>/dev/null || true)"
 [[ "${checked_out_commit}" == "${IM_BRPC_COMMIT}" ]] ||
@@ -110,10 +226,20 @@ cmake -S "${IM_REPOSITORY_ROOT}" -B "${IM_BUILD_DIR}" -G Ninja \
     -DIM_ENABLE_BRPC=ON \
     -DIM_ENABLE_ETCD=ON \
     -DIM_ENABLE_ES=ON \
+    -DIM_ENABLE_REDIS=ON \
     -DIM_ES_ROOT="${IM_ES_DEPENDENCY_ROOT}" \
+    -DIM_REDIS_ROOT="${IM_REDIS_DEPENDENCY_ROOT}" \
     -DIM_BRPC_ROOT="${IM_BRPC_ROOT}"
 
 cmake --build "${IM_BUILD_DIR}" --parallel "${IM_BUILD_JOBS}"
+all_test_count="$(ctest --test-dir "${IM_BUILD_DIR}" -N |
+    awk '/Total Tests:/ {print $3}')"
+redis_test_count="$(ctest --test-dir "${IM_BUILD_DIR}" -N -L redis |
+    awk '/Total Tests:/ {print $3}')"
+[[ "${all_test_count}" == "115" ]] ||
+    fail "CTest 注册数量=${all_test_count:-未知}，预期 115。"
+[[ "${redis_test_count}" == "4" ]] ||
+    fail "Redis 测试数量=${redis_test_count:-未知}，预期 4。"
 ctest --test-dir "${IM_BUILD_DIR}" --output-on-failure
 
 if [ -z "${IM_MYSQL_HOST:-}" ] ||
@@ -122,4 +248,4 @@ if [ -z "${IM_MYSQL_HOST:-}" ] ||
     echo "[提示] 未设置 IM_MYSQL_HOST/IM_MYSQL_USER/IM_MYSQL_PSWD，ODB MySQL 集成测试将跳过；设置后重跑可完成用户实体增删查改实测。"
 fi
 
-echo "[通过] 项目 CMake 已接入 brpc ${IM_BRPC_VERSION}、Etcd、ODB/MySQL 与 Elasticsearch 用户索引；Elasticsearch/IK 集成已强制实测，其他跳过项以 CTest 输出为准。"
+echo "[通过] 项目 CMake 已接入 brpc ${IM_BRPC_VERSION}、Etcd、ODB/MySQL、Elasticsearch 用户索引与 Redis 临时状态层；Elasticsearch/IK 和临时 Redis 集成已强制实测，其他跳过项以 CTest 输出为准。"

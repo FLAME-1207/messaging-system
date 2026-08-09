@@ -255,3 +255,28 @@ if(TARGET im_es)
         PROPERTIES LABELS "es;elasticsearch"
     )
 endif()
+
+if(TARGET im_redis)
+    add_executable(im_redis_tests
+        redis_user_state_test.cpp
+    )
+
+    target_link_libraries(im_redis_tests
+        PRIVATE
+            im::redis
+            im::logging
+            Threads::Threads
+            GTest::gtest
+    )
+
+    if(MSVC)
+        target_compile_options(im_redis_tests PRIVATE /W4 /permissive-)
+    else()
+        target_compile_options(im_redis_tests PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+
+    gtest_discover_tests(im_redis_tests
+        DISCOVERY_MODE PRE_TEST
+        PROPERTIES LABELS "redis"
+    )
+endif()
