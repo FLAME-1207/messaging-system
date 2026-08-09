@@ -6,8 +6,8 @@
 
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
-| 用户 | 已在 Ubuntu 完成 Redis 固定依赖安装与正式验收 | Linux 服务器 | CTest 115/115，Redis 4 项通过 |
-| Codex | 收尾 Redis 验收记录并快进合并 | Redis 状态文档与 Git 收尾 | 正在记录真实结果 |
+| 用户 | 阅读真实注册学习说明并回答 2 个确认问题 | `docs/user-service-registration.md` | 等待确认唯一约束与密码方案 |
+| Codex | 核对课程真实注册链路并限定实现范围 | 注册学习说明与任务文档 | 只读核对完成，未修改业务代码 |
 | 另一个 AI | 暂未分配；不得修改当前任务文件 | 暂不修改 | 待分配 |
 
 ## 当前项目位置
@@ -68,15 +68,21 @@
 
 当前推进状态：
 
-- [x] Elasticsearch 客户端与用户索引通过 Ubuntu CTest 111/111 并 fast-forward 合并到 `master@8bef145`
-- [x] 只读核对老师 Redis 客户端、配置参数、key/TTL 和调用位置
-- [x] 输出 `docs/user-service-redis.md` 并提出 2 个关键理解题
-- [x] 用户阅读说明并回答 Session/Status 鉴权差异与无 TTL 风险
-  - 问题 1：Status 只能表示某个 uid 在线；Session 才把不可由客户端自行声称的会话凭证映射到可信 uid，防止身份伪装
-  - 问题 2：异常断线/网关崩溃不会执行显式删除，会留下阻止重登的 Status 和仍可能有效的旧 Session；本阶段不擅自加 TTL，因为那会同时引入续期、心跳和两类 Key 一致性设计
-- [x] 用户确认理解后创建 `feature/user-redis`
-- [x] 实现 `common/redis/`、4 项测试、CMake 与 Linux 验收脚本
-- [x] Ubuntu 安装固定依赖并执行 CTest 115/115，Redis 4 项不得 Skip
+- [x] Redis 临时状态数据层通过 Ubuntu CTest 115/115 并 fast-forward 合并到 `master@705ade3`
+- [x] 读取老师固定提交 `0238559` 的 `UserRegister`、`mysql_user.hpp`、用户实体、SQL 唯一索引和服务构造接线
+- [x] 对照当前 `UserServiceImpl`、`UserRepository`、`UserTable`、UUID 与测试，明确最小替换范围
+- [x] 输出 `docs/user-service-registration.md`，登记 MySQL 单系统边界、并发唯一性与密码安全选择
+- [ ] 用户回答唯一索引与密码方案两个确认问题
+- [ ] 确认后创建真实注册功能分支并实现；确认前不修改业务代码
+
+### 2026-08-10 - Codex - 真实用户名注册课程核对
+
+- 权威来源：老师仓库固定提交 `0238559` 的 `UserServiceImpl::UserRegister`、`UserTable`、`User`、`uuid()` 与 `user.sql`
+- 课程流程：校验 → 按昵称预查询 → 生成 uid → MySQL 插入 → ES 写索引 → 响应成功
+- 当前范围：本阶段只用 ODB/MySQL 替换 `InMemoryUserRepository`，ES 同步留在下一独立任务，避免制造跨系统半成功状态
+- 接口缺口：现有仓储只能登记昵称，需要扩展为接收 uid/昵称/密码表示并区分 created、already_exists、storage_error
+- 风险：预查询存在并发竞态，数据库唯一索引才是最终防线；老师明文密码方案需要用户明确选择是否升级为带盐慢哈希
+- 保留文件：`myrealize.md` 未读取、未修改、未暂存
 
 ### 2026-08-09 - 用户/Codex - Redis 临时状态数据层 Linux 验收
 

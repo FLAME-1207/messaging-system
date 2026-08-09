@@ -19,6 +19,7 @@ Ubuntu 22.04 已完成全部阶段 1 协议、阶段 2 公共模块、阶段 3 �
 - [项目任务看板](TASKS.md)：唯一进行中任务、验收条件和历史交接。
 - [开发与运行环境](docs/environment.md)：课程依赖版本、服务器资源和按阶段安装原则。
 - [Redis 会话与在线状态学习说明](docs/user-service-redis.md)：课程 Key/TTL、登录与网关调用链、最小实现和测试边界。
+- [真实用户名注册学习说明](docs/user-service-registration.md)：课程注册链路、ODB 仓储替换、并发唯一性和密码存储选择。
 
 ## 课程架构
 
