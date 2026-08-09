@@ -1,6 +1,6 @@
 # 跨账号与新对话交接说明
 
-> 最近核对时间：2026-08-09。最近一次 Linux 验收稳定节点为 Elasticsearch 客户端与用户索引（CTest 111/111，合并节点 `8bef145`）。阶段 1 公共协议、阶段 2 公共模块、阶段 3 低依赖服务与阶段 4 前两项已闭环；当前唯一任务是先只读核对 Redis 会话与在线状态。`myrealize.md` 仍是受保护的私人未跟踪文件。新对话必须以实际 `git status`、`git log` 和 `TASKS.md` 为准。
+> 最近核对时间：2026-08-09。最近一次 Linux 验收稳定节点为 Elasticsearch 客户端与用户索引（CTest 111/111，合并节点 `8bef145`）。阶段 1 公共协议、阶段 2 公共模块、阶段 3 低依赖服务与阶段 4 前两项已闭环；Redis 课程只读核对和学习说明已完成，当前等待用户确认关键语义。`myrealize.md` 仍是受保护的私人未跟踪文件。新对话必须以实际 `git status`、`git log` 和 `TASKS.md` 为准。
 
 ## 1. 可直接粘贴到新对话的启动提示词
 
@@ -22,7 +22,7 @@ C:\Users\FLAME\Documents\基于微服务的即时通讯系统
 4. 检查 TASKS.md 中用户、Codex 和另一个 AI 的职责，确认没有文件范围冲突。
 5. 用简体中文向我报告：当前分支和 HEAD、跟踪文件是否干净、受保护的 `myrealize.md`、最近完成的 Elasticsearch 用户索引 111 项 Linux 基线、尚未实现的业务边界和下一项唯一小任务。若提示词、文档和仓库事实不一致，以仓库为准并明确指出差异。
 6. 第一次回复到此停止：只能核对 Git、TASKS、真实进度和下一项任务；不要讲解新协议，不要修改文件、安装依赖、编码、切换/创建分支、暂存、提交或推送。
-7. 等我确认后再继续。不要重做已完成的协议、网关整理、`client/qt/` 生成入口、UUID、Etcd、Channel、服务骨架、语音模拟、文件服务、ODB/MySQL 或 Elasticsearch 用户索引；当前下一步只核对仓库状态，并推进阶段 4 第三项：Redis 会话与在线状态的课程只读核对。
+7. 等我确认后再继续。不要重做已完成的协议、网关整理、`client/qt/` 生成入口、UUID、Etcd、Channel、服务骨架、语音模拟、文件服务、ODB/MySQL、Elasticsearch 用户索引或 Redis 课程核对；当前下一步只核对仓库状态，并等待我确认 `docs/user-service-redis.md` 的两个关键问题，确认前不写 Redis 代码。
 
 固定协作方式：
 
@@ -73,7 +73,7 @@ C:\Users\FLAME\Documents\基于微服务的即时通讯系统
 | 最近 Linux 验收稳定节点 | Elasticsearch 客户端与用户索引（实现 `f128c87`、验收/依赖修正 `8bef145`，CTest 111/111） |
 | 最近课程协议代码节点 | `4b3f884 feat(proto): 实现实时通知notify协议` |
 | 最近完成模块 | Elasticsearch 用户索引（`common/es/`：客户端工厂 + `UserIndex` mapping/upsert/search）；Linux 111/111、0 失败、总耗时 23.44 秒、退出码 0，ES/IK 真实集成未 Skip |
-| 当前唯一任务 | 阶段 4 第三项：先只读核对 Redis 会话与在线状态 |
+| 当前唯一任务 | 阶段 4 第三项：阅读 Redis 学习说明并确认 Session/Status/验证码语义 |
 | 当前分支 | `master`，已包含 `feature/user-es@8bef145` 的 fast-forward 合并；最终 HEAD 以实际 Git 为准 |
 | 工作树 | 跟踪文件应干净；仍会保留受保护的私人未跟踪文件 `myrealize.md`，以实际 Git 为准 |
 | Linux 仓库 | `~/git/messaging-system` |
@@ -176,7 +176,7 @@ echo $?
 | Protobuf、brpc、gflags、spdlog、GTest | 已正式接入并通过 Linux 验收 | 协议、内部 RPC、配置、日志和测试 |
 | Etcd | 已正式接入并通过 Linux 验收 | 服务注册、发现、上下线和 Channel 生命周期 |
 | MySQL + ODB | 独立用户数据层已通过 Linux 验收，尚未替换注册内存仓储 | 正式用户、好友、会话和消息元数据持久化 |
-| Redis | 当前唯一任务，尚未开始课程只读核对或代码接入 | 登录会话、在线状态、验证码和网关鉴权 |
+| Redis | 课程只读核对与学习说明已完成，等待用户确认后实现独立数据层 | 登录会话、在线状态、验证码和网关鉴权 |
 | Elasticsearch | 用户客户端与索引已通过 Linux 7.17.21 + IK 验收，尚未接业务 | 用户搜索与文字消息搜索 |
 | RabbitMQ + AMQP-CPP | 服务器做过准备，代码未接入；实际 RabbitMQ/AMQP-CPP 版本仍待确认 | 解耦消息实时转发与异步持久化 |
 | cpp-httplib | 仅学习，未接入 | 网关 HTTP POST 入口 |
@@ -228,11 +228,12 @@ echo $?
 
 ## 10. 下一阶段建议路线
 
-Elasticsearch 客户端与用户索引已闭环（CTest 111/111，合并节点 `8bef145`）。当前唯一任务是 Redis 会话与在线状态的课程只读核对：
+Elasticsearch 客户端与用户索引已闭环（CTest 111/111，合并节点 `8bef145`）。Redis 课程只读核对已完成，当前唯一任务是确认学习说明并准备独立数据层：
 
-1. 从老师固定提交 `0238559` 定位 Redis 客户端、配置参数、key/TTL 与用户服务真实调用点；
-2. 输出只覆盖当前链路的最小学习说明，向用户提出 1～2 个关键理解题；
-3. 用户确认后才登记允许修改范围、创建 `feature/user-redis` 并实现成功、失败和边界测试。
+1. 已从老师固定提交 `0238559` 定位 Redis 客户端、配置参数、Key/TTL 与用户服务/网关真实调用点；
+2. 已输出 [user-service-redis.md](user-service-redis.md)，登记允许范围、明确不做项和 4 项高价值测试；
+3. 用户回答 Session/Status 鉴权差异与无 TTL 风险后，创建 `feature/user-redis` 并实现独立 `common/redis/`；
+4. Ubuntu 先探测 redis-plus-plus/hiredis 真实版本，再以 Redis 6.0.16 完成预计 115/115 的正式回归。
 
 真实语音 SDK、RabbitMQ 和 HTTP/WebSocket 继续等待对应业务阶段，不与当前任务并行接入。Elasticsearch 理解题没有用户答案，继续保持未勾选，不能替用户补写。
 
@@ -251,7 +252,7 @@ Elasticsearch 客户端与用户索引已闭环（CTest 111/111，合并节点 `
 - [ ] 已确认 `myrealize.md` 是受保护的私人未跟踪文件，不读取、不修改、不暂存；
 - [ ] 已区分“协议完成”“业务实现完成”“组件已接入”三种状态；
 - [ ] 已确认当前 Linux 完整回归基线为 111/111，ODB/MySQL 与 Elasticsearch 独立数据层已闭环；
-- [ ] 已确认当前唯一任务为只读核对 Redis 会话与在线状态，不提前接完整用户业务；
+- [ ] 已确认当前唯一任务为阅读 Redis 学习说明并准备独立数据层，不提前接完整用户业务；
 - [ ] 已确认 Linux 正式验证目录、构建并发全局最多为 2，ES/低内存验收使用 1；
 - [ ] 已说明当前小任务、明确不做项和验收标准；
 - [ ] 获得用户确认前没有修改代码、安装组件或创建 Git 提交。

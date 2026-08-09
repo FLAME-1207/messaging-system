@@ -51,7 +51,7 @@
 - RabbitMQ 服务端已经在服务器上进行过手动安装准备，但准确版本与服务状态尚未回传；当前路线不要求启动它。
 - AMQP-CPP 已从源码安装到 `/usr/local/include/amqpcpp`、`/usr/local/lib` 和对应 CMake/pkg-config 目录；准确提交或版本尚待记录。
 - 这两项只是环境准备，不表示 RabbitMQ 已接入 CMake、业务代码或测试。
-- Elasticsearch、ODB、cpp-httplib 和 websocketpp 当前阶段无需补装；cpp-httplib 本身是单头文件库，是否“安装”以项目正式接入方案为准。
+- ODB/MySQL 与 Elasticsearch 7.17.21 + IK 已为正式验收安装并通过回归；Elasticsearch 验收结束后可停止服务节省内存。当前 Redis 阶段先探测服务端、redis-plus-plus 与 hiredis 的真实版本，不凭老师仓库缺失信息猜测客户端版本。cpp-httplib 和 websocketpp 仍未进入安装阶段。
 
 进入 RabbitMQ 阶段前先执行并记录：
 
@@ -83,6 +83,7 @@ pkg-config --modversion amqpcpp
 ## 仍待确认
 
 - RabbitMQ 服务端的实际版本、当前运行状态，以及 AMQP-CPP 的准确提交或版本。
-- 正式进入 ODB、websocketpp 等阶段时，课程文档对应的可复现版本。
+- Redis 服务器当前实际版本，以及 redis-plus-plus/hiredis 的准确版本与可复现安装来源。
+- 正式进入 websocketpp 等阶段时，课程文档对应的可复现版本。
 
 仓库禁止保存密码、Token、Access Key、短信签名密钥或服务器私钥。本地敏感配置统一放入被 Git 忽略的 `.env` 或 `config/local.*`；老师仓库中出现的示例密钥也不得复制。

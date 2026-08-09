@@ -137,6 +137,6 @@ Qt 客户端通过 HTTP 向网关发起请求，通过 WebSocket 接收通知；
 
 阶段 2 公共模块（UUID/ID、Etcd 注册发现、brpc Channel 管理、统一服务骨架）、阶段 3 低依赖服务（可替换语音识别模拟服务、文件存储服务）与阶段 4 前两项（ODB/MySQL 用户数据层、Elasticsearch 用户索引）已全部闭环，CTest 基线为 111/111。当前唯一允许推进的任务是：
 
-> 阶段 4 第三项：独立验证 Redis 会话与在线状态。下一轮先只读核对老师固定提交中的 Redis 客户端、配置、key/TTL 和用户服务调用点，再登记最小实现范围；未完成核对前不编码或安装依赖。
+> 阶段 4 第三项：独立验证 Redis 会话、在线状态和验证码 TTL。老师固定提交中的客户端、配置、Key/TTL 与业务调用点已只读核对，并形成 [Redis 学习说明](user-service-redis.md)；当前等待用户确认两个关键语义，再创建 `feature/user-redis` 实现独立 `common/redis/` 与 4 项真实 Redis 测试。
 
-本任务不提前实现完整注册/登录、短信或网关鉴权，也不改动已验收的 ODB/MySQL 与 Elasticsearch 数据层。
+本任务不提前实现完整注册/登录、短信或网关鉴权，也不改动已验收的 ODB/MySQL 与 Elasticsearch 数据层。课程固定 Redis 服务端 6.0.16，但未固定 redis-plus-plus/hiredis 版本，正式编码前先记录 Ubuntu 真实依赖，不猜测版本。

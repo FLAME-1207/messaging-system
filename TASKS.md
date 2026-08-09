@@ -6,8 +6,8 @@
 
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
-| 用户 | 可补答 Elasticsearch 学习说明理解题 | `docs/user-service-es.md` | 技术验收已完成，理解题待回答 |
-| Codex | 等待启动 Redis 会话与在线状态学习核对 | 下一轮先只读老师 Redis 相关实现并登记范围 | 待启动 |
+| 用户 | 阅读 Redis 学习说明并回答 2 个理解题 | `docs/user-service-redis.md` | 待确认关键语义 |
+| Codex | 已完成 Redis 课程只读核对并登记实现边界 | `docs/user-service-redis.md`、`TASKS.md` 与路线文档 | 等待用户回答后开功能分支 |
 | 另一个 AI | 暂未分配；不得修改当前任务文件 | 暂不修改 | 待分配 |
 
 ## 当前项目位置
@@ -58,18 +58,32 @@
 - [ ] 正式用户、好友、消息转发与消息存储等业务服务
 - [ ] 课程 7 个服务的业务闭环、网关、Qt 联调和 Docker 部署
 
-## 当前唯一任务：Redis 会话与在线状态（待学习核对）
+## 当前唯一任务：Redis 会话与在线状态（学习说明已完成，待用户确认）
 
-目标：下一轮先只读核对老师固定提交 `0238559` 中 Redis 客户端、登录会话、验证码和在线状态的真实使用点，确认版本、key 结构、过期语义和用户服务接线，再登记最小实现与测试范围；本次收尾不提前安装 Redis、不创建代码骨架。
+目标：按老师固定提交 `0238559` 的课程语义，先独立验证 Redis 客户端、登录会话、在线状态与验证码 TTL，不提前接入登录 RPC、网关鉴权或短信业务。课程只读核对和最小学习说明已完成，当前等待用户确认关键语义。
 
-允许修改范围和验收条件必须在完成课程只读核对后登记到本节；在此之前，已验收的 Elasticsearch、ODB/MySQL、协议、公共模块与业务模块保持冻结。
+允许修改：`docs/user-service-redis.md`、`common/redis/`、`tests/redis_user_state_test.cpp`、根与 tests CMake、`scripts/linux/verify_project_brpc.sh`，以及收尾状态文档。禁止修改 `services/user/`、协议、Etcd、ODB、ES、网关和既有测试；禁止 `FLUSHDB`、真实短信密钥、未经确认的 Key 前缀，以及擅自给 Session/Status 增加 TTL。
+
+验收：保留 4 项高价值测试，覆盖工厂失败隔离、Session 闭环、在线状态幂等和验证码过期；Linux 使用 Redis 6.0.16 真实执行，预计完整基线 115/115，Redis 4 项不得 Skip。redis-plus-plus/hiredis 的准确版本先由 Ubuntu 环境探测确定，不凭课程仓库缺失信息猜测。
 
 当前推进状态：
 
 - [x] Elasticsearch 客户端与用户索引通过 Ubuntu CTest 111/111 并 fast-forward 合并到 `master@8bef145`
-- [ ] 只读核对老师 Redis 客户端、配置参数、key/TTL 和调用位置
-- [ ] 输出最小学习说明并向用户提出 1～2 个关键理解题
+- [x] 只读核对老师 Redis 客户端、配置参数、key/TTL 和调用位置
+- [x] 输出 `docs/user-service-redis.md` 并提出 2 个关键理解题
+- [ ] 用户阅读说明并回答 Session/Status 鉴权差异与无 TTL 风险
 - [ ] 用户确认理解后再创建 `feature/user-redis` 并实现
+
+### 2026-08-09 - Codex - Redis 会话与在线状态课程核对
+
+- 分支与基线：`master/origin/master@8b070bd`；本轮只写学习与范围文档，不创建实现分支
+- 权威来源：老师仓库固定提交 `0238559` 的 `data_redis.hpp`、用户服务、网关、配置和 Redis 手工测试
+- 课程契约：Session=`session_id → user_id`、Status=`user_id → 空字符串`，二者无 TTL；Codes=`code_id → 验证码`，默认 TTL 5 分钟；三类均为 DB 0 String 且无前缀
+- 业务位置：登录写 Session/Status，网关按 Session 鉴权并在 WebSocket 关闭时删除 Session/Status；验证码只在短期校验链路使用
+- 实现边界：下一小阶段只新增独立 `common/redis/` 与 4 项真实 Redis 测试，不接登录、网关、DMS 或 Qt
+- 依赖事实：课程固定 Redis 6.0.16，但没有固定 redis-plus-plus/hiredis 版本；实现前先在 Ubuntu 记录实际版本
+- 保留文件：`myrealize.md` 未读取、未修改、未暂存
+- 下一步：用户阅读 `docs/user-service-redis.md` 并回答 2 个理解题；确认后才创建 `feature/user-redis`
 
 ### 2026-08-07 - 用户 - brpc Channel 管理模块 Linux 验收
 
@@ -142,7 +156,12 @@
 - [x] 在功能分支实现 `common/es/` 与测试并完成静态核对
 - [x] Ubuntu 正式验收（安装 elasticlient/cpr/jsoncpp 与 ES+IK 后，CTest 111/111）
 - [x] 推送验收记录并 fast-forward 合并到 `master@8bef145`
-- [ ] 独立验证 Redis 会话和在线状态（当前唯一任务）
+- [ ] 独立验证 Redis 会话、在线状态和验证码 TTL（当前唯一任务）
+  - [x] 只读核对老师 Redis 工厂、Session、Status、Codes、配置与业务调用点
+  - [x] 输出 `docs/user-service-redis.md` 并登记最小范围、4 项测试和 Linux 原则
+  - [ ] 用户阅读学习说明并回答 2 个理解题
+  - [ ] 创建 `feature/user-redis`，实现 `common/redis/`、CMake 与测试
+  - [ ] Ubuntu 真实 Redis 验收（预期 CTest 115/115）并 fast-forward 合并
 - [ ] 用 MySQL/ODB 仓储替换 `InMemoryUserRepository`，完成真实注册
 - [ ] 同步和查询 Elasticsearch 用户索引
 - [ ] 登录、Redis 会话/状态、短信 DMS 模拟实现和网关鉴权所需接口

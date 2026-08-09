@@ -8,7 +8,7 @@
 
 Ubuntu 22.04 已完成全部阶段 1 协议、阶段 2 公共模块、阶段 3 低依赖服务与阶段 4 前两项的干净构建验收：好友协议 CTest 77/77、通知协议 80/80、UUID 83/83、Etcd 注册发现 86/86、brpc Channel 管理 89/89、统一服务骨架 93/93、语音识别模拟服务 98/98、文件存储服务 103/103、ODB/MySQL 用户数据层 107/107、Elasticsearch 用户索引 111/111（退出码 0）。
 
-课程用户、文件、语音、消息转发、消息存储、好友、通知协议、网关整理和 Qt 生成入口（`master@678a1ad`）都已收尾；UUID/ID、Etcd 注册发现、brpc Channel 管理、统一服务骨架、可替换语音识别模拟服务、文件存储服务、ODB/MySQL 用户数据层与 Elasticsearch 用户索引分别随 `master@a7e325f`、`master@a248049`、`master@5994da4`、`master@667ed71`、`master@114e32b`、`master@4ebeac3`、`master@42d4139` 与 `master@8bef145` 闭环。当前唯一任务是阶段 4 第三项：先只读核对 Redis 会话与在线状态。
+课程用户、文件、语音、消息转发、消息存储、好友、通知协议、网关整理和 Qt 生成入口（`master@678a1ad`）都已收尾；UUID/ID、Etcd 注册发现、brpc Channel 管理、统一服务骨架、可替换语音识别模拟服务、文件存储服务、ODB/MySQL 用户数据层与 Elasticsearch 用户索引分别随 `master@a7e325f`、`master@a248049`、`master@5994da4`、`master@667ed71`、`master@114e32b`、`master@4ebeac3`、`master@42d4139` 与 `master@8bef145` 闭环。当前唯一任务是阶段 4 第三项：Redis 课程核对和学习说明已完成，等待确认 Session/Status/验证码语义后实现独立数据层。
 
 用户协议已合并到 `master@cec1d62`，文件协议已合并到 `master@0d7b8a5`，语音协议已合并到 `master@f99112a`，消息转发协议已在 `9cdff2e` 通过 66 项 Linux 回归并快进合并，消息存储协议已随 `888629e` 完成 73 项 Linux 回归与快进合并，好友协议已随 `8933cc5` 完成 77 项回归，通知协议已随 `d897e2e` 完成 80 项回归。当前仍未完成消息转发/存储与好友业务服务、网关、Redis 会话、完整用户服务、真实语音 SDK 和 Qt 客户端工程；独立数据组件完成不等于已经接入上述业务闭环。
 
@@ -18,6 +18,7 @@ Ubuntu 22.04 已完成全部阶段 1 协议、阶段 2 公共模块、阶段 3 �
 - [系统架构基线](docs/architecture.md)：七个服务、三条核心链路和协议边界。
 - [项目任务看板](TASKS.md)：唯一进行中任务、验收条件和历史交接。
 - [开发与运行环境](docs/environment.md)：课程依赖版本、服务器资源和按阶段安装原则。
+- [Redis 会话与在线状态学习说明](docs/user-service-redis.md)：课程 Key/TTL、登录与网关调用链、最小实现和测试边界。
 
 ## 课程架构
 
@@ -134,6 +135,7 @@ g++ -std=c++17 -Wall -Wextra -Wpedantic apps\bootstrap\main.cpp -o build\manual\
 - `docs/environment.md`：服务器环境、课程依赖版本和分阶段启用规则。
 - `docs/brpc-preparation.md`：brpc 课程内容、官方差异和后续接入验收顺序。
 - `docs/user-registration-rpc.md`：第一个用户注册 RPC 的流程、边界和后续持久化替换点。
+- `docs/user-service-redis.md`：Session、在线状态、验证码 TTL 与下一小阶段的独立数据层边界。
 - `docs/base-protocol.md`：公共用户、会话、消息、文件结构以及 optional/oneof 兼容规则。
 - `docs/user-protocol.md`：用户服务 RPC 分类、内外部接口、字段存在性和包名兼容边界。
 - `docs/file-protocol.md`：单个/批量文件 RPC、map/repeated 差异、二进制和大小校验边界。
