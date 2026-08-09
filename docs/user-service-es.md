@@ -175,6 +175,8 @@ sudo grep -qE '^[[:space:]]*discovery\.type:' \
   /etc/elasticsearch/elasticsearch.yml || \
   echo 'discovery.type: single-node' | \
   sudo tee -a /etc/elasticsearch/elasticsearch.yml
+sudo grep -nE '^[[:space:]]*(network\.host|discovery\.type):' \
+  /etc/elasticsearch/elasticsearch.yml
 sudo systemctl daemon-reload
 sudo systemctl restart elasticsearch
 
@@ -191,13 +193,13 @@ curl -fsS -X POST http://127.0.0.1:9200/_analyze \
   -d '{"analyzer":"ik_max_word","text":"即时通讯系统"}'
 ```
 
-> 固定版本 elasticlient 的旧 CMake 会在 Ubuntu 22.04 上把 JsonCpp 导出的 `jsoncpp_lib` target 名错误传给同级 `src/`，最终产生 `cannot find -ljsoncpp_lib`。上面的配置先清理旧缓存，再禁用 lowercase JsonCpp config 路径并显式传入系统头文件和真实共享库；`build && install` 也能避免编译失败后继续形成“只安装了 CPR”的部分安装。课程截图先启动 ES 再安装插件；实际安装插件后必须重启服务，上述顺序直接在插件安装完成后启动，避免漏重启。Deb 包自带 JDK，不需要额外安装 OpenJDK。普通用户直接执行 `elasticsearch --version` 可能因无权读取 `/etc/default/elasticsearch` 失败，应使用上面的 `sudo -u elasticsearch`。首次启动可能需要几十秒，可用 `sudo systemctl status elasticsearch --no-pager -l` 检查。验收完成后可执行 `sudo systemctl stop elasticsearch`，避免在 2 GiB 服务器上长期占用内存。
+> 固定版本 elasticlient 的旧 CMake 会在 Ubuntu 22.04 上把 JsonCpp 导出的 `jsoncpp_lib` target 名错误传给同级 `src/`，最终产生 `cannot find -ljsoncpp_lib`。上面的配置先清理旧缓存，再禁用 lowercase JsonCpp config 路径并显式传入系统头文件和真实共享库；`build && install` 也能避免编译失败后继续形成“只安装了 CPR”的部分安装。若 `elasticsearch.yml` 已有有效的 `network.host` 或 `discovery.type`，条件命令不会覆盖；必须检查随后输出并确认值严格为 `127.0.0.1` 和 `single-node`，避免把无鉴权的 ES 7 暴露到公网。课程截图先启动 ES 再安装插件；实际安装插件后必须重启服务，上述顺序直接在插件安装完成后启动，避免漏重启。Deb 包自带 JDK，不需要额外安装 OpenJDK。普通用户直接执行 `elasticsearch --version` 可能因无权读取 `/etc/default/elasticsearch` 失败，应使用上面的 `sudo -u elasticsearch`。首次启动可能需要几十秒，可用 `sudo systemctl status elasticsearch --no-pager -l` 检查。验收完成后可执行 `sudo systemctl stop elasticsearch`，避免在 2 GiB 服务器上长期占用内存。
 
 依赖与服务就绪后执行正式验收：
 
 ```bash
 cd ~/git/messaging-system
-git switch feature/user-es
+git switch master
 git pull --ff-only
 export IM_ES_HOST=http://127.0.0.1:9200/
 # 可选：同时重跑已闭环的两项 MySQL 真实集成测试
@@ -206,6 +208,7 @@ export IM_MYSQL_PORT=3306
 export IM_MYSQL_USER=im_test
 export IM_MYSQL_PSWD=im_test_pwd
 # 若依赖没有安装到默认 /opt/im-deps/es，再导出 IM_PROJECT_ES_ROOT
+bash -n scripts/linux/verify_project_brpc.sh
 IM_BUILD_JOBS=1 bash scripts/linux/verify_project_brpc.sh
 echo $?
 ```

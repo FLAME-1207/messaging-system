@@ -104,7 +104,7 @@ Qt 客户端通过 HTTP 向网关发起请求，通过 WebSocket 接收通知；
 3. 再扩充 `user.proto`，不在同一任务中实现全部用户业务；
 4. 依次整理 file、speech、transmite、message、friend、notify、gateway 协议。
 
-第一项 `base.proto` 已合并到 `master@bc1afe6`。用户、文件、语音、消息转发、消息存储、好友和通知协议已分别完成 Linux 验收与合并；通知协议代码 `4b3f884` 通过 Linux CTest 80/80 后随验收记录 fast-forward 合并到 `master@d897e2e`。网关整理随 `master@3c0ab70` 收尾，Qt 公共协议生成入口随 `master@678a1ad` 收尾，UUID/ID 生成模块随 `master@a7e325f` 收尾（CTest 83/83），Etcd 注册发现模块随 `master@a248049` 收尾（CTest 86/86），brpc Channel 管理模块随 `master@5994da4` 收尾（CTest 89/89），统一服务骨架随 `master@667ed71` 收尾（CTest 93/93），可替换语音识别模拟服务随 `master@114e32b` 收尾（CTest 98/98），文件存储服务随 `master@4ebeac3` 收尾（CTest 103/103），ODB/MySQL 用户数据层随 `master@42d4139` 收尾（CTest 107/107）。阶段 2 公共模块、阶段 3 低依赖服务与阶段 4 第一项全部闭环。
+第一项 `base.proto` 已合并到 `master@bc1afe6`。用户、文件、语音、消息转发、消息存储、好友和通知协议已分别完成 Linux 验收与合并；通知协议代码 `4b3f884` 通过 Linux CTest 80/80 后随验收记录 fast-forward 合并到 `master@d897e2e`。网关整理随 `master@3c0ab70` 收尾，Qt 公共协议生成入口随 `master@678a1ad` 收尾，UUID/ID 生成模块随 `master@a7e325f` 收尾（CTest 83/83），Etcd 注册发现模块随 `master@a248049` 收尾（CTest 86/86），brpc Channel 管理模块随 `master@5994da4` 收尾（CTest 89/89），统一服务骨架随 `master@667ed71` 收尾（CTest 93/93），可替换语音识别模拟服务随 `master@114e32b` 收尾（CTest 98/98），文件存储服务随 `master@4ebeac3` 收尾（CTest 103/103），ODB/MySQL 用户数据层随 `master@42d4139` 收尾（CTest 107/107），Elasticsearch 客户端与用户索引随 `master@8bef145` 收尾（CTest 111/111）。阶段 2 公共模块、阶段 3 低依赖服务与阶段 4 前两项全部闭环。
 
 ### C. 按使用点建立公共模块
 
@@ -135,8 +135,8 @@ Qt 客户端通过 HTTP 向网关发起请求，通过 WebSocket 接收通知；
 
 ## 8. 当前唯一任务
 
-阶段 2 公共模块（UUID/ID、Etcd 注册发现、brpc Channel 管理、统一服务骨架）、阶段 3 低依赖服务（可替换语音识别模拟服务、文件存储服务）与阶段 4 第一项（ODB/MySQL 用户数据层）已全部闭环，CTest 基线为 107/107。当前唯一允许推进的任务是：
+阶段 2 公共模块（UUID/ID、Etcd 注册发现、brpc Channel 管理、统一服务骨架）、阶段 3 低依赖服务（可替换语音识别模拟服务、文件存储服务）与阶段 4 前两项（ODB/MySQL 用户数据层、Elasticsearch 用户索引）已全部闭环，CTest 基线为 111/111。当前唯一允许推进的任务是：
 
-> 阶段 4 第二项：独立验证 Elasticsearch 客户端与用户索引。以老师用户服务的 ES 封装（`data_es.hpp`）为唯一依据，独立验证 ES 客户端连接、用户索引创建、文档写入与查询的闭环；不接入真实业务，改动只限于验证 ES 数据层所需的最小范围。
+> 阶段 4 第三项：独立验证 Redis 会话与在线状态。下一轮先只读核对老师固定提交中的 Redis 客户端、配置、key/TTL 和用户服务调用点，再登记最小实现范围；未完成核对前不编码或安装依赖。
 
-本任务不实现完整注册/登录业务，不接入 Redis/短信，改动只限于验证 ES 客户端与用户索引所需的最小范围。
+本任务不提前实现完整注册/登录、短信或网关鉴权，也不改动已验收的 ODB/MySQL 与 Elasticsearch 数据层。

@@ -6,15 +6,15 @@
 
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
-| 用户 | Ubuntu 22.04 执行阶段 4 第二项正式验收 | 验收命令执行与结果回传 | 已完成：111/111，退出码 0 |
-| Codex | 登记 Elasticsearch 验收、修正依赖说明并 fast-forward 合并 | `docs/user-service-es.md` 与必要状态文档 | 收尾中 |
+| 用户 | 可补答 Elasticsearch 学习说明理解题 | `docs/user-service-es.md` | 技术验收已完成，理解题待回答 |
+| Codex | 等待启动 Redis 会话与在线状态学习核对 | 下一轮先只读老师 Redis 相关实现并登记范围 | 待启动 |
 | 另一个 AI | 暂未分配；不得修改当前任务文件 | 暂不修改 | 待分配 |
 
 ## 当前项目位置
 
 老师最终仓库包含网关、用户、好友、文件、语音、消息转发和消息存储 7 个服务。当前项目还没有进入这些服务的完整联调阶段，真实位置是：
 
-> 基础构建与 RPC 能力已验证，`base.proto`、用户、文件、语音、消息转发、消息存储、好友 RPC、WebSocket 通知协议、网关整理和 Qt 生成入口均已完成闭环；UUID/ID（CTest 83/83）、Etcd 注册发现（CTest 86/86）、brpc Channel 管理（CTest 89/89）、统一服务骨架（CTest 93/93）、可替换语音识别模拟服务（CTest 98/98）、文件存储服务（CTest 103/103）与 ODB/MySQL 用户数据层（CTest 107/107）已通过 Linux 验收，阶段 2 公共模块、阶段 3 低依赖服务与阶段 4 第一项全部闭环。当前唯一任务为阶段 4 第二项：独立验证 Elasticsearch 客户端与用户索引。
+> 基础构建与 RPC 能力已验证，`base.proto`、用户、文件、语音、消息转发、消息存储、好友 RPC、WebSocket 通知协议、网关整理和 Qt 生成入口均已完成闭环；UUID/ID（CTest 83/83）、Etcd 注册发现（CTest 86/86）、brpc Channel 管理（CTest 89/89）、统一服务骨架（CTest 93/93）、可替换语音识别模拟服务（CTest 98/98）、文件存储服务（CTest 103/103）、ODB/MySQL 用户数据层（CTest 107/107）与 Elasticsearch 用户索引（CTest 111/111）已通过 Linux 验收，阶段 2 公共模块、阶段 3 低依赖服务与阶段 4 前两项全部闭环。当前唯一任务为阶段 4 第三项：独立验证 Redis 会话与在线状态。
 
 已经完成：
 
@@ -48,36 +48,28 @@
 - [x] `feature/etcd-discovery` 随验收记录 fast-forward 合并到 `master@a248049`
 - [x] `382516f` 在 Ubuntu 22.04 通过 CTest 89/89（brpc Channel 管理模块）
 - [x] `feature/channel-manager` 随验收记录 fast-forward 合并到 `master`
+- [x] 统一服务骨架、可替换语音识别模拟服务、文件存储服务分别通过 CTest 93/93、98/98、103/103 并合并到 `master`
+- [x] ODB/MySQL 用户数据层通过 CTest 107/107 并合并到 `master@42d4139`
+- [x] Elasticsearch 客户端与用户索引通过 CTest 111/111，并随验收记录 fast-forward 合并到 `master@8bef145`
 
 尚未完成：
 
-- [ ] Redis、Elasticsearch 等尚未完成 Linux 验收的数据组件
+- [ ] Redis 等尚未完成 Linux 验收的数据组件
 - [ ] 正式用户、好友、消息转发与消息存储等业务服务
 - [ ] 课程 7 个服务的业务闭环、网关、Qt 联调和 Docker 部署
 
-## 当前唯一任务：Elasticsearch 客户端与用户索引
+## 当前唯一任务：Redis 会话与在线状态（待学习核对）
 
-目标：以老师固定提交 `0238559` 的 `code/server/common/data_es.hpp`、`icsearch.hpp` 与用户服务 `es_host` 接线为课程依据，落地 `common/es/` 的客户端工厂和用户索引，覆盖合法 mapping、文档写入/覆盖、手机号/用户 ID/中文昵称搜索、排除列表、缺失索引与空结果；只验证独立数据层，不接注册/登录业务、Redis 或短信。
+目标：下一轮先只读核对老师固定提交 `0238559` 中 Redis 客户端、登录会话、验证码和在线状态的真实使用点，确认版本、key 结构、过期语义和用户服务接线，再登记最小实现与测试范围；本次收尾不提前安装 Redis、不创建代码骨架。
 
-允许修改：`docs/user-service-es.md`、`common/es/`、`tests/`、根 `CMakeLists.txt`、`scripts/linux/verify_project_brpc.sh`、`TASKS.md`、`README.md`、`docs/course-roadmap.md`、`docs/account-handoff.md`。老师仓库只读；已验收模块与业务代码保持冻结。
-
-实现验收条件：
-
-- `ESClientFactory::Create` 校验节点列表、补齐末尾 `/`，使用有限连接/请求超时且保持懒连接；
-- `UserIndex::CreateIndex` 调用真正的 `PUT /{index}`，生成 ES 7.17 合法的五字段 mapping；`AppendData` 以 uid 为文档 ID 实现覆盖；`Search` 对 keyword 使用 term、对昵称使用 match，并用 must_not terms 排除用户；
-- 真实测试使用 `im_user_test_<pid>_<nanosecond>` 唯一索引，前后只精确删除同名索引，写入后显式 `_refresh`，绝不触碰默认 `user` 索引；
-- 两项纯 JSON 测试 + 两项真实 Elasticsearch/IK 集成测试；既有 107 项回归不回退，预期 CTest 111/111，真实 ES 两项不得 Skip。
-
-本任务禁止：接入完整用户业务、Redis、短信或消息索引；修改协议、Etcd、Channel、Service 骨架、ODB 数据层、既有公共模块或既有测试；使用通配符删除 Elasticsearch 索引。
+允许修改范围和验收条件必须在完成课程只读核对后登记到本节；在此之前，已验收的 Elasticsearch、ODB/MySQL、协议、公共模块与业务模块保持冻结。
 
 当前推进状态：
 
-- [x] 只读核对老师 `data_es.hpp`、`icsearch.hpp`、conf 与 `make_es_object` 接线
-- [x] 输出 `docs/user-service-es.md` 学习说明并登记课程代码的 ES 7.17 兼容性修正
-- [ ] 用户阅读学习说明并回答理解题
-- [x] 在功能分支实现 `common/es/` 与测试并完成静态核对
-- [x] Ubuntu 安装 elasticlient/CPR/JsonCpp 与 Elasticsearch 7.17.21 + IK 后正式验收（CTest 111/111）
-- [ ] 推送验收记录并 fast-forward 合并到 `master`
+- [x] Elasticsearch 客户端与用户索引通过 Ubuntu CTest 111/111 并 fast-forward 合并到 `master@8bef145`
+- [ ] 只读核对老师 Redis 客户端、配置参数、key/TTL 和调用位置
+- [ ] 输出最小学习说明并向用户提出 1～2 个关键理解题
+- [ ] 用户确认理解后再创建 `feature/user-redis` 并实现
 
 ### 2026-08-07 - 用户 - brpc Channel 管理模块 Linux 验收
 
@@ -141,7 +133,7 @@
   - 问题 2（事务 + 异常隔离）：调用方只关注请求是否成功，ODB 异常不漏出仓储
 - [x] 在功能分支实现 `common/odb/` 与测试并完成静态核对
 - [x] Ubuntu 正式验收（安装 ODB/MySQL 依赖后）并 fast-forward 合并
-- [ ] 独立验证 Elasticsearch 客户端与用户索引（当前唯一任务）
+- [x] 独立验证 Elasticsearch 客户端与用户索引（CTest 111/111，合并节点 `8bef145`）
   - [x] 只读核对老师 data_es.hpp、icsearch.hpp、conf 的 es_host 参数与 make_es_object 接线
   - [x] 输出 `docs/user-service-es.md` 学习说明
   - [ ] 用户阅读学习说明并回答理解题
@@ -149,8 +141,8 @@
   - 问题 2（keyword 字段 `.keyword` 子字段不存在与查询修正）：
 - [x] 在功能分支实现 `common/es/` 与测试并完成静态核对
 - [x] Ubuntu 正式验收（安装 elasticlient/cpr/jsoncpp 与 ES+IK 后，CTest 111/111）
-- [ ] 推送验收记录并 fast-forward 合并到 `master`
-- [ ] 独立验证 Redis 会话和在线状态
+- [x] 推送验收记录并 fast-forward 合并到 `master@8bef145`
+- [ ] 独立验证 Redis 会话和在线状态（当前唯一任务）
 - [ ] 用 MySQL/ODB 仓储替换 `InMemoryUserRepository`，完成真实注册
 - [ ] 同步和查询 Elasticsearch 用户索引
 - [ ] 登录、Redis 会话/状态、短信 DMS 模拟实现和网关鉴权所需接口
@@ -959,3 +951,11 @@
 - 回归结论：新增 4 项 ES 用户索引测试全部通过，此前 107 项基础、RPC、协议、公共模块、低依赖服务与 ODB/MySQL 数据层测试未回退
 - 安装修复：旧 elasticlient CMake 将 JsonCpp imported target 名泄漏为 `-ljsoncpp_lib`；清理构建缓存、禁用 lowercase JsonCpp config 并显式传入 `/usr/include/jsoncpp` 与 `/usr/lib/x86_64-linux-gnu/libjsoncpp.so` 后成功构建，动态链接无 `not found`
 - 阶段结论：Elasticsearch 客户端与用户索引的代码及 Linux 技术验收门槛关闭；剩余工作是提交本记录并 fast-forward 合并
+
+### 2026-08-09 - Codex - Elasticsearch 客户端与用户索引 fast-forward 合并
+
+- 来源分支：`feature/user-es@8bef145`；合并前 `master/origin/master@42d4139`，功能分支仅领先 3 个提交且远端 master 无独有提交
+- 合并方式：刷新远端引用并核对祖先关系后执行 `git merge --ff-only feature/user-es`，随后推送 `master`
+- 合并节点：`8bef145`，包含学习说明、实现、111/111 验收记录和已在 Ubuntu 实测的 JsonCpp 链接修正命令
+- 保留文件：未跟踪的用户文件 `myrealize.md` 未读取、未修改、未暂存、未提交
+- 阶段结论：Elasticsearch 客户端与用户索引技术闭环；理解题仍保留为未回答事实但不伪造答案，当前唯一任务切换为 Redis 会话与在线状态的课程只读核对
