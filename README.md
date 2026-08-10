@@ -8,7 +8,7 @@
 
 Ubuntu 22.04 已完成全部阶段 1 协议、阶段 2 公共模块、阶段 3 低依赖服务与阶段 4 三项独立数据层的干净构建验收：好友协议 CTest 77/77、通知协议 80/80、UUID 83/83、Etcd 注册发现 86/86、brpc Channel 管理 89/89、统一服务骨架 93/93、语音识别模拟服务 98/98、文件存储服务 103/103、ODB/MySQL 用户数据层 107/107、Elasticsearch 用户索引 111/111、Redis 临时状态数据层 115/115（Redis 标签 4 项）。
 
-课程用户、文件、语音、消息转发、消息存储、好友、通知协议、网关整理和 Qt 生成入口（`master@678a1ad`）都已收尾；UUID/ID、Etcd 注册发现、brpc Channel 管理、统一服务骨架、可替换语音识别模拟服务、文件存储服务、ODB/MySQL 用户数据层、Elasticsearch 用户索引与 Redis 临时状态数据层均已闭环。当前唯一任务切换为阶段 4 的真实用户注册：先只读核对课程注册链路，再用 MySQL/ODB 仓储替换 `InMemoryUserRepository`。
+课程用户、文件、语音、消息转发、消息存储、好友、通知协议、网关整理和 Qt 生成入口（`master@678a1ad`）都已收尾；UUID/ID、Etcd 注册发现、brpc Channel 管理、统一服务骨架、可替换语音识别模拟服务、文件存储服务、ODB/MySQL 用户数据层、Elasticsearch 用户索引与 Redis 临时状态数据层均已闭环。当前 `feature/user-registration` 已用 MySQL/ODB 仓储替换正式注册服务的内存仓储，并按 B1 接入 PBKDF2 密码存储，等待 Ubuntu 124 项正式验收。
 
 用户协议已合并到 `master@cec1d62`，文件协议已合并到 `master@0d7b8a5`，语音协议已合并到 `master@f99112a`，消息转发协议已在 `9cdff2e` 通过 66 项 Linux 回归并快进合并，消息存储协议已随 `888629e` 完成 73 项 Linux 回归与快进合并，好友协议已随 `8933cc5` 完成 77 项回归，通知协议已随 `d897e2e` 完成 80 项回归。当前仍未完成消息转发/存储与好友业务服务、网关、Redis 会话业务接入、完整用户服务、真实语音 SDK 和 Qt 客户端工程；独立数据组件完成不等于已经接入上述业务闭环。
 
@@ -109,10 +109,17 @@ bash scripts/linux/verify_project_brpc.sh
 ./build/brpc-linux/services/user/im_user_service_server \
     --im_rpc_listen_address=127.0.0.1 \
     --im_rpc_listen_port=8000 \
-    --im_rpc_thread_count=2
+    --im_rpc_thread_count=2 \
+    --mysql_user=im_test \
+    --mysql_pswd=im_test_pwd \
+    --mysql_db=im \
+    --mysql_host=127.0.0.1 \
+    --mysql_port=3306 \
+    --mysql_cset=utf8mb4 \
+    --mysql_pool_count=4
 ```
 
-当前仓储只在进程内维护昵称唯一性，服务重启后数据会清空；密码只做格式校验且不会存入内存。实现边界、协议字段和下一步替换点见 `docs/user-registration-rpc.md`。
+正式用户服务使用 ODB/MySQL 持久化注册数据：先预查询昵称，最终由数据库唯一索引解决并发竞态；密码使用 OpenSSL PBKDF2-HMAC-SHA256、独立随机盐和 600000 次迭代保存。已有 `user` 表需先执行 `scripts/sql/upgrade_user_password_hash.sql` 扩展密码列。实现边界与 Linux 验收步骤见 `docs/user-service-registration.md`。
 
 当前 Windows 环境若尚未安装 CMake，可以临时使用 MinGW 验证最小程序：
 

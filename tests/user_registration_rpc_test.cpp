@@ -1,4 +1,6 @@
 #include "im/user/in_memory_user_repository.h"
+#include "im/user/password_hasher.h"
+#include "im/user/user_repository.h"
 #include "im/user/user_service_impl.h"
 #include "user.pb.h"
 
@@ -13,7 +15,9 @@
 #include <unistd.h>
 
 #include <memory>
+#include <mutex>
 #include <string>
+#include <utility>
 
 namespace {
 
@@ -61,9 +65,14 @@ bool InitializeUserServiceChannel(brpc::Channel* channel, int port) {
 class RunningUserService final {
 public:
     RunningUserService()
-        : _repository(std::make_shared<im::user::InMemoryUserRepository>()),
-          _service(_repository) {
+        : RunningUserService(std::make_shared<im::user::InMemoryUserRepository>()) {
     } // RunningUserService：创建使用独立内存仓储的用户 RPC 测试服务
+
+    explicit RunningUserService(std::shared_ptr<im::user::UserRepository> repository)
+        : _repository(std::move(repository)),
+          _password_hasher(std::make_shared<im::user::PasswordHasher>(1000U)),
+          _service(_repository, _password_hasher) {
+    } // RunningUserService：创建使用指定仓储和低迭代测试哈希器的用户 RPC 测试服务
 
     ~RunningUserService() {
         Stop();
@@ -108,7 +117,8 @@ public:
     } // port：返回用户 RPC 测试服务当前监听端口
 
 private:
-    std::shared_ptr<im::user::InMemoryUserRepository> _repository;
+    std::shared_ptr<im::user::UserRepository> _repository;
+    std::shared_ptr<im::user::PasswordHasher> _password_hasher;
     im::user::UserServiceImpl _service;
     brpc::Server _server;
     int _port{-1};
@@ -131,6 +141,53 @@ bite_im::UserRegisterRsp RegisterUser(
     EXPECT_FALSE(controller.Failed()) << controller.ErrorText();
     return response;
 } // RegisterUser：通过生成的 Stub 发起一次用户名注册 RPC 并返回业务响应
+
+class ControlledUserRepository final : public im::user::UserRepository {
+public:
+    im::user::NicknameLookupResult CheckNickname(const std::string& nickname) override {
+        std::lock_guard<std::mutex> lock(_mutex);
+        _last_nickname = nickname;
+        return _lookup_result;
+    } // CheckNickname：记录预查询昵称并返回测试指定的查询结果
+
+    im::user::CreateUserResult CreateUser(
+        const std::string& user_id,
+        const std::string& nickname,
+        const std::string& password_value) override {
+        std::lock_guard<std::mutex> lock(_mutex);
+        _last_user_id = user_id;
+        _last_nickname = nickname;
+        _last_password_value = password_value;
+        return _create_result;
+    } // CreateUser：记录待创建用户并返回测试指定的持久化结果
+
+    void lookup_result(im::user::NicknameLookupResult result) {
+        _lookup_result = result;
+    } // lookup_result：设置预查询阶段应返回的测试结果
+
+    void create_result(im::user::CreateUserResult result) {
+        _create_result = result;
+    } // create_result：设置持久化阶段应返回的测试结果
+
+    std::string last_user_id() const {
+        std::lock_guard<std::mutex> lock(_mutex);
+        return _last_user_id;
+    } // last_user_id：返回最近一次创建请求记录的用户 ID
+
+    std::string last_password_value() const {
+        std::lock_guard<std::mutex> lock(_mutex);
+        return _last_password_value;
+    } // last_password_value：返回最近一次创建请求记录的密码表示
+
+private:
+    mutable std::mutex _mutex;
+    im::user::NicknameLookupResult _lookup_result{
+        im::user::NicknameLookupResult::available};
+    im::user::CreateUserResult _create_result{im::user::CreateUserResult::created};
+    std::string _last_user_id;
+    std::string _last_nickname;
+    std::string _last_password_value;
+};
 
 TEST(UserRegistrationRpcTest, RegistersValidNickname) {
     RunningUserService server;
@@ -192,5 +249,68 @@ TEST(UserRegistrationRpcTest, EnforcesPasswordBoundaries) {
     EXPECT_FALSE(RegisterUser(&stub, "long-pass", "user004", "Abcdefghijk12345").success());
     EXPECT_FALSE(RegisterUser(&stub, "bad-pass", "user005", "Pass_123").success());
 } // EnforcesPasswordBoundaries：验证密码最短最长边界以及非字母数字字符都会被拒绝
+
+TEST(UserRegistrationRpcTest, HashesPasswordBeforeCreatingUser) {
+    auto repository = std::make_shared<ControlledUserRepository>();
+    RunningUserService server(repository);
+    ASSERT_TRUE(server.Start());
+
+    brpc::Channel channel;
+    ASSERT_TRUE(InitializeUserServiceChannel(&channel, server.port()));
+    bite_im::UserService_Stub stub(&channel);
+
+    const auto response = RegisterUser(&stub, "hash-pass", "alice_02", "Pass123");
+
+    ASSERT_TRUE(response.success());
+    EXPECT_FALSE(repository->last_user_id().empty());
+    const std::string password_value = repository->last_password_value();
+    EXPECT_NE(password_value, "Pass123");
+    EXPECT_TRUE(im::user::PasswordHasher(1000U).Verify("Pass123", password_value));
+} // HashesPasswordBeforeCreatingUser：验证 RPC 层只把带盐慢哈希表示交给仓储且生成用户 ID
+
+TEST(UserRegistrationRpcTest, FailsClosedWhenNicknameLookupFails) {
+    auto repository = std::make_shared<ControlledUserRepository>();
+    repository->lookup_result(im::user::NicknameLookupResult::storage_error);
+    RunningUserService server(repository);
+    ASSERT_TRUE(server.Start());
+
+    brpc::Channel channel;
+    ASSERT_TRUE(InitializeUserServiceChannel(&channel, server.port()));
+    bite_im::UserService_Stub stub(&channel);
+
+    const auto response = RegisterUser(&stub, "lookup-fail", "alice_03", "Pass123");
+
+    EXPECT_FALSE(response.success());
+    EXPECT_EQ(response.errmsg(), "注册服务暂不可用");
+    EXPECT_TRUE(repository->last_user_id().empty());
+} // FailsClosedWhenNicknameLookupFails：验证预查询存储故障不会被误判为昵称可用
+
+TEST(UserRegistrationRpcTest, MapsInsertRaceAndStorageFailure) {
+    auto conflict_repository = std::make_shared<ControlledUserRepository>();
+    conflict_repository->create_result(im::user::CreateUserResult::already_exists);
+    RunningUserService conflict_server(conflict_repository);
+    ASSERT_TRUE(conflict_server.Start());
+
+    brpc::Channel conflict_channel;
+    ASSERT_TRUE(InitializeUserServiceChannel(&conflict_channel, conflict_server.port()));
+    bite_im::UserService_Stub conflict_stub(&conflict_channel);
+    const auto conflict_response =
+        RegisterUser(&conflict_stub, "insert-conflict", "alice_04", "Pass123");
+    EXPECT_FALSE(conflict_response.success());
+    EXPECT_EQ(conflict_response.errmsg(), "用户名已存在");
+
+    auto failure_repository = std::make_shared<ControlledUserRepository>();
+    failure_repository->create_result(im::user::CreateUserResult::storage_error);
+    RunningUserService failure_server(failure_repository);
+    ASSERT_TRUE(failure_server.Start());
+
+    brpc::Channel failure_channel;
+    ASSERT_TRUE(InitializeUserServiceChannel(&failure_channel, failure_server.port()));
+    bite_im::UserService_Stub failure_stub(&failure_channel);
+    const auto failure_response =
+        RegisterUser(&failure_stub, "insert-fail", "alice_05", "Pass123");
+    EXPECT_FALSE(failure_response.success());
+    EXPECT_EQ(failure_response.errmsg(), "注册服务暂不可用");
+} // MapsInsertRaceAndStorageFailure：验证唯一冲突与普通写入故障映射为不同 RPC 结果
 
 } // namespace

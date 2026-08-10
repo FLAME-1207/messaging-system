@@ -106,6 +106,15 @@ TEST_F(OdbMysqlTest, InsertUpdateSelectRoundtrip) {
     auto by_nickname = table.SelectByNickname("nick-1");
     ASSERT_NE(by_nickname, nullptr);
     EXPECT_EQ(by_nickname->user_id(), "uid-1");
+    std::shared_ptr<im::user::User> typed_lookup;
+    EXPECT_EQ(
+        table.TrySelectByNickname("nick-1", &typed_lookup),
+        im::user::UserLookupResult::found);
+    ASSERT_NE(typed_lookup, nullptr);
+    EXPECT_EQ(
+        table.TrySelectByNickname("no-such-nick", &typed_lookup),
+        im::user::UserLookupResult::not_found);
+    EXPECT_EQ(typed_lookup, nullptr);
     EXPECT_EQ(table.SelectByPhone("no-such-phone"), nullptr);
 
     // 更新昵称与签名后重新查询验证
@@ -146,6 +155,9 @@ TEST_F(OdbMysqlTest, UniqueConstraintAndMissingQuery) {
     // 查询不存在的用户返回空指针
     EXPECT_EQ(table.SelectById("no-such-id"), nullptr);
     EXPECT_EQ(table.SelectByNickname("no-such-nick"), nullptr);
+    EXPECT_EQ(
+        table.TrySelectByNickname("no-such-nick", nullptr),
+        im::user::UserLookupResult::storage_error);
 } // UniqueConstraintAndMissingQuery：验证唯一约束异常被隔离为 false 且缺失查询返回空指针
 
 } // namespace

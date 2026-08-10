@@ -43,7 +43,7 @@ ODB/MySQL、Elasticsearch 和 Redis 三项独立数据层已经分别通过 Linu
 
 ## 3. 当前接口为什么不够
 
-当前 `UserRepository` 只有：
+实现前的 `UserRepository` 只有：
 
 ```cpp
 InsertNicknameResult InsertNickname(const std::string& nickname);
@@ -56,14 +56,22 @@ InsertNicknameResult InsertNickname(const std::string& nickname);
 - MySQL 故障；
 - 完整用户实体。
 
-计划将仓储契约调整为类似：
+仓储契约已经调整为两步：
 
 ```cpp
+enum class NicknameLookupResult {
+    available,
+    already_exists,
+    storage_error,
+};
+
 enum class CreateUserResult {
     created,
     already_exists,
     storage_error,
 };
+
+virtual NicknameLookupResult CheckNickname(const std::string& nickname) = 0;
 
 virtual CreateUserResult CreateUser(
     const std::string& user_id,
@@ -71,7 +79,7 @@ virtual CreateUserResult CreateUser(
     const std::string& password_value) = 0;
 ```
 
-`UserServiceImpl` 负责校验输入和生成 uid；`OdbUserRepository` 负责把 `User` 交给 `UserTable`。内存仓储继续作为快速测试替身，但正式 Linux 用户服务必须显式使用 ODB 仓储，不能静默退回内存实现。
+`UserServiceImpl` 负责校验输入、预查询、生成 uid 和哈希密码；`OdbUserRepository` 负责把 `User` 交给 `UserTable`。内存仓储继续作为快速测试替身，但正式 Linux 用户服务显式使用 ODB 仓储，ODB 目标缺失时配置直接失败，不会静默退回内存实现。
 
 ## 4. 昵称唯一性的并发边界
 
@@ -101,32 +109,59 @@ CREATE UNIQUE INDEX `nickname_i` ON `user` (`nickname`);
 
 老师固定提交把请求中的密码原样保存到 `varchar(64)`，登录时直接字符串比较。这能最小复现课程流程，但数据库泄露时会直接暴露全部用户密码，不适合作为简历项目的最终安全方案。
 
-更安全的方案需要：
+用户选择了 **B1**。本阶段使用项目已有 OpenSSL 实现：
 
-- 使用专门的慢密码哈希，例如 Argon2id、bcrypt 或 PBKDF2；
-- 每个用户使用独立随机盐；
-- 数据库字段扩展到能够保存算法、参数、盐和摘要；
-- 登录时使用同一密码验证器，而不是直接比较字符串；
-- 增加相应依赖、迁移和测试。
+- 算法：PBKDF2-HMAC-SHA256；
+- 生产迭代次数：600000；
+- 每个密码使用 OpenSSL `RAND_bytes` 生成 16 字节独立随机盐；
+- 摘要长度：32 字节；
+- 保存格式：`pbkdf2-sha256$迭代次数$盐十六进制$摘要十六进制`；
+- 验证时使用 `CRYPTO_memcmp` 常量时间比较；
+- 损坏格式、过大迭代次数和 OpenSSL 故障均安全失败；
+- 密码字段由 `varchar(64)` 扩展为 `varchar(255)`。
 
-这会扩大当前小阶段范围，所以不能未经确认擅自替换课程行为。
+测试使用较低迭代次数保持回归速度，正式服务的默认构造始终使用 600000 次。将来实现登录时直接复用 `PasswordHasher::Verify()`，不得回退到字符串明文比较。
 
 ## 7. 计划测试
 
-实现阶段保留现有格式边界测试，并增加少量高价值验证：
+本阶段共注册 13 项 `user` 标签测试：
 
-1. 成功注册后，真实 MySQL 可按昵称查询到 uid、昵称和密码表示；
-2. 新建另一个仓储/服务实例后，同一昵称仍然被拒绝，证明不是进程内状态；
-3. 仓储返回 `storage_error` 时 RPC 明确失败，不把数据库故障当作昵称可用或注册成功；
-4. 并发/重复昵称最终由数据库唯一约束保护，不依赖单次预查询。
+1. 原有 4 项 RPC：成功、重复昵称、昵称边界、密码边界；
+2. 新增 3 项 RPC：传给仓储的是密码摘要与 uid、预查询故障安全失败、插入竞态与普通存储故障区分；
+3. 新增 4 项密码测试：随机盐、错误密码、损坏记录、非法迭代配置；
+4. 新增 2 项真实 MySQL：跨服务实例持久化与唯一索引并发竞态。
 
 测试只操作带进程号和时间后缀的唯一用户，并精确清理自己的数据；不清空 `user` 表，不接触其他测试或已有用户。
 
-## 8. 两个确认问题
+## 8. 用户确认结果
 
-1. 两个并发注册请求都在预查询阶段看到“昵称不存在”时，为什么数据库的 `nickname` 唯一索引仍然必须保留？
-2. 密码方案请选择其一：
-   - A：先严格完成课程最小闭环，暂存明文，并把密码哈希列为紧随登录前的安全增强；
-   - B：本阶段直接引入带盐慢哈希和字段迁移，扩大实现与 Linux 依赖范围。
+1. 唯一索引用于防止重复插入；预查询只负责更早返回友好错误，不能消除两个并发请求同时通过检查的竞态。
+2. 密码方案选择 B1：使用现有 OpenSSL 实现 PBKDF2-HMAC-SHA256，不新增 Argon2 系统依赖。
 
-推荐选择 **B**，因为这是简历项目，真实持久化明文密码的风险过高；但选择 B 后本阶段会多出密码编码器、数据库字段迁移和登录兼容设计。
+## 9. 已有数据库迁移与 Linux 验收
+
+若 `im` 数据库已经有课程的 `user` 表，先确认备份与目标库，再执行：
+
+```bash
+mysql -h 127.0.0.1 -P 3306 -u im_test -p im \
+  < scripts/sql/upgrade_user_password_hash.sql
+```
+
+正式回归要求 MySQL、Elasticsearch 和既有固定依赖均已就绪：
+
+```bash
+cd ~/git/messaging-system
+git pull
+
+export IM_ES_HOST=http://127.0.0.1:9200
+export IM_MYSQL_HOST=127.0.0.1
+export IM_MYSQL_PORT=3306
+export IM_MYSQL_USER=im_test
+export IM_MYSQL_PSWD=im_test_pwd
+
+bash -n scripts/linux/verify_project_brpc.sh
+IM_BUILD_JOBS=1 bash scripts/linux/verify_project_brpc.sh
+echo $?
+```
+
+预期 CTest 为 124/124，`user` 标签 13 项；两项真实注册 MySQL 测试不得 Skip，最终退出码为 0。Linux 正式结果返回前，本阶段只算本地实现完成，不进行 fast-forward 合并。

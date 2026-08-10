@@ -10,7 +10,12 @@ namespace im::user {
 
 class InMemoryUserRepository final : public UserRepository {
 public:
-    InsertNicknameResult InsertNickname(const std::string& nickname) override;
+    NicknameLookupResult CheckNickname(const std::string& nickname) override;
+
+    CreateUserResult CreateUser(
+        const std::string& user_id,
+        const std::string& nickname,
+        const std::string& password_value) override;
 
 private:
     std::mutex _mutex;

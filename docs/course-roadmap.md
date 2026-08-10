@@ -137,6 +137,6 @@ Qt 客户端通过 HTTP 向网关发起请求，通过 WebSocket 接收通知；
 
 阶段 2 公共模块（UUID/ID、Etcd 注册发现、brpc Channel 管理、统一服务骨架）、阶段 3 低依赖服务（可替换语音识别模拟服务、文件存储服务）与阶段 4 三项独立数据层（ODB/MySQL、Elasticsearch、Redis）已全部闭环，最近 Linux 稳定基线为 115/115。当前唯一允许推进的任务是：
 
-> 阶段 4 真实用户注册：先只读核对老师固定提交 `0238559` 的注册调用链，再用已验收的 MySQL/ODB 仓储替换 `InMemoryUserRepository`，覆盖成功、昵称冲突、数据库失败和输入边界。
+> 阶段 4 真实用户注册：课程链路和用户选择已经确认，当前在 `feature/user-registration` 用 MySQL/ODB 仓储替换正式服务中的 `InMemoryUserRepository`，并按 B1 使用现有 OpenSSL 保存带盐 PBKDF2 密码表示。
 
-本任务只推进真实注册，不提前实现登录、短信、Redis 会话业务接入、网关鉴权或 Qt 页面；先确认课程契约和最小文件范围，再创建下一功能分支。
+本任务只推进真实注册，不提前实现登录、短信、Redis 会话业务接入、网关鉴权或 Qt 页面；正式目标为 Ubuntu CTest 124/124，用户标签 13 项且真实 MySQL 注册测试不得 Skip。

@@ -41,16 +41,30 @@ bool UserTable::Update(const std::shared_ptr<User>& user) {
 
 std::shared_ptr<User> UserTable::SelectByNickname(const std::string& nickname) {
     std::shared_ptr<User> res;
+    static_cast<void>(TrySelectByNickname(nickname, &res));
+    return res;
+} // SelectByNickname：按昵称查询用户并把缺失或存储故障兼容为空指针
+
+UserLookupResult UserTable::TrySelectByNickname(
+    const std::string& nickname,
+    std::shared_ptr<User>* user) {
+    if (user == nullptr) {
+        return UserLookupResult::storage_error;
+    }
+    user->reset();
+
     try {
         ::odb::transaction trans(_db->begin());
         typedef ::odb::query<User> query;
-        res.reset(_db->query_one<User>(query::nickname == nickname));
+        user->reset(_db->query_one<User>(query::nickname == nickname));
         trans.commit();
     } catch (const std::exception& e) {
         IM_LOG_ERROR("通过昵称查询用户失败 {}:{}！", nickname, e.what());
+        user->reset();
+        return UserLookupResult::storage_error;
     }
-    return res;
-} // SelectByNickname：按昵称查询用户，查不到返回空指针
+    return *user == nullptr ? UserLookupResult::not_found : UserLookupResult::found;
+} // TrySelectByNickname：按昵称查询用户并明确区分命中、缺失和存储故障
 
 std::shared_ptr<User> UserTable::SelectByPhone(const std::string& phone) {
     std::shared_ptr<User> res;

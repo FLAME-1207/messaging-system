@@ -6,8 +6,8 @@
 
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
-| 用户 | 阅读真实注册学习说明并回答 2 个确认问题 | `docs/user-service-registration.md` | 等待确认唯一约束与密码方案 |
-| Codex | 核对课程真实注册链路并限定实现范围 | 注册学习说明与任务文档 | 只读核对完成，未修改业务代码 |
+| 用户 | 在 Ubuntu 22.04 执行真实注册正式回归 | Linux 依赖、环境变量与验收输出 | 已确认唯一索引语义与 B1 密码方案，等待验收指令 |
+| Codex | 实现 ODB/MySQL 真实注册与 PBKDF2 密码存储 | `services/user`、`common/odb`、注册测试与相关文档 | 本地门禁完成，准备提交并推送功能分支 |
 | 另一个 AI | 暂未分配；不得修改当前任务文件 | 暂不修改 | 待分配 |
 
 ## 当前项目位置
@@ -58,11 +58,11 @@
 - [ ] 正式用户、好友、消息转发与消息存储等业务服务
 - [ ] 课程 7 个服务的业务闭环、网关、Qt 联调和 Docker 部署
 
-## 当前唯一任务：真实用户注册（待课程只读核对）
+## 当前唯一任务：真实用户注册（B1 实现与 Linux 验收）
 
 目标：在已验收的 ODB/MySQL 用户数据层基础上，只读核对老师真实注册链路，再用持久化仓储替换当前 `InMemoryUserRepository`。本阶段先完成注册成功、昵称冲突、数据库失败和边界输入，不提前接入登录、短信、网关或 Qt。
 
-当前先只读核对老师固定提交 `0238559` 的注册调用链、密码处理、ODB 仓储接线和错误码；确认最小范围后再建立功能分支，不在 Redis 收尾提交中提前修改业务代码。
+用户已经确认数据库唯一索引是并发最终防线，并选择 B1：使用现有 OpenSSL 实现 PBKDF2-HMAC-SHA256。当前在独立功能分支完成 ODB 仓储、正式服务接线、字段迁移与测试，不提前接入 ES、登录、网关或 Qt。
 
 验收基线：Redis 阶段已在 Ubuntu 22.04 使用 Redis 6.0.16、hiredis 0.14.1 与 redis-plus-plus 1.3.15 完成 CTest 115/115；下一阶段测试数量待只读核对后确定。
 
@@ -72,8 +72,21 @@
 - [x] 读取老师固定提交 `0238559` 的 `UserRegister`、`mysql_user.hpp`、用户实体、SQL 唯一索引和服务构造接线
 - [x] 对照当前 `UserServiceImpl`、`UserRepository`、`UserTable`、UUID 与测试，明确最小替换范围
 - [x] 输出 `docs/user-service-registration.md`，登记 MySQL 单系统边界、并发唯一性与密码安全选择
-- [ ] 用户回答唯一索引与密码方案两个确认问题
-- [ ] 确认后创建真实注册功能分支并实现；确认前不修改业务代码
+- [x] 用户回答唯一索引与密码方案两个确认问题：预查询提供友好错误，唯一索引处理并发竞态；密码选择 B1
+- [x] 创建 `feature/user-registration` 并实现 ODB 仓储、PBKDF2 密码组件、正式 MySQL 接线和 13 项用户标签测试
+- [ ] Ubuntu 22.04 完成 CTest 124/124，确认两项真实注册 MySQL 测试未 Skip
+- [ ] 记录验收结果并 fast-forward 合并到 `master`
+
+### 2026-08-10 - Codex - ODB/MySQL 真实注册与 B1 密码存储实现
+
+- 分支与基线：`feature/user-registration`，基于 `master/origin/master@315c705`
+- 注册链路：格式校验 → 昵称预查询 → PBKDF2-HMAC-SHA256 → UUID → ODB/MySQL 插入；预查询和写入均保留 `storage_error`，数据库唯一索引处理并发竞态
+- 密码安全：OpenSSL 600000 次迭代、16 字节随机盐、32 字节摘要、常量时间验证；`password` 列扩为 `varchar(255)`，提供精确迁移 SQL
+- 正式接线：用户服务启动时按 gflags 构造 `DatabaseFactory`、`UserTable` 与 `OdbUserRepository`，不再静默使用进程内仓储
+- 测试：用户标签由 4 项提升到 13 项，新增密码安全、存储故障、插入竞态、跨服务实例持久化与真实 MySQL 唯一索引测试
+- 本地状态：密码组件与核心生产源 C++17 语法检查通过，Linux 脚本 `bash -n` 通过；默认 Windows 配置、构建与 CTest 13/13 通过
+- Linux 待验：正式目标为 CTest 124/124 且两项真实注册 MySQL 测试不得 Skip
+- 保留文件：`myrealize.md` 未读取、未修改、未暂存
 
 ### 2026-08-10 - Codex - 真实用户名注册课程核对
 

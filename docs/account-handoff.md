@@ -1,6 +1,6 @@
 # 跨账号与新对话交接说明
 
-> 最近核对时间：2026-08-09。最近一次 Linux 稳定基线为 Redis 临时状态数据层（CTest 115/115，Redis 标签 4 项）；阶段 1 公共协议、阶段 2 公共模块、阶段 3 低依赖服务与阶段 4 三项独立数据层已闭环。当前唯一任务切换为真实用户注册的课程只读核对。`myrealize.md` 仍是受保护的私人未跟踪文件。新对话必须以实际 `git status`、`git log` 和 `TASKS.md` 为准。
+> 最近核对时间：2026-08-10。最近一次 Linux 稳定基线仍为 Redis 临时状态数据层（CTest 115/115，Redis 标签 4 项）；当前 `feature/user-registration` 已按用户确认的 B1 方案实现 ODB/MySQL 真实注册与 PBKDF2 密码存储，等待 Ubuntu 124 项正式验收。`myrealize.md` 仍是受保护的私人未跟踪文件。新对话必须以实际 `git status`、`git log` 和 `TASKS.md` 为准。
 
 ## 1. 可直接粘贴到新对话的启动提示词
 
@@ -73,8 +73,8 @@ C:\Users\FLAME\Documents\基于微服务的即时通讯系统
 | 最近 Linux 验收稳定节点 | Redis 临时状态数据层（CTest 115/115，Redis 标签 4 项，总耗时 31.74 秒） |
 | 最近课程协议代码节点 | `4b3f884 feat(proto): 实现实时通知notify协议` |
 | 最近完成实现 | Redis 独立临时状态数据层（客户端工厂 + Session/Status/Code 三类 Store + 4 项测试），已完成 Linux 正式验收 |
-| 当前唯一任务 | 阶段 4：只读核对真实注册链路，随后用 MySQL/ODB 替换内存仓储 |
-| 当前分支 | Redis 验收后 fast-forward 合并到 `master`；最终 HEAD 以实际 Git 为准 |
+| 当前唯一任务 | 阶段 4：验收 ODB/MySQL 真实注册与 B1 PBKDF2 密码存储 |
+| 当前分支 | `feature/user-registration`，基于 `master/origin/master@315c705`；最终 HEAD 以实际 Git 为准 |
 | 工作树 | 跟踪文件应保持干净；仍会保留受保护的私人未跟踪文件 `myrealize.md`，以实际 Git 为准 |
 | Linux 仓库 | `~/git/messaging-system` |
 | Linux 环境 | Ubuntu 22.04.5、GCC 11.4.0、CMake 3.22.1 |
@@ -138,7 +138,7 @@ echo $?
 必须避免的误判：
 
 - `user.proto` 声明了 11 个 RPC，不表示登录、验证码、资料查询和修改已经实现；业务层目前只实现 `UserRegister` 原型。
-- 注册原型使用 `InMemoryUserRepository`，不会持久化，不保存完整正式用户数据，重启后清空，也没有真实验证码校验。
+- `master` 的稳定注册原型仍使用 `InMemoryUserRepository`；当前功能分支已改为 ODB/MySQL 持久化并保存 PBKDF2 密码表示，须等 Ubuntu 124 项验收后才能并入稳定基线。真实验证码仍未实现。
 - `file.proto` 的 4 个 RPC 已生成并测试，后续已实现 `LocalFileStorage` 与文件服务闭环；当前仍是本地文件存储，不含对象存储、用户权限或云 SDK。
 - `speech.proto` 的 1 个 RPC 已生成并测试，后续已实现可替换的模拟 ASR 服务；仍未接真实 SDK、外部平台或真实密钥。
 - `transmite.proto` 的 1 个 RPC 已生成并测试，不表示消息转发服务已启动；没有成员查询、完整消息业务构造、RabbitMQ 发布、Etcd 注册或网关 WebSocket 推送。
@@ -176,7 +176,7 @@ echo $?
 |---|---|---|
 | Protobuf、brpc、gflags、spdlog、GTest | 已正式接入并通过 Linux 验收 | 协议、内部 RPC、配置、日志和测试 |
 | Etcd | 已正式接入并通过 Linux 验收 | 服务注册、发现、上下线和 Channel 生命周期 |
-| MySQL + ODB | 独立用户数据层已通过 Linux 验收，尚未替换注册内存仓储 | 正式用户、好友、会话和消息元数据持久化 |
+| MySQL + ODB | 独立数据层已验收；功能分支已接真实注册，等待 Ubuntu 124 项验收 | 正式用户、好友、会话和消息元数据持久化 |
 | Redis | 独立客户端工厂与 Session/Status/Code Store 已通过 Ubuntu 115/115 验收，尚未接业务 | 登录会话、在线状态、验证码和网关鉴权 |
 | Elasticsearch | 用户客户端与索引已通过 Linux 7.17.21 + IK 验收，尚未接业务 | 用户搜索与文字消息搜索 |
 | RabbitMQ + AMQP-CPP | 服务器做过准备，代码未接入；实际 RabbitMQ/AMQP-CPP 版本仍待确认 | 解耦消息实时转发与异步持久化 |
@@ -229,12 +229,12 @@ echo $?
 
 ## 10. 下一阶段建议路线
 
-ODB/MySQL、Elasticsearch 与 Redis 三项独立数据层均已闭环，最近稳定基线为 CTest 115/115。当前唯一任务是只读核对真实注册链路：
+ODB/MySQL、Elasticsearch 与 Redis 三项独立数据层均已闭环，最近稳定基线为 CTest 115/115。真实注册已在功能分支完成本地实现，当前唯一任务是 Linux 正式验收：
 
-1. 重新读取老师固定提交 `0238559` 中注册 RPC、用户表仓储、密码处理、错误码和配置接线；
-2. 对照当前 `UserServiceImpl`、`InMemoryUserRepository` 与已验收 `common/odb/`，明确最小替换范围；
-3. 输出学习说明并请用户确认 1～2 个会影响正确性或安全性的关键点；
-4. 确认后再创建功能分支，实现真实注册，不在只读核对阶段提前改代码。
+1. 拉取 `feature/user-registration`，设置现有 `IM_MYSQL_*` 与 `IM_ES_HOST` 环境变量；
+2. 执行正式验证脚本，确认 CTest 124/124、用户标签 13 项且两项真实 MySQL 注册测试未 Skip；
+3. 回传完整输出与退出码，由 Codex 记录结果并 fast-forward 合并 `master`；
+4. 合并完成后再领取下一项独立业务任务。
 
 真实语音 SDK、RabbitMQ 和 HTTP/WebSocket 继续等待对应业务阶段，不与当前任务并行接入。Elasticsearch 理解题没有用户答案，继续保持未勾选，不能替用户补写。
 
@@ -253,7 +253,7 @@ ODB/MySQL、Elasticsearch 与 Redis 三项独立数据层均已闭环，最近�
 - [ ] 已确认 `myrealize.md` 是受保护的私人未跟踪文件，不读取、不修改、不暂存；
 - [ ] 已区分“协议完成”“业务实现完成”“组件已接入”三种状态；
 - [ ] 已确认当前 Linux 完整回归基线为 115/115，ODB/MySQL、Elasticsearch 与 Redis 独立数据层已闭环；
-- [ ] 已确认当前唯一任务为真实注册课程只读核对，不提前接登录、网关或短信业务；
+- [ ] 已确认当前唯一任务为真实注册 Linux 验收，不提前接登录、网关或短信业务；
 - [ ] 已确认 Linux 正式验证目录、构建并发全局最多为 2，ES/低内存验收使用 1；
 - [ ] 已说明当前小任务、明确不做项和验收标准；
 - [ ] 已确认 Redis 理解题由用户回答，未替用户伪造答案，且实现未超出独立数据层边界。

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "im/user/password_hasher.h"
 #include "im/user/user_repository.h"
 #include "user.pb.h"
 
@@ -9,7 +10,9 @@ namespace im::user {
 
 class UserServiceImpl final : public bite_im::UserService {
 public:
-    explicit UserServiceImpl(std::shared_ptr<UserRepository> repository);
+    explicit UserServiceImpl(
+        std::shared_ptr<UserRepository> repository,
+        std::shared_ptr<PasswordHasher> password_hasher = nullptr);
 
     void UserRegister(
         google::protobuf::RpcController* controller,
@@ -19,6 +22,7 @@ public:
 
 private:
     std::shared_ptr<UserRepository> _repository;
+    std::shared_ptr<PasswordHasher> _password_hasher;
 };
 
 } // namespace im::user

@@ -53,6 +53,8 @@ done
     fail "IM_REDIS_TEST_PORT 必须是 1024 到 65535 的整数，当前值为 ${IM_REDIS_TEST_PORT}。"
 [[ -n "${IM_ES_HOST:-}" ]] ||
     fail "未设置 IM_ES_HOST；请先启动 Elasticsearch 7.17.21 并导出例如 http://127.0.0.1:9200/。"
+[[ -n "${IM_MYSQL_HOST:-}" && -n "${IM_MYSQL_USER:-}" && -n "${IM_MYSQL_PSWD:-}" ]] ||
+    fail "未设置 IM_MYSQL_HOST/IM_MYSQL_USER/IM_MYSQL_PSWD；真实注册与 ODB 测试不得跳过。"
 
 es_info="$(curl --connect-timeout 3 --max-time 10 -fsS "${IM_ES_HOST%/}/")" ||
     fail "无法访问 Elasticsearch：${IM_ES_HOST%/}/"
@@ -237,16 +239,14 @@ all_test_count="$(ctest --test-dir "${IM_BUILD_DIR}" -N |
     awk '/Total Tests:/ {print $3}')"
 redis_test_count="$(ctest --test-dir "${IM_BUILD_DIR}" -N -L redis |
     awk '/Total Tests:/ {print $3}')"
-[[ "${all_test_count}" == "115" ]] ||
-    fail "CTest 注册数量=${all_test_count:-未知}，预期 115。"
+user_test_count="$(ctest --test-dir "${IM_BUILD_DIR}" -N -L user |
+    awk '/Total Tests:/ {print $3}')"
+[[ "${all_test_count}" == "124" ]] ||
+    fail "CTest 注册数量=${all_test_count:-未知}，预期 124。"
 [[ "${redis_test_count}" == "4" ]] ||
     fail "Redis 测试数量=${redis_test_count:-未知}，预期 4。"
+[[ "${user_test_count}" == "13" ]] ||
+    fail "真实注册与密码安全测试数量=${user_test_count:-未知}，预期 13。"
 ctest --test-dir "${IM_BUILD_DIR}" --output-on-failure
 
-if [ -z "${IM_MYSQL_HOST:-}" ] ||
-   [ -z "${IM_MYSQL_USER:-}" ] ||
-   [ -z "${IM_MYSQL_PSWD:-}" ]; then
-    echo "[提示] 未设置 IM_MYSQL_HOST/IM_MYSQL_USER/IM_MYSQL_PSWD，ODB MySQL 集成测试将跳过；设置后重跑可完成用户实体增删查改实测。"
-fi
-
-echo "[通过] 项目 CMake 已接入 brpc ${IM_BRPC_VERSION}、Etcd、ODB/MySQL、Elasticsearch 用户索引与 Redis 临时状态层；Elasticsearch/IK 和临时 Redis 集成已强制实测，其他跳过项以 CTest 输出为准。"
+echo "[通过] 项目 CMake 已接入 brpc ${IM_BRPC_VERSION}、Etcd、ODB/MySQL 真实注册、Elasticsearch 用户索引与 Redis 临时状态层；MySQL、Elasticsearch/IK 和临时 Redis 集成已强制实测。"

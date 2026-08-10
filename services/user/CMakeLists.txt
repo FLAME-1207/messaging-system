@@ -1,5 +1,11 @@
+if(NOT TARGET im_odb)
+    message(FATAL_ERROR "The real user registration service requires the ODB/MySQL target")
+endif()
+
 add_library(im_user_service STATIC
     src/in_memory_user_repository.cpp
+    src/odb_user_repository.cpp
+    src/password_hasher.cpp
     src/user_service_impl.cpp
 )
 
@@ -12,7 +18,10 @@ target_include_directories(im_user_service
 
 target_link_libraries(im_user_service
     PUBLIC
+        im::common_id
         im::rpc_user_proto
+        OpenSSL::Crypto
+        im::odb
     PRIVATE
         im::logging
         brpc::brpc

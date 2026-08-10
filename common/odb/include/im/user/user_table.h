@@ -11,7 +11,13 @@
 
 namespace im::user {
 
-// UserTable：用户表的增删查改仓储，ODB 异常隔离为 bool/智能指针返回
+enum class UserLookupResult {
+    found,
+    not_found,
+    storage_error,
+};
+
+// UserTable：用户表的增删查改仓储，ODB 异常隔离为业务结果返回
 class UserTable {
 public:
     using ptr = std::shared_ptr<UserTable>;
@@ -27,6 +33,11 @@ public:
 
     // SelectByNickname：按昵称查询用户，查不到返回空指针
     std::shared_ptr<User> SelectByNickname(const std::string& nickname);
+
+    // TrySelectByNickname：按昵称查询并区分缺失与数据库故障
+    UserLookupResult TrySelectByNickname(
+        const std::string& nickname,
+        std::shared_ptr<User>* user);
 
     // SelectByPhone：按手机号查询用户，查不到返回空指针
     std::shared_ptr<User> SelectByPhone(const std::string& phone);
