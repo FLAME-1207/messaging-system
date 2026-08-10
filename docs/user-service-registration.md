@@ -2,7 +2,7 @@
 
 ## 1. 本阶段的位置与边界
 
-ODB/MySQL、Elasticsearch 和 Redis 三项独立数据层已经分别通过 Linux 验收。当前用户名注册 RPC 仍使用 `InMemoryUserRepository`，只在进程内保存昵称，服务重启后数据消失，也没有保存用户 ID 和密码。
+ODB/MySQL、Elasticsearch 和 Redis 三项独立数据层已经分别通过 Linux 验收。真实用户名注册已用 `OdbUserRepository` 替换正式可执行程序中的内存仓储，能够持久化用户 ID、昵称和 PBKDF2 密码表示；`InMemoryUserRepository` 只保留为快速 RPC 测试替身。
 
 这一小阶段只完成：
 
@@ -164,4 +164,4 @@ IM_BUILD_JOBS=1 bash scripts/linux/verify_project_brpc.sh
 echo $?
 ```
 
-预期 CTest 为 124/124，三个相关测试套件共 13 项；两项真实注册 MySQL 测试不得 Skip，最终退出码为 0。Linux 正式结果返回前，本阶段只算本地实现完成，不进行 fast-forward 合并。
+2026-08-10 Ubuntu 22.04 正式结果为 CTest 124/124、0 失败、总耗时 28.83 秒；三个相关测试套件共 13 项，两项真实注册 MySQL 测试由脚本强制执行。本阶段已经满足 fast-forward 合并门槛。

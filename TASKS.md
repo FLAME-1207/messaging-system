@@ -6,15 +6,15 @@
 
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
-| 用户 | 在 Ubuntu 22.04 执行真实注册正式回归 | Linux 依赖、环境变量与验收输出 | 已确认唯一索引语义与 B1 密码方案，等待验收指令 |
-| Codex | 实现 ODB/MySQL 真实注册与 PBKDF2 密码存储 | `services/user`、`common/odb`、注册测试与相关文档 | 本地门禁完成，准备提交并推送功能分支 |
+| 用户 | 阅读下一阶段学习说明并确认跨系统一致性取舍 | 学习反馈与 Linux 验收输出 | 真实注册已完成 Ubuntu 124/124 正式验收 |
+| Codex | 只读核对注册后 Elasticsearch 用户索引同步链路 | 老师固定提交、当前 `services/user`、`common/es` 与相关文档 | 真实注册阶段收尾，准备进入下一小任务 |
 | 另一个 AI | 暂未分配；不得修改当前任务文件 | 暂不修改 | 待分配 |
 
 ## 当前项目位置
 
 老师最终仓库包含网关、用户、好友、文件、语音、消息转发和消息存储 7 个服务。当前项目还没有进入这些服务的完整联调阶段，真实位置是：
 
-> 基础构建与 RPC 能力已验证，`base.proto`、用户、文件、语音、消息转发、消息存储、好友 RPC、WebSocket 通知协议、网关整理和 Qt 生成入口均已完成闭环；UUID/ID（CTest 83/83）、Etcd 注册发现（CTest 86/86）、brpc Channel 管理（CTest 89/89）、统一服务骨架（CTest 93/93）、可替换语音识别模拟服务（CTest 98/98）、文件存储服务（CTest 103/103）、ODB/MySQL 用户数据层（CTest 107/107）、Elasticsearch 用户索引（CTest 111/111）与 Redis 临时状态数据层（CTest 115/115）已通过 Linux 验收，阶段 2 公共模块、阶段 3 低依赖服务与阶段 4 三项独立数据层全部闭环。当前唯一任务切换为用 MySQL/ODB 仓储替换内存仓储，完成真实注册。
+> 基础构建与 RPC 能力已验证，`base.proto`、用户、文件、语音、消息转发、消息存储、好友 RPC、WebSocket 通知协议、网关整理和 Qt 生成入口均已完成闭环；UUID/ID（CTest 83/83）、Etcd 注册发现（CTest 86/86）、brpc Channel 管理（CTest 89/89）、统一服务骨架（CTest 93/93）、可替换语音识别模拟服务（CTest 98/98）、文件存储服务（CTest 103/103）、ODB/MySQL 用户数据层（CTest 107/107）、Elasticsearch 用户索引（CTest 111/111）、Redis 临时状态数据层（CTest 115/115）与 ODB/MySQL 真实注册（CTest 124/124）已通过 Linux 验收。当前唯一任务切换为注册后同步 Elasticsearch 用户索引的课程只读核对。
 
 已经完成：
 
@@ -52,19 +52,20 @@
 - [x] ODB/MySQL 用户数据层通过 CTest 107/107 并合并到 `master@42d4139`
 - [x] Elasticsearch 客户端与用户索引通过 CTest 111/111，并随验收记录 fast-forward 合并到 `master@8bef145`
 - [x] Redis 会话、在线状态与验证码数据层通过 CTest 115/115（Redis 标签 4 项）
+- [x] ODB/MySQL 真实注册与 B1 PBKDF2 密码存储通过 CTest 124/124（相关测试 13 项）
 
 尚未完成：
 
 - [ ] 正式用户、好友、消息转发与消息存储等业务服务
 - [ ] 课程 7 个服务的业务闭环、网关、Qt 联调和 Docker 部署
 
-## 当前唯一任务：真实用户注册（B1 实现与 Linux 验收）
+## 当前唯一任务：注册后同步 Elasticsearch 用户索引（课程只读核对）
 
-目标：在已验收的 ODB/MySQL 用户数据层基础上，只读核对老师真实注册链路，再用持久化仓储替换当前 `InMemoryUserRepository`。本阶段先完成注册成功、昵称冲突、数据库失败和边界输入，不提前接入登录、短信、网关或 Qt。
+目标：在已验收的 ODB/MySQL 真实注册与独立 `UserIndex` 基础上，只读核对老师注册成功后的 Elasticsearch 写入和用户查询调用点，明确 MySQL 已提交但 ES 写入失败时的响应、补偿与测试边界。本阶段不提前接入登录、短信、Redis 会话、网关或 Qt。
 
-用户已经确认数据库唯一索引是并发最终防线，并选择 B1：使用现有 OpenSSL 实现 PBKDF2-HMAC-SHA256。当前在独立功能分支完成 ODB 仓储、正式服务接线、字段迁移与测试，不提前接入 ES、登录、网关或 Qt。
+真实注册阶段已经使用数据库唯一索引作为并发最终防线，并按 B1 使用 OpenSSL PBKDF2-HMAC-SHA256 保存密码表示。下一阶段先学习和设计 MySQL 与 Elasticsearch 的跨系统一致性边界，再决定最小业务接线，不直接编码。
 
-验收基线：Redis 阶段已在 Ubuntu 22.04 使用 Redis 6.0.16、hiredis 0.14.1 与 redis-plus-plus 1.3.15 完成 CTest 115/115；下一阶段测试数量待只读核对后确定。
+验收基线：Ubuntu 22.04 已完成 CTest 124/124，0 失败，总耗时 28.83 秒；真实注册与密码安全三个相关测试套件共 13 项，两项真实 MySQL 注册测试已由正式脚本强制执行。
 
 当前推进状态：
 
@@ -74,8 +75,17 @@
 - [x] 输出 `docs/user-service-registration.md`，登记 MySQL 单系统边界、并发唯一性与密码安全选择
 - [x] 用户回答唯一索引与密码方案两个确认问题：预查询提供友好错误，唯一索引处理并发竞态；密码选择 B1
 - [x] 创建 `feature/user-registration` 并实现 ODB 仓储、PBKDF2 密码组件、正式 MySQL 接线和 13 项相关测试
-- [ ] Ubuntu 22.04 完成 CTest 124/124，确认两项真实注册 MySQL 测试未 Skip
-- [ ] 记录验收结果并 fast-forward 合并到 `master`
+- [x] Ubuntu 22.04 完成 CTest 124/124，确认两项真实注册 MySQL 测试未 Skip
+- [x] 记录验收结果并 fast-forward 合并到 `master`
+
+### 2026-08-10 - 用户/Codex - ODB/MySQL 真实注册 Linux 验收
+
+- 分支与实现提交：`feature/user-registration`，`635602a` 实现真实注册与密码哈希，`356b219` 修正相关测试套件计数
+- 验证结果：Ubuntu 22.04 CTest 124/124，0 失败，总耗时 28.83 秒
+- 覆盖范围：真实 brpc 注册、PBKDF2 密码安全、跨服务实例持久化、昵称唯一索引，以及既有 MySQL、Elasticsearch/IK 和 Redis 集成均通过
+- 相关门禁：三个注册与密码测试套件共 13 项；正式脚本要求两项真实 MySQL 注册测试不得 Skip
+- 阶段结论：ODB/MySQL 真实注册与 B1 密码存储闭环，下一唯一任务切换为注册后 Elasticsearch 用户索引同步的课程只读核对
+- 保留文件：`myrealize.md` 未读取、未修改、未暂存
 
 ### 2026-08-10 - Codex - ODB/MySQL 真实注册与 B1 密码存储实现
 
@@ -85,7 +95,7 @@
 - 正式接线：用户服务启动时按 gflags 构造 `DatabaseFactory`、`UserTable` 与 `OdbUserRepository`，不再静默使用进程内仓储
 - 测试：真实注册与密码安全共 13 项，新增密码安全、存储故障、插入竞态、跨服务实例持久化与真实 MySQL 唯一索引测试
 - 本地状态：密码组件与核心生产源 C++17 语法检查通过，Linux 脚本 `bash -n` 通过；默认 Windows 配置、构建与 CTest 13/13 通过
-- Linux 待验：正式目标为 CTest 124/124 且两项真实注册 MySQL 测试不得 Skip
+- Linux 验收：CTest 124/124，0 失败，总耗时 28.83 秒；相关测试 13 项且两项真实注册 MySQL 测试未 Skip
 - 保留文件：`myrealize.md` 未读取、未修改、未暂存
 
 ### 2026-08-10 - Codex - 真实用户名注册课程核对
@@ -205,8 +215,8 @@
   - [x] 创建 `feature/user-redis`
   - [x] 实现 `common/redis/`、CMake 与 4 项测试
   - [x] Ubuntu 真实 Redis 验收（CTest 115/115，Redis 4 项）并 fast-forward 合并
-- [ ] 用 MySQL/ODB 仓储替换 `InMemoryUserRepository`，完成真实注册（当前唯一任务）
-- [ ] 同步和查询 Elasticsearch 用户索引
+- [x] 用 MySQL/ODB 仓储替换 `InMemoryUserRepository`，完成真实注册（CTest 124/124）
+- [ ] 同步和查询 Elasticsearch 用户索引（当前唯一任务：先只读核对）
 - [ ] 登录、Redis 会话/状态、短信 DMS 模拟实现和网关鉴权所需接口
 - [ ] 用户资料、头像和手机号业务
 - [ ] 为完成的用户闭环登记对应 Qt 登录/资料接入任务

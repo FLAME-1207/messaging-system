@@ -45,4 +45,4 @@ bash scripts/linux/verify_project_brpc.sh
 IM_BUILD_JOBS=1 bash scripts/linux/verify_project_brpc.sh
 ```
 
-测试覆盖合法注册、重复昵称、格式边界、密码哈希、存储故障、插入竞态，以及跨服务实例的真实 MySQL 持久化。完整命令、迁移步骤和 124 项预期见 `docs/user-service-registration.md`。
+测试覆盖合法注册、重复昵称、格式边界、密码哈希、存储故障、插入竞态，以及跨服务实例的真实 MySQL 持久化。Ubuntu 22.04 已通过 CTest 124/124；完整命令、迁移步骤和验收结果见 `docs/user-service-registration.md`。
