@@ -1,6 +1,7 @@
 #pragma once
 
 #include "im/user/password_hasher.h"
+#include "im/user/user_index_writer.h"
 #include "im/user/user_repository.h"
 #include "user.pb.h"
 
@@ -12,6 +13,7 @@ class UserServiceImpl final : public bite_im::UserService {
 public:
     explicit UserServiceImpl(
         std::shared_ptr<UserRepository> repository,
+        std::shared_ptr<UserIndexWriter> user_index_writer,
         std::shared_ptr<PasswordHasher> password_hasher = nullptr);
 
     void UserRegister(
@@ -22,6 +24,7 @@ public:
 
 private:
     std::shared_ptr<UserRepository> _repository;
+    std::shared_ptr<UserIndexWriter> _user_index_writer;
     std::shared_ptr<PasswordHasher> _password_hasher;
 };
 

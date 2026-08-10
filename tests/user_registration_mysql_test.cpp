@@ -1,6 +1,7 @@
 #include "im/odb/database_factory.h"
 #include "im/user/odb_user_repository.h"
 #include "im/user/password_hasher.h"
+#include "im/user/user_index_writer.h"
 #include "im/user/user_service_impl.h"
 #include "im/user/user_table.h"
 #include "user.pb.h"
@@ -21,6 +22,19 @@
 #include <utility>
 
 namespace {
+
+class SuccessfulUserIndexWriter final : public im::user::UserIndexWriter {
+public:
+    bool AppendData(
+        const std::string& user_id,
+        const std::string& phone,
+        const std::string& nickname,
+        const std::string& description,
+        const std::string& avatar_id) override {
+        return !user_id.empty() && phone.empty() && !nickname.empty() &&
+            description.empty() && avatar_id.empty();
+    } // AppendData：为真实 MySQL 测试提供不访问 Elasticsearch 的成功索引替身
+};
 
 class TestClosure final : public google::protobuf::Closure {
 public:
@@ -110,7 +124,8 @@ protected:
 
 TEST_F(UserRegistrationMysqlTest, PersistsHashAndRejectsAcrossServiceInstances) {
     const auto hasher = std::make_shared<im::user::PasswordHasher>(1000U);
-    im::user::UserServiceImpl first_service(MakeRepository(), hasher);
+    const auto index_writer = std::make_shared<SuccessfulUserIndexWriter>();
+    im::user::UserServiceImpl first_service(MakeRepository(), index_writer, hasher);
     const auto first_response =
         Register(&first_service, "mysql-register-1", "mysql_user_01", "Pass123");
     ASSERT_TRUE(first_response.success()) << first_response.errmsg();
@@ -122,7 +137,8 @@ TEST_F(UserRegistrationMysqlTest, PersistsHashAndRejectsAcrossServiceInstances) 
     EXPECT_NE(persisted->password(), "Pass123");
     EXPECT_TRUE(hasher->Verify("Pass123", persisted->password()));
 
-    im::user::UserServiceImpl restarted_service(MakeRepository(), hasher);
+    im::user::UserServiceImpl restarted_service(
+        MakeRepository(), index_writer, hasher);
     const auto duplicate_response =
         Register(&restarted_service, "mysql-register-2", "mysql_user_01", "Other456");
     EXPECT_FALSE(duplicate_response.success());

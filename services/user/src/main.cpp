@@ -1,7 +1,10 @@
 #include "im/config/rpc_server_config.h"
+#include "im/es/es_client_factory.h"
+#include "im/es/user_index.h"
 #include "im/logging/logger.h"
 #include "im/odb/database_factory.h"
 #include "im/user/odb_user_repository.h"
+#include "im/user/user_index_writer.h"
 #include "im/user/user_service_impl.h"
 #include "im/user/user_table.h"
 
@@ -11,6 +14,8 @@
 #include <cstdlib>
 #include <iostream>
 #include <memory>
+#include <mutex>
+#include <stdexcept>
 #include <string>
 #include <utility>
 
@@ -21,8 +26,42 @@ DEFINE_string(mysql_host, "127.0.0.1", "MySQL server host");
 DEFINE_int32(mysql_port, 3306, "MySQL server port");
 DEFINE_string(mysql_cset, "utf8mb4", "MySQL connection character set");
 DEFINE_int32(mysql_pool_count, 4, "MySQL connection pool size");
+DEFINE_string(es_host, "http://127.0.0.1:9200", "Elasticsearch server URL");
 
 namespace {
+
+class ElasticsearchUserIndexWriter final : public im::user::UserIndexWriter {
+public:
+    explicit ElasticsearchUserIndexWriter(
+        std::shared_ptr<im::es::UserIndex> user_index)
+        : _user_index(std::move(user_index)) {
+        if (_user_index == nullptr) {
+            throw std::invalid_argument("user index must not be null");
+        }
+    } // ElasticsearchUserIndexWriter：绑定正式 Elasticsearch 用户索引实现
+
+    bool Initialize() {
+        return _user_index->CreateIndex();
+    } // Initialize：在服务启动时尽力创建或复用课程用户索引
+
+    bool AppendData(
+        const std::string& user_id,
+        const std::string& phone,
+        const std::string& nickname,
+        const std::string& description,
+        const std::string& avatar_id) override {
+        const std::lock_guard<std::mutex> lock(_mutex);
+        if (!_user_index->CreateIndex()) {
+            return false;
+        }
+        return _user_index->AppendData(
+            user_id, phone, nickname, description, avatar_id);
+    } // AppendData：确保索引可用后写入或覆盖注册用户的搜索文档
+
+private:
+    std::shared_ptr<im::es::UserIndex> _user_index;
+    std::mutex _mutex;
+};
 
 bool InitializeUserServiceLogging() {
     im::logging::LoggerConfig config;
@@ -56,6 +95,27 @@ std::shared_ptr<im::user::UserRepository> CreateUserRepository() {
     return std::make_shared<im::user::OdbUserRepository>(std::move(user_table));
 } // CreateUserRepository：校验 MySQL 参数并组装正式 ODB 用户仓储
 
+std::shared_ptr<im::user::UserIndexWriter> CreateUserIndexWriter() {
+    if (FLAGS_es_host.empty()) {
+        return nullptr;
+    }
+
+    try {
+        auto client = im::es::ESClientFactory::Create({FLAGS_es_host});
+        auto user_index = std::make_shared<im::es::UserIndex>(std::move(client));
+        auto writer =
+            std::make_shared<ElasticsearchUserIndexWriter>(std::move(user_index));
+        if (!writer->Initialize()) {
+            IM_LOG_WARN(
+                "Elasticsearch 用户索引暂不可用，服务继续启动并按 MySQL 结果完成注册");
+        }
+        return writer;
+    } catch (const std::exception& exception) {
+        IM_LOG_ERROR("Elasticsearch 配置无效: {}", exception.what());
+        return nullptr;
+    }
+} // CreateUserIndexWriter：组装可在 ES 故障时安全降级的用户索引写入器
+
 } // namespace
 
 int main(int argc, char* argv[]) {
@@ -82,7 +142,13 @@ int main(int argc, char* argv[]) {
         im::logging::Shutdown();
         return EXIT_FAILURE;
     }
-    im::user::UserServiceImpl service(repository);
+    auto user_index_writer = CreateUserIndexWriter();
+    if (user_index_writer == nullptr) {
+        IM_LOG_ERROR("Elasticsearch 配置错误，请检查 es_host 参数");
+        im::logging::Shutdown();
+        return EXIT_FAILURE;
+    }
+    im::user::UserServiceImpl service(repository, user_index_writer);
     brpc::Server server;
     if (server.AddService(&service, brpc::SERVER_DOESNT_OWN_SERVICE) != 0) {
         IM_LOG_ERROR("用户 RPC 服务注册到 brpc Server 失败");
@@ -107,4 +173,4 @@ int main(int argc, char* argv[]) {
     server.RunUntilAskedToQuit();
     im::logging::Shutdown();
     return EXIT_SUCCESS;
-} // main：初始化日志与 MySQL 仓储，将用户服务注册到 brpc 并在指定地址启动
+} // main：初始化 MySQL 与 Elasticsearch 依赖并启动正式用户 RPC 服务

@@ -198,10 +198,35 @@ bool UserIndex::CreateIndex() {
 
     try {
         const std::lock_guard<std::mutex> lock(_client_mutex);
+        const cpr::Response existing_response = _client->performRequest(
+            ::elasticlient::Client::HTTPMethod::GET,
+            _index_name,
+            "");
+        if (IsSuccessfulStatus(existing_response.status_code)) {
+            return true;
+        }
+        if (existing_response.status_code != 404) {
+            IM_LOG_ERROR(
+                "检查 Elasticsearch 用户索引 {} 失败，状态码: {}，响应: {}",
+                _index_name,
+                existing_response.status_code,
+                existing_response.text);
+            return false;
+        }
+
         const cpr::Response response = _client->performRequest(
             ::elasticlient::Client::HTTPMethod::PUT,
             _index_name,
             detail::BuildUserIndexBody());
+        if (response.status_code == 400) {
+            const cpr::Response raced_response = _client->performRequest(
+                ::elasticlient::Client::HTTPMethod::GET,
+                _index_name,
+                "");
+            if (IsSuccessfulStatus(raced_response.status_code)) {
+                return true;
+            }
+        }
         if (!IsSuccessfulStatus(response.status_code)) {
             IM_LOG_ERROR(
                 "创建 Elasticsearch 用户索引 {} 失败，状态码: {}，响应: {}",
@@ -218,7 +243,7 @@ bool UserIndex::CreateIndex() {
             exception.what());
         return false;
     }
-} // CreateIndex：通过 PUT 索引级接口创建带合法字段映射的用户索引
+} // CreateIndex：复用已有用户索引并安全处理并发创建，或通过 PUT 创建新索引
 
 bool UserIndex::AppendData(
     const std::string& user_id,

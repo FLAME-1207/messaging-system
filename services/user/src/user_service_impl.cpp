@@ -62,16 +62,21 @@ void SetFailure(
 
 UserServiceImpl::UserServiceImpl(
     std::shared_ptr<UserRepository> repository,
+    std::shared_ptr<UserIndexWriter> user_index_writer,
     std::shared_ptr<PasswordHasher> password_hasher)
     : _repository(std::move(repository)),
+      _user_index_writer(std::move(user_index_writer)),
       _password_hasher(std::move(password_hasher)) {
     if (_repository == nullptr) {
         throw std::invalid_argument("user repository must not be null");
     }
+    if (_user_index_writer == nullptr) {
+        throw std::invalid_argument("user index writer must not be null");
+    }
     if (_password_hasher == nullptr) {
         _password_hasher = std::make_shared<PasswordHasher>();
     }
-} // UserServiceImpl：绑定用户仓储和密码处理器并补全安全默认实现
+} // UserServiceImpl：绑定用户仓储、搜索索引写入器和密码处理器并补全安全默认实现
 
 void UserServiceImpl::UserRegister(
     google::protobuf::RpcController* controller,
@@ -112,8 +117,9 @@ void UserServiceImpl::UserRegister(
         return;
     }
 
+    const std::string user_id = im::id::Uuid();
     const auto create_result = _repository->CreateUser(
-        im::id::Uuid(), request->nickname(), *password_value);
+        user_id, request->nickname(), *password_value);
     if (create_result == CreateUserResult::already_exists) {
         SetFailure(request->request_id(), "用户名已存在", response);
         IM_LOG_WARN("注册请求 {} 在持久化阶段检测到用户名冲突", request->request_id());
@@ -125,10 +131,31 @@ void UserServiceImpl::UserRegister(
         return;
     }
 
+    bool indexed = false;
+    try {
+        indexed = _user_index_writer->AppendData(
+            user_id, "", request->nickname(), "", "");
+    } catch (const std::exception& exception) {
+        IM_LOG_ERROR(
+            "注册请求 {} 的 MySQL 用户已创建，但同步 Elasticsearch 异常: {}",
+            request->request_id(),
+            exception.what());
+    } catch (...) {
+        IM_LOG_ERROR(
+            "注册请求 {} 的 MySQL 用户已创建，但同步 Elasticsearch 发生未知异常",
+            request->request_id());
+    }
+    if (!indexed) {
+        IM_LOG_ERROR(
+            "注册请求 {} 的 MySQL 用户 {} 已创建，但 Elasticsearch 索引待后续补偿",
+            request->request_id(),
+            user_id);
+    }
+
     response->set_request_id(request->request_id());
     response->set_success(true);
     response->clear_errmsg();
     IM_LOG_INFO("注册请求 {} 已完成", request->request_id());
-} // UserRegister：校验输入、预查询昵称、哈希密码并通过仓储持久化新用户
+} // UserRegister：持久化注册用户并按 MySQL 权威语义尽力同步 Elasticsearch 索引
 
 } // namespace im::user

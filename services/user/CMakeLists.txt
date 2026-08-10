@@ -29,16 +29,22 @@ target_link_libraries(im_user_service
 
 target_compile_options(im_user_service PRIVATE -Wall -Wextra -Wpedantic)
 
-add_executable(im_user_service_server
-    src/main.cpp
-)
+if(TARGET im_es)
+    add_executable(im_user_service_server
+        src/main.cpp
+    )
 
-target_link_libraries(im_user_service_server
-    PRIVATE
-        im::user_service
-        im::rpc_config
-        im::logging
-        brpc::brpc
-)
+    target_link_libraries(im_user_service_server
+        PRIVATE
+            im::user_service
+            im::es
+            im::rpc_config
+            im::logging
+            brpc::brpc
+    )
 
-target_compile_options(im_user_service_server PRIVATE -Wall -Wextra -Wpedantic)
+    target_compile_options(im_user_service_server PRIVATE -Wall -Wextra -Wpedantic)
+else()
+    message(STATUS
+        "Skipping im_user_service_server because the formal service requires IM_ENABLE_ES=ON")
+endif()

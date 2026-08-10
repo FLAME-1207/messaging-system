@@ -1,5 +1,6 @@
 #include "im/user/in_memory_user_repository.h"
 #include "im/user/password_hasher.h"
+#include "im/user/user_index_writer.h"
 #include "im/user/user_repository.h"
 #include "im/user/user_service_impl.h"
 #include "user.pb.h"
@@ -20,6 +21,70 @@
 #include <utility>
 
 namespace {
+
+class ControlledUserIndexWriter final : public im::user::UserIndexWriter {
+public:
+    bool AppendData(
+        const std::string& user_id,
+        const std::string& phone,
+        const std::string& nickname,
+        const std::string& description,
+        const std::string& avatar_id) override {
+        std::lock_guard<std::mutex> lock(_mutex);
+        ++_append_count;
+        _user_id = user_id;
+        _phone = phone;
+        _nickname = nickname;
+        _description = description;
+        _avatar_id = avatar_id;
+        return _append_result;
+    } // AppendData：记录注册服务提交的用户索引字段并返回测试指定结果
+
+    void append_result(bool result) {
+        std::lock_guard<std::mutex> lock(_mutex);
+        _append_result = result;
+    } // append_result：设置索引写入在测试中应成功还是失败
+
+    int append_count() const {
+        std::lock_guard<std::mutex> lock(_mutex);
+        return _append_count;
+    } // append_count：返回测试索引写入器被调用的次数
+
+    std::string user_id() const {
+        std::lock_guard<std::mutex> lock(_mutex);
+        return _user_id;
+    } // user_id：返回最近写入搜索索引的用户 ID
+
+    std::string phone() const {
+        std::lock_guard<std::mutex> lock(_mutex);
+        return _phone;
+    } // phone：返回最近写入搜索索引的手机号
+
+    std::string nickname() const {
+        std::lock_guard<std::mutex> lock(_mutex);
+        return _nickname;
+    } // nickname：返回最近写入搜索索引的昵称
+
+    std::string description() const {
+        std::lock_guard<std::mutex> lock(_mutex);
+        return _description;
+    } // description：返回最近写入搜索索引的签名
+
+    std::string avatar_id() const {
+        std::lock_guard<std::mutex> lock(_mutex);
+        return _avatar_id;
+    } // avatar_id：返回最近写入搜索索引的头像文件 ID
+
+private:
+    mutable std::mutex _mutex;
+    bool _append_result{true};
+    int _append_count{0};
+    std::string _user_id;
+    std::string _phone;
+    std::string _nickname;
+    std::string _description;
+    std::string _avatar_id;
+};
 
 int FindAvailableUserServicePort() {
     const int socket_fd = ::socket(AF_INET, SOCK_STREAM, 0);
@@ -65,14 +130,25 @@ bool InitializeUserServiceChannel(brpc::Channel* channel, int port) {
 class RunningUserService final {
 public:
     RunningUserService()
-        : RunningUserService(std::make_shared<im::user::InMemoryUserRepository>()) {
+        : RunningUserService(
+              std::make_shared<im::user::InMemoryUserRepository>(),
+              std::make_shared<ControlledUserIndexWriter>()) {
     } // RunningUserService：创建使用独立内存仓储的用户 RPC 测试服务
 
     explicit RunningUserService(std::shared_ptr<im::user::UserRepository> repository)
+        : RunningUserService(
+              std::move(repository),
+              std::make_shared<ControlledUserIndexWriter>()) {
+    } // RunningUserService：创建使用指定仓储和成功索引替身的用户 RPC 测试服务
+
+    RunningUserService(
+        std::shared_ptr<im::user::UserRepository> repository,
+        std::shared_ptr<im::user::UserIndexWriter> user_index_writer)
         : _repository(std::move(repository)),
+          _user_index_writer(std::move(user_index_writer)),
           _password_hasher(std::make_shared<im::user::PasswordHasher>(1000U)),
-          _service(_repository, _password_hasher) {
-    } // RunningUserService：创建使用指定仓储和低迭代测试哈希器的用户 RPC 测试服务
+          _service(_repository, _user_index_writer, _password_hasher) {
+    } // RunningUserService：创建使用指定仓储、索引写入器和低迭代哈希器的 RPC 测试服务
 
     ~RunningUserService() {
         Stop();
@@ -118,6 +194,7 @@ public:
 
 private:
     std::shared_ptr<im::user::UserRepository> _repository;
+    std::shared_ptr<im::user::UserIndexWriter> _user_index_writer;
     std::shared_ptr<im::user::PasswordHasher> _password_hasher;
     im::user::UserServiceImpl _service;
     brpc::Server _server;
@@ -267,6 +344,49 @@ TEST(UserRegistrationRpcTest, HashesPasswordBeforeCreatingUser) {
     EXPECT_NE(password_value, "Pass123");
     EXPECT_TRUE(im::user::PasswordHasher(1000U).Verify("Pass123", password_value));
 } // HashesPasswordBeforeCreatingUser：验证 RPC 层只把带盐慢哈希表示交给仓储且生成用户 ID
+
+TEST(UserRegistrationRpcTest, WritesCreatedUserToSearchIndex) {
+    auto repository = std::make_shared<ControlledUserRepository>();
+    auto index_writer = std::make_shared<ControlledUserIndexWriter>();
+    RunningUserService server(repository, index_writer);
+    ASSERT_TRUE(server.Start());
+
+    brpc::Channel channel;
+    ASSERT_TRUE(InitializeUserServiceChannel(&channel, server.port()));
+    bite_im::UserService_Stub stub(&channel);
+
+    const auto response =
+        RegisterUser(&stub, "index-success", "alice_06", "Pass123");
+
+    ASSERT_TRUE(response.success()) << response.errmsg();
+    EXPECT_EQ(index_writer->append_count(), 1);
+    EXPECT_FALSE(repository->last_user_id().empty());
+    EXPECT_EQ(index_writer->user_id(), repository->last_user_id());
+    EXPECT_EQ(index_writer->nickname(), "alice_06");
+    EXPECT_TRUE(index_writer->phone().empty());
+    EXPECT_TRUE(index_writer->description().empty());
+    EXPECT_TRUE(index_writer->avatar_id().empty());
+} // WritesCreatedUserToSearchIndex：验证注册成功后使用同一用户 ID 写入课程五字段搜索文档
+
+TEST(UserRegistrationRpcTest, KeepsRegistrationSuccessfulWhenIndexWriteFails) {
+    auto repository = std::make_shared<ControlledUserRepository>();
+    auto index_writer = std::make_shared<ControlledUserIndexWriter>();
+    index_writer->append_result(false);
+    RunningUserService server(repository, index_writer);
+    ASSERT_TRUE(server.Start());
+
+    brpc::Channel channel;
+    ASSERT_TRUE(InitializeUserServiceChannel(&channel, server.port()));
+    bite_im::UserService_Stub stub(&channel);
+
+    const auto response =
+        RegisterUser(&stub, "index-failure", "alice_07", "Pass123");
+
+    EXPECT_TRUE(response.success());
+    EXPECT_TRUE(response.errmsg().empty());
+    EXPECT_FALSE(repository->last_user_id().empty());
+    EXPECT_EQ(index_writer->append_count(), 1);
+} // KeepsRegistrationSuccessfulWhenIndexWriteFails：验证 ES 故障不会把已提交的 MySQL 注册误报为失败
 
 TEST(UserRegistrationRpcTest, FailsClosedWhenNicknameLookupFails) {
     auto repository = std::make_shared<ControlledUserRepository>();

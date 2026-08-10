@@ -1,6 +1,6 @@
 # 跨账号与新对话交接说明
 
-> 最近核对时间：2026-08-10。最近一次 Linux 稳定基线为 ODB/MySQL 真实注册与 B1 PBKDF2 密码存储（CTest 124/124，0 失败，总耗时 28.83 秒）；当前下一任务是注册后 Elasticsearch 用户索引同步的课程只读核对。`myrealize.md` 仍是受保护的私人未跟踪文件。新对话必须以实际 `git status`、`git log` 和 `TASKS.md` 为准。
+> 最近核对时间：2026-08-10。最近一次 Linux 稳定基线为 ODB/MySQL 真实注册与 B1 PBKDF2 密码存储（CTest 124/124，0 失败，总耗时 28.83 秒）；当前 `feature/user-registration-es-sync` 按用户选择的 A 方案实现注册后 ES 尽力同步，B Outbox 保留为项目后期优化。`myrealize.md` 仍是受保护的私人未跟踪文件。新对话必须以实际 `git status`、`git log` 和 `TASKS.md` 为准。
 
 ## 1. 可直接粘贴到新对话的启动提示词
 
@@ -22,7 +22,7 @@ C:\Users\FLAME\Documents\基于微服务的即时通讯系统
 4. 检查 TASKS.md 中用户、Codex 和另一个 AI 的职责，确认没有文件范围冲突。
 5. 用简体中文向我报告：当前分支和 HEAD、跟踪文件是否干净、受保护的 `myrealize.md`、最近完成的真实注册 124 项 Linux 基线、尚未实现的业务边界和下一项唯一小任务。若提示词、文档和仓库事实不一致，以仓库为准并明确指出差异。
 6. 第一次回复到此停止：只能核对 Git、TASKS、真实进度和下一项任务；不要讲解新协议，不要修改文件、安装依赖、编码、切换/创建分支、暂存、提交或推送。
-7. 等我确认后再继续。不要重做已完成的协议、网关整理、`client/qt/` 生成入口、UUID、Etcd、Channel、服务骨架、语音模拟、文件服务、ODB/MySQL、Elasticsearch 用户索引、Redis 独立数据层或真实注册；当前下一步只读核对注册后的 Elasticsearch 同步与查询链路，不提前接入登录、网关或短信业务。
+7. 等我确认后再继续。不要重做已完成的协议、网关整理、`client/qt/` 生成入口、UUID、Etcd、Channel、服务骨架、语音模拟、文件服务、ODB/MySQL、Elasticsearch 用户索引、Redis 独立数据层或真实注册；当前按 A 方案实现注册后的 Elasticsearch 尽力同步，不提前接入用户搜索、登录、网关或短信业务。
 
 固定协作方式：
 
@@ -73,8 +73,8 @@ C:\Users\FLAME\Documents\基于微服务的即时通讯系统
 | 最近 Linux 验收稳定节点 | ODB/MySQL 真实注册与 B1 密码存储（CTest 124/124，0 失败，总耗时 28.83 秒） |
 | 最近课程协议代码节点 | `4b3f884 feat(proto): 实现实时通知notify协议` |
 | 最近完成实现 | ODB/MySQL 真实注册、PBKDF2 密码表示和 13 项注册/密码相关测试，已完成 Linux 正式验收 |
-| 当前唯一任务 | 阶段 4：只读核对注册后 Elasticsearch 用户索引同步与查询 |
-| 当前分支 | 真实注册验收记录合并后应为 `master`；最终分支与 HEAD 以实际 Git 为准 |
+| 当前唯一任务 | 阶段 4：按 A 方案实现注册后 Elasticsearch 用户索引尽力同步 |
+| 当前分支 | `feature/user-registration-es-sync`；最终 HEAD 以实际 Git 为准 |
 | 工作树 | 跟踪文件应保持干净；仍会保留受保护的私人未跟踪文件 `myrealize.md`，以实际 Git 为准 |
 | Linux 仓库 | `~/git/messaging-system` |
 | Linux 环境 | Ubuntu 22.04.5、GCC 11.4.0、CMake 3.22.1 |
@@ -186,7 +186,7 @@ echo $?
 | Qt 6 | 已建立公共协议生成入口，尚未建立可运行应用、界面和网络调用骨架 | Windows 桌面客户端和最终演示 |
 | 短信 DMS / 语音 ASR | 不接入真实密钥 | 先使用可替换模拟实现，核心链路稳定后再评估真实 SDK |
 
-不要因为服务器上曾准备 RabbitMQ/AMQP-CPP 就提前开展消息业务；下一任务只核对并推进注册后的 Elasticsearch 用户索引同步，不提前接入登录、Redis 会话业务、httplib 或 websocketpp。
+不要因为服务器上曾准备 RabbitMQ/AMQP-CPP 就提前开展消息业务；当前只推进注册后的 Elasticsearch 用户索引尽力同步，不提前接入登录、Redis 会话业务、好友搜索、httplib 或 websocketpp。Transactional Outbox 保留为项目后期可靠性优化。
 
 已经学习过、后续按使用点复习的常见接口与区别：
 
@@ -230,16 +230,16 @@ echo $?
 
 ## 10. 下一阶段建议路线
 
-ODB/MySQL、Elasticsearch 与 Redis 三项独立数据层以及 ODB/MySQL 真实注册均已闭环，最近稳定基线为 CTest 124/124。当前唯一任务是只读核对注册后的 Elasticsearch 用户索引同步与查询：
+ODB/MySQL、Elasticsearch 与 Redis 三项独立数据层以及 ODB/MySQL 真实注册均已闭环，最近稳定基线为 CTest 124/124。当前唯一任务是按 A 方案实现注册后的 Elasticsearch 用户索引尽力同步：
 
-1. 重新读取老师固定提交中的注册后 ES 写入、用户搜索和异常响应路径；
-2. 对照当前 `UserServiceImpl`、`UserRepository` 与 `UserIndex`，确认最小注入和调用范围；
-3. 明确 MySQL 插入成功但 ES 写入失败时采用同步失败、补偿还是后续修复，不伪造跨系统原子事务；
-4. 输出一份最小学习说明和 1～2 个关键确认问题，通过后再创建新功能分支。
+1. 已读取老师固定提交中的注册后 ES 写入、用户搜索和异常响应路径；
+2. 已通过 `UserIndexWriter` 把 `UserServiceImpl` 与正式 `UserIndex` 接线；
+3. 已确认 MySQL 为权威结果，ES 失败只记录待补偿日志，不伪造跨系统原子事务；
+4. 当前等待本地门禁、功能分支推送与 Ubuntu CTest 126/126 正式验收。
 
 真实语音 SDK、RabbitMQ 和 HTTP/WebSocket 继续等待对应业务阶段，不与当前任务并行接入。Elasticsearch 理解题没有用户答案，继续保持未勾选，不能替用户补写。
 
-当前本地老师参考仓库可能是部分克隆，部分后续文件对象尚未缓存。正式实施前必须重新读取固定提交的原始协议；若读取触发网络失败，应报告阻塞并在网络恢复后重试，不能凭文件名或记忆补写字段。
+老师固定提交 `0238559` 的本阶段注册与好友搜索调用点已完成核对；后续进入新业务前仍需重新读取对应原始协议，不能凭文件名或记忆补写字段。
 
 ## 11. 恢复工作检查清单
 
@@ -254,7 +254,7 @@ ODB/MySQL、Elasticsearch 与 Redis 三项独立数据层以及 ODB/MySQL 真实
 - [ ] 已确认 `myrealize.md` 是受保护的私人未跟踪文件，不读取、不修改、不暂存；
 - [ ] 已区分“协议完成”“业务实现完成”“组件已接入”三种状态；
 - [ ] 已确认当前 Linux 完整回归基线为 124/124，三项独立数据层与 ODB/MySQL 真实注册已闭环；
-- [ ] 已确认当前唯一任务为注册后的 Elasticsearch 用户索引同步只读核对，不提前接登录、网关或短信业务；
+- [x] 已确认当前唯一任务为注册后的 Elasticsearch 用户索引尽力同步，不提前接用户搜索、登录、网关或短信业务；
 - [ ] 已确认 Linux 正式验证目录、构建并发全局最多为 2，ES/低内存验收使用 1；
 - [ ] 已说明当前小任务、明确不做项和验收标准；
 - [ ] 已确认 Redis 理解题由用户回答，未替用户伪造答案，且实现未超出独立数据层边界。

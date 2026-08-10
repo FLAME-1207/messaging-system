@@ -191,6 +191,7 @@ protected:
 TEST_F(EsUserIndexIntegrationTest, CreateUpsertSearchAndExcludeRoundTrip) {
     im::es::UserIndex index(_client, _index_name);
     ASSERT_TRUE(index.CreateIndex());
+    EXPECT_TRUE(index.CreateIndex());
 
     const Json::Value mapping = FetchMapping();
     ASSERT_TRUE(mapping.isObject());

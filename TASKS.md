@@ -6,15 +6,15 @@
 
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
-| 用户 | 阅读下一阶段学习说明并确认跨系统一致性取舍 | 学习反馈与 Linux 验收输出 | 真实注册已完成 Ubuntu 124/124 正式验收 |
-| Codex | 只读核对注册后 Elasticsearch 用户索引同步链路 | 老师固定提交、当前 `services/user`、`common/es` 与相关文档 | 真实注册阶段收尾，准备进入下一小任务 |
+| 用户 | 在 Ubuntu 22.04 执行注册索引同步正式回归 | Linux 依赖、环境变量与验收输出 | 已选择 A，Outbox B 留作项目后期优化 |
+| Codex | 实现注册后 Elasticsearch 用户索引尽力同步 | `common/es`、`services/user`、注册测试与相关文档 | A 方案实现与本地静态门禁完成，等待 Linux 验收 |
 | 另一个 AI | 暂未分配；不得修改当前任务文件 | 暂不修改 | 待分配 |
 
 ## 当前项目位置
 
 老师最终仓库包含网关、用户、好友、文件、语音、消息转发和消息存储 7 个服务。当前项目还没有进入这些服务的完整联调阶段，真实位置是：
 
-> 基础构建与 RPC 能力已验证，`base.proto`、用户、文件、语音、消息转发、消息存储、好友 RPC、WebSocket 通知协议、网关整理和 Qt 生成入口均已完成闭环；UUID/ID（CTest 83/83）、Etcd 注册发现（CTest 86/86）、brpc Channel 管理（CTest 89/89）、统一服务骨架（CTest 93/93）、可替换语音识别模拟服务（CTest 98/98）、文件存储服务（CTest 103/103）、ODB/MySQL 用户数据层（CTest 107/107）、Elasticsearch 用户索引（CTest 111/111）、Redis 临时状态数据层（CTest 115/115）与 ODB/MySQL 真实注册（CTest 124/124）已通过 Linux 验收。当前唯一任务切换为注册后同步 Elasticsearch 用户索引的课程只读核对。
+> 基础构建与 RPC 能力已验证，`base.proto`、用户、文件、语音、消息转发、消息存储、好友 RPC、WebSocket 通知协议、网关整理和 Qt 生成入口均已完成闭环；UUID/ID（CTest 83/83）、Etcd 注册发现（CTest 86/86）、brpc Channel 管理（CTest 89/89）、统一服务骨架（CTest 93/93）、可替换语音识别模拟服务（CTest 98/98）、文件存储服务（CTest 103/103）、ODB/MySQL 用户数据层（CTest 107/107）、Elasticsearch 用户索引（CTest 111/111）、Redis 临时状态数据层（CTest 115/115）与 ODB/MySQL 真实注册（CTest 124/124）已通过 Linux 验收。当前唯一任务是按 A 方案实现注册后 Elasticsearch 用户索引尽力同步。
 
 已经完成：
 
@@ -59,24 +59,36 @@
 - [ ] 正式用户、好友、消息转发与消息存储等业务服务
 - [ ] 课程 7 个服务的业务闭环、网关、Qt 联调和 Docker 部署
 
-## 当前唯一任务：注册后同步 Elasticsearch 用户索引（课程只读核对）
+## 当前唯一任务：注册后同步 Elasticsearch 用户索引（A 方案实现）
 
-目标：在已验收的 ODB/MySQL 真实注册与独立 `UserIndex` 基础上，只读核对老师注册成功后的 Elasticsearch 写入和用户查询调用点，明确 MySQL 已提交但 ES 写入失败时的响应、补偿与测试边界。本阶段不提前接入登录、短信、Redis 会话、网关或 Qt。
+目标：在已验收的 ODB/MySQL 真实注册与独立 `UserIndex` 基础上，把注册成功用户写入 Elasticsearch。MySQL 是权威结果；ES 同步失败只记录待补偿日志，注册仍返回成功。本阶段不提前接入登录、短信、Redis 会话、好友查询、网关或 Qt。
 
-真实注册阶段已经使用数据库唯一索引作为并发最终防线，并按 B1 使用 OpenSSL PBKDF2-HMAC-SHA256 保存密码表示。下一阶段先学习和设计 MySQL 与 Elasticsearch 的跨系统一致性边界，再决定最小业务接线，不直接编码。
+用户已选择 A 作为当前小闭环：先完成尽力同步；B 的 MySQL Transactional Outbox、后台幂等重试和崩溃恢复明确保留为项目基本完成后的可靠性优化。
 
-验收基线：Ubuntu 22.04 已完成 CTest 124/124，0 失败，总耗时 28.83 秒；真实注册与密码安全三个相关测试套件共 13 项，两项真实 MySQL 注册测试已由正式脚本强制执行。
+验收基线：Ubuntu 22.04 已完成 CTest 124/124，0 失败，总耗时 28.83 秒。当前新增 2 项索引同步语义测试，正式目标为 CTest 126/126，三个相关测试套件共 15 项，真实 MySQL 与 Elasticsearch 测试不得 Skip。
 
 当前推进状态：
 
-- [x] Redis 临时状态数据层通过 Ubuntu CTest 115/115 并 fast-forward 合并到 `master@705ade3`
-- [x] 读取老师固定提交 `0238559` 的 `UserRegister`、`mysql_user.hpp`、用户实体、SQL 唯一索引和服务构造接线
-- [x] 对照当前 `UserServiceImpl`、`UserRepository`、`UserTable`、UUID 与测试，明确最小替换范围
-- [x] 输出 `docs/user-service-registration.md`，登记 MySQL 单系统边界、并发唯一性与密码安全选择
-- [x] 用户回答唯一索引与密码方案两个确认问题：预查询提供友好错误，唯一索引处理并发竞态；密码选择 B1
-- [x] 创建 `feature/user-registration` 并实现 ODB 仓储、PBKDF2 密码组件、正式 MySQL 接线和 13 项相关测试
-- [x] Ubuntu 22.04 完成 CTest 124/124，确认两项真实注册 MySQL 测试未 Skip
-- [x] 记录验收结果并 fast-forward 合并到 `master`
+- [x] ODB/MySQL 真实注册通过 Ubuntu CTest 124/124 并 fast-forward 合并到 `master@eaec34c`
+- [x] 读取老师固定提交 `0238559` 的注册后 ES 写入、`ESUser` 和 `FriendSearch` 调用链
+- [x] 对照当前 `UserServiceImpl`、`UserRepository`、`UserIndex`、正式 `main` 与测试，确认最小接线缺口
+- [x] 输出 `docs/user-registration-es-sync.md`，说明查询归属和三种跨系统一致性方案
+- [x] 用户选择 A：MySQL 成功即注册成功；B Outbox 留作项目后期可靠性优化
+- [x] 创建 `feature/user-registration-es-sync` 并实现索引写入接口、正式 ES 接线和 2 项同步语义测试
+- [x] 完成本地静态门禁并推送功能分支
+- [ ] Ubuntu 22.04 完成 CTest 126/126，相关测试 15 项且真实 MySQL/ES 测试未 Skip
+- [ ] 记录验收结果并 fast-forward 合并到 `master`
+
+### 2026-08-10 - Codex - 注册后 Elasticsearch 尽力同步实现
+
+- 分支与基线：`feature/user-registration-es-sync`，基于 `master/origin/master@eaec34c`
+- 一致性选择：采用 A，以 MySQL 创建结果为权威；ES 写入失败记录用户 ID 与待补偿日志，注册仍返回成功
+- 生产接线：新增 `UserIndexWriter` 注入边界；正式用户服务按 `es_host` 组装 `UserIndex`，启动与每次写入时幂等确保索引存在
+- 测试：新增索引字段与同一 uid 写入测试、ES 失败仍保持注册成功测试；相关测试静态计数由 13 提升为 15，完整目标由 124 提升为 126
+- 后期优化：B Transactional Outbox 已登记到 `docs/user-registration-es-sync.md` 与任务队列，用户搜索保留到好友服务阶段
+- 本地门禁：核心注册与 ES 实现完成 C++17 `-fsyntax-only`，仅有预期 ODB pragma 警告；`git diff --check` 通过
+- 未验证事项：等待 Ubuntu 22.04 执行完整脚本并确认 CTest 126/126、真实 MySQL/ES 测试未 Skip
+- 保留文件：`myrealize.md` 未读取、未修改、未暂存
 
 ### 2026-08-10 - 用户/Codex - ODB/MySQL 真实注册 Linux 验收
 
@@ -84,7 +96,7 @@
 - 验证结果：Ubuntu 22.04 CTest 124/124，0 失败，总耗时 28.83 秒
 - 覆盖范围：真实 brpc 注册、PBKDF2 密码安全、跨服务实例持久化、昵称唯一索引，以及既有 MySQL、Elasticsearch/IK 和 Redis 集成均通过
 - 相关门禁：三个注册与密码测试套件共 13 项；正式脚本要求两项真实 MySQL 注册测试不得 Skip
-- 阶段结论：ODB/MySQL 真实注册与 B1 密码存储闭环，下一唯一任务切换为注册后 Elasticsearch 用户索引同步的课程只读核对
+- 阶段结论：ODB/MySQL 真实注册与 B1 密码存储闭环；随后已完成课程核对，并进入注册后 Elasticsearch 索引尽力同步实现
 - 保留文件：`myrealize.md` 未读取、未修改、未暂存
 
 ### 2026-08-10 - Codex - ODB/MySQL 真实注册与 B1 密码存储实现
@@ -216,7 +228,8 @@
   - [x] 实现 `common/redis/`、CMake 与 4 项测试
   - [x] Ubuntu 真实 Redis 验收（CTest 115/115，Redis 4 项）并 fast-forward 合并
 - [x] 用 MySQL/ODB 仓储替换 `InMemoryUserRepository`，完成真实注册（CTest 124/124）
-- [ ] 同步和查询 Elasticsearch 用户索引（当前唯一任务：先只读核对）
+- [ ] 注册成功后按 A 方案尽力同步 Elasticsearch 用户索引（当前唯一任务；用户搜索留到好友服务阶段）
+- [ ] 项目基本完成后实现 Transactional Outbox、后台幂等重试与索引重建监控
 - [ ] 登录、Redis 会话/状态、短信 DMS 模拟实现和网关鉴权所需接口
 - [ ] 用户资料、头像和手机号业务
 - [ ] 为完成的用户闭环登记对应 Qt 登录/资料接入任务
