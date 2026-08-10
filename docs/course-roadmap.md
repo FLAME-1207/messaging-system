@@ -139,4 +139,4 @@ Qt 客户端通过 HTTP 向网关发起请求，通过 WebSocket 接收通知；
 
 > 阶段 4 真实用户注册：课程链路和用户选择已经确认，当前在 `feature/user-registration` 用 MySQL/ODB 仓储替换正式服务中的 `InMemoryUserRepository`，并按 B1 使用现有 OpenSSL 保存带盐 PBKDF2 密码表示。
 
-本任务只推进真实注册，不提前实现登录、短信、Redis 会话业务接入、网关鉴权或 Qt 页面；正式目标为 Ubuntu CTest 124/124，用户标签 13 项且真实 MySQL 注册测试不得 Skip。
+本任务只推进真实注册，不提前实现登录、短信、Redis 会话业务接入、网关鉴权或 Qt 页面；正式目标为 Ubuntu CTest 124/124，三个相关测试套件共 13 项且真实 MySQL 注册测试不得 Skip。

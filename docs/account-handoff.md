@@ -232,7 +232,7 @@ echo $?
 ODB/MySQL、Elasticsearch 与 Redis 三项独立数据层均已闭环，最近稳定基线为 CTest 115/115。真实注册已在功能分支完成本地实现，当前唯一任务是 Linux 正式验收：
 
 1. 拉取 `feature/user-registration`，设置现有 `IM_MYSQL_*` 与 `IM_ES_HOST` 环境变量；
-2. 执行正式验证脚本，确认 CTest 124/124、用户标签 13 项且两项真实 MySQL 注册测试未 Skip；
+2. 执行正式验证脚本，确认 CTest 124/124、三个相关测试套件共 13 项且两项真实 MySQL 注册测试未 Skip；
 3. 回传完整输出与退出码，由 Codex 记录结果并 fast-forward 合并 `master`；
 4. 合并完成后再领取下一项独立业务任务。
 

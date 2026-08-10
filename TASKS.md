@@ -73,7 +73,7 @@
 - [x] 对照当前 `UserServiceImpl`、`UserRepository`、`UserTable`、UUID 与测试，明确最小替换范围
 - [x] 输出 `docs/user-service-registration.md`，登记 MySQL 单系统边界、并发唯一性与密码安全选择
 - [x] 用户回答唯一索引与密码方案两个确认问题：预查询提供友好错误，唯一索引处理并发竞态；密码选择 B1
-- [x] 创建 `feature/user-registration` 并实现 ODB 仓储、PBKDF2 密码组件、正式 MySQL 接线和 13 项用户标签测试
+- [x] 创建 `feature/user-registration` 并实现 ODB 仓储、PBKDF2 密码组件、正式 MySQL 接线和 13 项相关测试
 - [ ] Ubuntu 22.04 完成 CTest 124/124，确认两项真实注册 MySQL 测试未 Skip
 - [ ] 记录验收结果并 fast-forward 合并到 `master`
 
@@ -83,7 +83,7 @@
 - 注册链路：格式校验 → 昵称预查询 → PBKDF2-HMAC-SHA256 → UUID → ODB/MySQL 插入；预查询和写入均保留 `storage_error`，数据库唯一索引处理并发竞态
 - 密码安全：OpenSSL 600000 次迭代、16 字节随机盐、32 字节摘要、常量时间验证；`password` 列扩为 `varchar(255)`，提供精确迁移 SQL
 - 正式接线：用户服务启动时按 gflags 构造 `DatabaseFactory`、`UserTable` 与 `OdbUserRepository`，不再静默使用进程内仓储
-- 测试：用户标签由 4 项提升到 13 项，新增密码安全、存储故障、插入竞态、跨服务实例持久化与真实 MySQL 唯一索引测试
+- 测试：真实注册与密码安全共 13 项，新增密码安全、存储故障、插入竞态、跨服务实例持久化与真实 MySQL 唯一索引测试
 - 本地状态：密码组件与核心生产源 C++17 语法检查通过，Linux 脚本 `bash -n` 通过；默认 Windows 配置、构建与 CTest 13/13 通过
 - Linux 待验：正式目标为 CTest 124/124 且两项真实注册 MySQL 测试不得 Skip
 - 保留文件：`myrealize.md` 未读取、未修改、未暂存

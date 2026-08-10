@@ -239,14 +239,15 @@ all_test_count="$(ctest --test-dir "${IM_BUILD_DIR}" -N |
     awk '/Total Tests:/ {print $3}')"
 redis_test_count="$(ctest --test-dir "${IM_BUILD_DIR}" -N -L redis |
     awk '/Total Tests:/ {print $3}')"
-user_test_count="$(ctest --test-dir "${IM_BUILD_DIR}" -N -L user |
+registration_test_count="$(ctest --test-dir "${IM_BUILD_DIR}" -N \
+    -R '^(PasswordHasherTest\.|UserRegistrationRpcTest\.|UserRegistrationMysqlTest\.)' |
     awk '/Total Tests:/ {print $3}')"
 [[ "${all_test_count}" == "124" ]] ||
     fail "CTest 注册数量=${all_test_count:-未知}，预期 124。"
 [[ "${redis_test_count}" == "4" ]] ||
     fail "Redis 测试数量=${redis_test_count:-未知}，预期 4。"
-[[ "${user_test_count}" == "13" ]] ||
-    fail "真实注册与密码安全测试数量=${user_test_count:-未知}，预期 13。"
+[[ "${registration_test_count}" == "13" ]] ||
+    fail "真实注册与密码安全测试数量=${registration_test_count:-未知}，预期 13。"
 ctest --test-dir "${IM_BUILD_DIR}" --output-on-failure
 
 echo "[通过] 项目 CMake 已接入 brpc ${IM_BRPC_VERSION}、Etcd、ODB/MySQL 真实注册、Elasticsearch 用户索引与 Redis 临时状态层；MySQL、Elasticsearch/IK 和临时 Redis 集成已强制实测。"

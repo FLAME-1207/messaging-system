@@ -124,7 +124,7 @@ CREATE UNIQUE INDEX `nickname_i` ON `user` (`nickname`);
 
 ## 7. 计划测试
 
-本阶段共注册 13 项 `user` 标签测试：
+本阶段共注册 13 项真实注册与密码安全测试：
 
 1. 原有 4 项 RPC：成功、重复昵称、昵称边界、密码边界；
 2. 新增 3 项 RPC：传给仓储的是密码摘要与 uid、预查询故障安全失败、插入竞态与普通存储故障区分；
@@ -164,4 +164,4 @@ IM_BUILD_JOBS=1 bash scripts/linux/verify_project_brpc.sh
 echo $?
 ```
 
-预期 CTest 为 124/124，`user` 标签 13 项；两项真实注册 MySQL 测试不得 Skip，最终退出码为 0。Linux 正式结果返回前，本阶段只算本地实现完成，不进行 fast-forward 合并。
+预期 CTest 为 124/124，三个相关测试套件共 13 项；两项真实注册 MySQL 测试不得 Skip，最终退出码为 0。Linux 正式结果返回前，本阶段只算本地实现完成，不进行 fast-forward 合并。
