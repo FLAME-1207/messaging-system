@@ -22,6 +22,7 @@ Ubuntu 22.04 已完成全部阶段 1 协议、阶段 2 公共模块、阶段 3 �
 - [真实用户名注册学习说明](docs/user-service-registration.md)：课程注册链路、ODB 仓储替换、并发唯一性和密码存储选择。
 - [注册后用户索引同步说明](docs/user-registration-es-sync.md)：老师 ES 写入/查询调用点、跨系统半成功风险与一致性方案。
 - [用户登录与 Redis 接线说明](docs/user-service-login.md)：课程登录链路、PBKDF2 校验、Session/Status 故障边界与并发方案。
+- [用户资料查询与修改课程核对](docs/user-profile.md)：可信身份、单个/批量查询、字段级修改与 MySQL/ES 一致性边界。
 
 ## 课程架构
 

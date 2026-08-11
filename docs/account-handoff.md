@@ -73,7 +73,7 @@ C:\Users\FLAME\Documents\基于微服务的即时通讯系统
 | 最近 Linux 验收稳定节点 | B1 + A 用户登录（CTest 133/133，0 失败，总耗时 24.05 秒，退出码 0） |
 | 最近课程协议代码节点 | `4b3f884 feat(proto): 实现实时通知notify协议` |
 | 最近完成实现 | B1 原子在线抢占与 A 无 TTL 用户登录；Redis 标签 5 项，已完成 Linux 正式验收 |
-| 当前唯一任务 | 阶段 4：用户资料查询与修改的课程只读核对 |
+| 当前唯一任务 | 阶段 4：阅读 `docs/user-profile.md` 并确认批量缺失与 ES 失败语义 |
 | 当前分支 | 验收记录合并后应为 `master`；最终 HEAD 以实际 Git 为准 |
 | 工作树 | 跟踪文件应保持干净；仍会保留受保护的私人未跟踪文件 `myrealize.md`，以实际 Git 为准 |
 | Linux 仓库 | `~/git/messaging-system` |
