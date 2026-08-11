@@ -1,6 +1,6 @@
 # 跨账号与新对话交接说明
 
-> 最近核对时间：2026-08-11。最近一次 Linux 稳定基线为注册后 Elasticsearch 尽力同步（CTest 126/126，0 失败，总耗时 25.34 秒，退出码 0）；A 方案已闭环，B Outbox 保留为项目后期优化。当前下一唯一任务是用户登录与 Redis Session/Status 接线的课程只读核对。`myrealize.md` 仍是受保护的私人未跟踪文件。新对话必须以实际 `git status`、`git log` 和 `TASKS.md` 为准。
+> 最近核对时间：2026-08-11。最近一次 Linux 稳定基线为注册后 Elasticsearch 尽力同步（CTest 126/126，0 失败，总耗时 25.34 秒，退出码 0）；A 方案已闭环，B Outbox 保留为项目后期优化。用户登录与 Redis Session/Status 课程核对及学习说明已完成，当前等待用户确认并发登录与 TTL 方案。`myrealize.md` 仍是受保护的私人未跟踪文件。新对话必须以实际 `git status`、`git log` 和 `TASKS.md` 为准。
 
 ## 1. 可直接粘贴到新对话的启动提示词
 
@@ -73,7 +73,7 @@ C:\Users\FLAME\Documents\基于微服务的即时通讯系统
 | 最近 Linux 验收稳定节点 | 注册后 Elasticsearch 尽力同步（CTest 126/126，0 失败，总耗时 25.34 秒，退出码 0） |
 | 最近课程协议代码节点 | `4b3f884 feat(proto): 实现实时通知notify协议` |
 | 最近完成实现 | 注册成功后按 A 方案尽力同步 ES；相关测试 15 项，已完成 Linux 正式验收 |
-| 当前唯一任务 | 阶段 4：用户登录与 Redis Session/Status 接线的课程只读核对 |
+| 当前唯一任务 | 阶段 4：阅读登录与 Redis 接线说明，确认并发登录与 TTL 方案 |
 | 当前分支 | 验收记录合并后应为 `master`；最终 HEAD 以实际 Git 为准 |
 | 工作树 | 跟踪文件应保持干净；仍会保留受保护的私人未跟踪文件 `myrealize.md`，以实际 Git 为准 |
 | Linux 仓库 | `~/git/messaging-system` |
@@ -231,12 +231,12 @@ echo $?
 
 ## 10. 下一阶段建议路线
 
-ODB/MySQL、Elasticsearch 与 Redis 三项独立数据层、真实注册和注册后 ES 尽力同步均已闭环，最近稳定基线为 CTest 126/126。当前唯一任务是只读核对用户登录与 Redis Session/Status 接线：
+ODB/MySQL、Elasticsearch 与 Redis 三项独立数据层、真实注册和注册后 ES 尽力同步均已闭环，最近稳定基线为 CTest 126/126。用户登录与 Redis Session/Status 课程核对已完成：
 
-1. 读取老师固定提交中的登录 RPC、密码验证、Session/Status 写入与失败响应路径；
-2. 对照当前 `PasswordHasher`、ODB 用户仓储和 Redis Store，确认最小接口缺口；
-3. 明确重复登录、Redis 故障、Session 生成与在线状态的课程语义；
-4. 输出学习说明和关键确认问题，用户确认后再创建下一功能分支。
+1. 已读取老师固定提交中的登录 RPC、密码验证、Session/Status 写入与失败响应路径；
+2. 已对照当前 `PasswordHasher`、ODB 用户仓储和 Redis Store，确认最小接口缺口；
+3. 已输出 `docs/user-service-login.md`，说明重复登录、Redis 故障、Session 生成与在线状态语义；
+4. 当前等待用户选择并发方案 A/B1/B2 与 TTL 方案 A/B，确认后再创建功能分支。
 
 真实语音 SDK、RabbitMQ 和 HTTP/WebSocket 继续等待对应业务阶段，不与当前任务并行接入。Elasticsearch 理解题没有用户答案，继续保持未勾选，不能替用户补写。
 

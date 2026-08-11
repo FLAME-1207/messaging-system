@@ -6,15 +6,15 @@
 
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
-| 用户 | 阅读下一阶段登录与 Redis 接线说明并确认语义 | 课程理解题与范围确认 | 注册索引同步已完成验收 |
-| Codex | 只读核对用户登录与 Redis Session/Status 课程链路 | 老师固定提交、现有用户/Redis 接口与相关文档 | 等待开始下一项只读核对 |
+| 用户 | 阅读登录与 Redis 接线说明并回答 2 个选择题 | `docs/user-service-login.md` | 等待确认 B1/A 等关键语义 |
+| Codex | 只读核对用户登录与 Redis Session/Status 课程链路 | 老师固定提交、现有用户/Redis 接口与相关文档 | 核对与学习说明已完成，等待用户选择 |
 | 另一个 AI | 暂未分配；不得修改当前任务文件 | 暂不修改 | 待分配 |
 
 ## 当前项目位置
 
 老师最终仓库包含网关、用户、好友、文件、语音、消息转发和消息存储 7 个服务。当前项目还没有进入这些服务的完整联调阶段，真实位置是：
 
-> 基础构建与 RPC 能力已验证，`base.proto`、用户、文件、语音、消息转发、消息存储、好友 RPC、WebSocket 通知协议、网关整理和 Qt 生成入口均已完成闭环；UUID/ID（CTest 83/83）、Etcd 注册发现（CTest 86/86）、brpc Channel 管理（CTest 89/89）、统一服务骨架（CTest 93/93）、可替换语音识别模拟服务（CTest 98/98）、文件存储服务（CTest 103/103）、ODB/MySQL 用户数据层（CTest 107/107）、Elasticsearch 用户索引（CTest 111/111）、Redis 临时状态数据层（CTest 115/115）、ODB/MySQL 真实注册（CTest 124/124）与注册后 ES 尽力同步（CTest 126/126）已通过 Linux 验收。当前唯一任务切换为用户登录与 Redis Session/Status 接线的课程只读核对。
+> 基础构建与 RPC 能力已验证，`base.proto`、用户、文件、语音、消息转发、消息存储、好友 RPC、WebSocket 通知协议、网关整理和 Qt 生成入口均已完成闭环；UUID/ID（CTest 83/83）、Etcd 注册发现（CTest 86/86）、brpc Channel 管理（CTest 89/89）、统一服务骨架（CTest 93/93）、可替换语音识别模拟服务（CTest 98/98）、文件存储服务（CTest 103/103）、ODB/MySQL 用户数据层（CTest 107/107）、Elasticsearch 用户索引（CTest 111/111）、Redis 临时状态数据层（CTest 115/115）、ODB/MySQL 真实注册（CTest 124/124）与注册后 ES 尽力同步（CTest 126/126）已通过 Linux 验收。用户登录与 Redis Session/Status 课程核对已经完成，当前等待用户确认并发登录与 TTL 方案。
 
 已经完成：
 
@@ -63,6 +63,23 @@
 ## 当前唯一任务：用户登录与 Redis Session/Status 接线（课程只读核对）
 
 目标：只读核对老师固定提交中的登录校验、密码验证、Session/Status 写入及响应语义，对照现有 `PasswordHasher`、ODB 用户仓储与 Redis Store，先输出学习说明和最小实现边界。本轮不编码，不提前接网关鉴权、短信 DMS、好友搜索或 Qt。
+
+当前推进状态：
+
+- [x] 读取老师固定提交 `0238559` 的 `UserLogin`、Redis 封装、网关转发与 WebSocket 清理链路
+- [x] 对照现有 PBKDF2、`UserRepository`、`SessionStore`、`OnlineStatusStore` 与正式用户服务接线
+- [x] 输出 `docs/user-service-login.md`，登记明文密码、Redis 故障、并发双登录与无 TTL 残留风险
+- [ ] 用户确认并发登录方案（A/B1/B2）与 TTL 方案（A/B）
+- [ ] 用户确认后创建下一功能分支并冻结测试数量
+
+### 2026-08-11 - Codex - 用户登录与 Redis 接线课程核对
+
+- 权威来源：老师固定提交 `0238559` 的 `user_server.hpp`、`data_redis.hpp`、`mysql_user.hpp`、网关登录转发与 WebSocket 关闭清理
+- 课程流程：昵称查用户 → 密码判断 → 在线状态检查 → 生成 Session → 写 Session/Status → 返回登录 Session ID
+- 当前改进边界：使用 PBKDF2 `Verify`、禁止日志记录密码、MySQL/Redis 故障安全失败、失败写入补偿
+- 待确认项：是否用 `SET NX` 解决并发双登录；TTL 与心跳续约是否留到网关阶段
+- 未编码事项：未创建功能分支，未修改协议、CMake、生产代码或测试
+- 保留文件：`myrealize.md` 未读取、未修改、未暂存
 
 ## 最近完成任务：注册后同步 Elasticsearch 用户索引（A 方案）
 
