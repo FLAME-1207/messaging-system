@@ -82,7 +82,7 @@ Qt 客户端通过 HTTP 向网关发起请求，通过 WebSocket 接收通知；
 
 `InMemoryUserRepository` 现在只作为快速 RPC 测试替身；正式用户服务已经组装 `DatabaseFactory -> UserTable -> OdbUserRepository`，并接入注册后 Elasticsearch 同步与 Redis B1 登录，但资料、网关和 Qt 仍未接入。因此当前状态应称为：
 
-> ODB/MySQL 真实注册、Elasticsearch 尽力同步与 B1 + A 登录/会话已闭环；下一步只读核对资料查询与修改链路。
+> ODB/MySQL 真实注册、Elasticsearch 尽力同步与 B1 + A 登录/会话已闭环；资料元数据链路已按 1A + 2A 实现，当前等待 Ubuntu 140 项正式验收。
 
 ## 7. 从当前状态继续执行的顺序
 
@@ -137,6 +137,6 @@ Qt 客户端通过 HTTP 向网关发起请求，通过 WebSocket 接收通知；
 
 阶段 2 公共模块、阶段 3 低依赖服务、阶段 4 三项独立数据层、ODB/MySQL 真实注册、注册后 ES 同步与 B1 + A 登录已全部闭环，最近 Linux 稳定基线为 133/133。当前唯一允许推进的任务是：
 
-> 阶段 4 用户资料查询与修改：课程只读核对已完成，等待确认批量缺失与 ES 失败语义后再创建功能分支。
+> 阶段 4 用户资料查询与修改：`feature/user-profile` 已按 1A 严格批量查询与 2A MySQL 权威语义实现四个资料元数据 RPC，等待 Ubuntu CTest 140/140、相关门禁 28 项且真实 MySQL/ES 不 Skip。
 
 本任务不提前实现头像、手机号、短信、好友搜索、网关鉴权或 Qt 页面；Session/Status TTL + 网关心跳续约与 B Transactional Outbox 都保留为项目基本完成后的可靠性优化。

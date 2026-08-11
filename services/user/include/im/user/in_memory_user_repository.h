@@ -5,6 +5,7 @@
 #include <mutex>
 #include <string>
 #include <unordered_map>
+#include <vector>
 
 namespace im::user {
 
@@ -21,9 +22,33 @@ public:
         const std::string& nickname,
         UserAuthRecord* auth_record) override;
 
+    UserProfileLookupResult FindProfileById(
+        const std::string& user_id,
+        UserProfileRecord* profile) override;
+
+    UserProfileLookupResult FindProfilesByIds(
+        const std::vector<std::string>& user_ids,
+        std::vector<UserProfileRecord>* profiles) override;
+
+    UserProfileUpdateResult UpdateNickname(
+        const std::string& user_id,
+        const std::string& nickname,
+        UserProfileRecord* updated_profile) override;
+
+    UserProfileUpdateResult UpdateDescription(
+        const std::string& user_id,
+        const std::string& description,
+        UserProfileRecord* updated_profile) override;
+
 private:
+    struct StoredUser {
+        UserProfileRecord profile;
+        std::string password_value;
+    };
+
     std::mutex _mutex;
-    std::unordered_map<std::string, UserAuthRecord> _users;
+    std::unordered_map<std::string, std::string> _user_ids_by_nickname;
+    std::unordered_map<std::string, StoredUser> _users_by_id;
 };
 
 } // namespace im::user

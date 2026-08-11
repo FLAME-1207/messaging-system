@@ -20,6 +20,7 @@
 #include <mutex>
 #include <string>
 #include <utility>
+#include <vector>
 
 namespace {
 
@@ -328,6 +329,66 @@ public:
             : _auth_result;
     } // FindAuthByNickname：记录登录查询并返回测试指定的认证记录或故障
 
+    im::user::UserProfileLookupResult FindProfileById(
+        const std::string& user_id,
+        im::user::UserProfileRecord* profile) override {
+        std::lock_guard<std::mutex> lock(_mutex);
+        _last_user_id = user_id;
+        if (_profile_lookup_result == im::user::UserProfileLookupResult::found &&
+            profile != nullptr) {
+            *profile = _profile_record;
+        }
+        return profile == nullptr
+            ? im::user::UserProfileLookupResult::storage_error
+            : _profile_lookup_result;
+    } // FindProfileById：记录单个资料查询并返回测试指定的资料或故障
+
+    im::user::UserProfileLookupResult FindProfilesByIds(
+        const std::vector<std::string>& user_ids,
+        std::vector<im::user::UserProfileRecord>* profiles) override {
+        std::lock_guard<std::mutex> lock(_mutex);
+        _last_user_ids = user_ids;
+        if (_profiles_lookup_result == im::user::UserProfileLookupResult::found &&
+            profiles != nullptr) {
+            *profiles = _profile_records;
+        }
+        return profiles == nullptr
+            ? im::user::UserProfileLookupResult::storage_error
+            : _profiles_lookup_result;
+    } // FindProfilesByIds：记录去重后的批量 ID 并返回测试指定的资料集合
+
+    im::user::UserProfileUpdateResult UpdateNickname(
+        const std::string& user_id,
+        const std::string& nickname,
+        im::user::UserProfileRecord* updated_profile) override {
+        std::lock_guard<std::mutex> lock(_mutex);
+        _last_user_id = user_id;
+        _last_nickname = nickname;
+        if (_profile_update_result == im::user::UserProfileUpdateResult::updated &&
+            updated_profile != nullptr) {
+            *updated_profile = _updated_profile;
+        }
+        return updated_profile == nullptr
+            ? im::user::UserProfileUpdateResult::storage_error
+            : _profile_update_result;
+    } // UpdateNickname：记录昵称修改并返回测试指定的修改结果和完整资料
+
+    im::user::UserProfileUpdateResult UpdateDescription(
+        const std::string& user_id,
+        const std::string& description,
+        im::user::UserProfileRecord* updated_profile) override {
+        std::lock_guard<std::mutex> lock(_mutex);
+        _last_user_id = user_id;
+        _last_description = description;
+        if (_profile_update_result == im::user::UserProfileUpdateResult::updated &&
+            updated_profile != nullptr) {
+            *updated_profile = _updated_profile;
+        }
+        return updated_profile == nullptr
+            ? im::user::UserProfileUpdateResult::storage_error
+            : _profile_update_result;
+    } // UpdateDescription：记录签名修改并返回测试指定的修改结果和完整资料
+
     void lookup_result(im::user::NicknameLookupResult result) {
         _lookup_result = result;
     } // lookup_result：设置预查询阶段应返回的测试结果
@@ -347,6 +408,40 @@ public:
         _auth_result = im::user::UserAuthLookupResult::found;
     } // auth_record：设置登录认证查询成功时返回的用户记录
 
+    void profile_record(im::user::UserProfileRecord value) {
+        std::lock_guard<std::mutex> lock(_mutex);
+        _profile_record = std::move(value);
+        _profile_lookup_result = im::user::UserProfileLookupResult::found;
+    } // profile_record：设置单个资料查询命中时返回的记录
+
+    void profile_records(std::vector<im::user::UserProfileRecord> values) {
+        std::lock_guard<std::mutex> lock(_mutex);
+        _profile_records = std::move(values);
+        _profiles_lookup_result = im::user::UserProfileLookupResult::found;
+    } // profile_records：设置批量资料查询命中时返回的记录集合
+
+    void profile_lookup_result(im::user::UserProfileLookupResult result) {
+        std::lock_guard<std::mutex> lock(_mutex);
+        _profile_lookup_result = result;
+        _profiles_lookup_result = result;
+    } // profile_lookup_result：同时设置单个与批量资料查询的测试结果
+
+    void profile_update_result(im::user::UserProfileUpdateResult result) {
+        std::lock_guard<std::mutex> lock(_mutex);
+        _profile_update_result = result;
+    } // profile_update_result：设置昵称或签名修改的测试结果
+
+    void updated_profile(im::user::UserProfileRecord value) {
+        std::lock_guard<std::mutex> lock(_mutex);
+        _updated_profile = std::move(value);
+        _profile_update_result = im::user::UserProfileUpdateResult::updated;
+    } // updated_profile：设置资料修改成功后返回给索引同步的完整记录
+
+    std::vector<std::string> last_user_ids() const {
+        std::lock_guard<std::mutex> lock(_mutex);
+        return _last_user_ids;
+    } // last_user_ids：返回最近批量查询收到的去重用户 ID
+
     std::string last_user_id() const {
         std::lock_guard<std::mutex> lock(_mutex);
         return _last_user_id;
@@ -365,8 +460,19 @@ private:
     im::user::UserAuthLookupResult _auth_result{
         im::user::UserAuthLookupResult::not_found};
     im::user::UserAuthRecord _auth_record;
+    im::user::UserProfileLookupResult _profile_lookup_result{
+        im::user::UserProfileLookupResult::not_found};
+    im::user::UserProfileLookupResult _profiles_lookup_result{
+        im::user::UserProfileLookupResult::found};
+    im::user::UserProfileUpdateResult _profile_update_result{
+        im::user::UserProfileUpdateResult::updated};
+    im::user::UserProfileRecord _profile_record;
+    std::vector<im::user::UserProfileRecord> _profile_records;
+    im::user::UserProfileRecord _updated_profile;
+    std::vector<std::string> _last_user_ids;
     std::string _last_user_id;
     std::string _last_nickname;
+    std::string _last_description;
     std::string _last_password_value;
 };
 
@@ -649,5 +755,242 @@ TEST(UserLoginRpcTest, FailsClosedWhenRedisLoginStateFails) {
     EXPECT_EQ(response.errmsg(), "登录服务暂不可用");
     EXPECT_TRUE(response.login_session_id().empty());
 } // FailsClosedWhenRedisLoginStateFails：验证 Redis 登录状态故障时服务安全拒绝登录
+
+TEST(UserProfileRpcTest, GetsSingleProfileOnlyWithTrustedUserId) {
+    auto repository = std::make_shared<ControlledUserRepository>();
+    repository->profile_record({
+        "profile-user-1", "alice_11", "你好", "13800138000", "avatar-1"});
+    RunningUserService server(repository);
+    ASSERT_TRUE(server.Start());
+
+    brpc::Channel channel;
+    ASSERT_TRUE(InitializeUserServiceChannel(&channel, server.port()));
+    bite_im::UserService_Stub stub(&channel);
+
+    bite_im::GetUserInfoReq missing_id_request;
+    missing_id_request.set_request_id("profile-missing-id");
+    missing_id_request.set_session_id("client-cannot-replace-gateway");
+    bite_im::GetUserInfoRsp missing_id_response;
+    brpc::Controller missing_id_controller;
+    stub.GetUserInfo(
+        &missing_id_controller,
+        &missing_id_request,
+        &missing_id_response,
+        nullptr);
+    ASSERT_FALSE(missing_id_controller.Failed());
+    EXPECT_FALSE(missing_id_response.success());
+    EXPECT_EQ(missing_id_response.errmsg(), "用户身份无效");
+
+    bite_im::GetUserInfoReq request;
+    request.set_request_id("profile-single");
+    request.set_user_id("profile-user-1");
+    bite_im::GetUserInfoRsp response;
+    brpc::Controller controller;
+    stub.GetUserInfo(&controller, &request, &response, nullptr);
+    ASSERT_FALSE(controller.Failed());
+    ASSERT_TRUE(response.success()) << response.errmsg();
+    EXPECT_EQ(response.user_info().user_id(), "profile-user-1");
+    EXPECT_EQ(response.user_info().nickname(), "alice_11");
+    EXPECT_EQ(response.user_info().description(), "你好");
+    EXPECT_EQ(response.user_info().phone(), "13800138000");
+    EXPECT_TRUE(response.user_info().avatar().empty());
+
+    repository->profile_lookup_result(im::user::UserProfileLookupResult::not_found);
+    bite_im::GetUserInfoRsp not_found_response;
+    brpc::Controller not_found_controller;
+    stub.GetUserInfo(
+        &not_found_controller, &request, &not_found_response, nullptr);
+    ASSERT_FALSE(not_found_controller.Failed());
+    EXPECT_FALSE(not_found_response.success());
+    EXPECT_EQ(not_found_response.errmsg(), "未找到用户信息");
+
+    repository->profile_lookup_result(
+        im::user::UserProfileLookupResult::storage_error);
+    bite_im::GetUserInfoRsp storage_response;
+    brpc::Controller storage_controller;
+    stub.GetUserInfo(
+        &storage_controller, &request, &storage_response, nullptr);
+    ASSERT_FALSE(storage_controller.Failed());
+    EXPECT_FALSE(storage_response.success());
+    EXPECT_EQ(storage_response.errmsg(), "资料服务暂不可用");
+} // GetsSingleProfileOnlyWithTrustedUserId：验证 Session 不能替代网关注入身份且资料元数据正确返回
+
+TEST(UserProfileRpcTest, DeduplicatesBatchAndFailsWhenAnyDistinctUserIsMissing) {
+    auto repository = std::make_shared<ControlledUserRepository>();
+    RunningUserService server(repository);
+    ASSERT_TRUE(server.Start());
+
+    brpc::Channel channel;
+    ASSERT_TRUE(InitializeUserServiceChannel(&channel, server.port()));
+    bite_im::UserService_Stub stub(&channel);
+
+    bite_im::GetMultiUserInfoReq empty_request;
+    empty_request.set_request_id("profile-empty-batch");
+    bite_im::GetMultiUserInfoRsp empty_response;
+    brpc::Controller empty_controller;
+    stub.GetMultiUserInfo(
+        &empty_controller, &empty_request, &empty_response, nullptr);
+    ASSERT_FALSE(empty_controller.Failed());
+    EXPECT_TRUE(empty_response.success()) << empty_response.errmsg();
+    EXPECT_EQ(empty_response.users_info_size(), 0);
+
+    repository->profile_records({
+        {"profile-user-1", "alice_12", "desc-1", "", ""},
+        {"profile-user-2", "alice_13", "desc-2", "", ""}});
+    bite_im::GetMultiUserInfoReq request;
+    request.set_request_id("profile-batch");
+    request.add_users_id("profile-user-1");
+    request.add_users_id("profile-user-1");
+    request.add_users_id("profile-user-2");
+    bite_im::GetMultiUserInfoRsp response;
+    brpc::Controller controller;
+    stub.GetMultiUserInfo(&controller, &request, &response, nullptr);
+    ASSERT_FALSE(controller.Failed());
+    ASSERT_TRUE(response.success()) << response.errmsg();
+    EXPECT_EQ(response.users_info_size(), 2);
+    ASSERT_EQ(repository->last_user_ids().size(), 2U);
+
+    repository->profile_lookup_result(im::user::UserProfileLookupResult::not_found);
+    bite_im::GetMultiUserInfoRsp missing_response;
+    brpc::Controller missing_controller;
+    stub.GetMultiUserInfo(
+        &missing_controller, &request, &missing_response, nullptr);
+    ASSERT_FALSE(missing_controller.Failed());
+    EXPECT_FALSE(missing_response.success());
+    EXPECT_EQ(missing_response.errmsg(), "部分用户信息不存在");
+    EXPECT_EQ(missing_response.users_info_size(), 0);
+
+    repository->profile_lookup_result(
+        im::user::UserProfileLookupResult::storage_error);
+    bite_im::GetMultiUserInfoRsp storage_response;
+    brpc::Controller storage_controller;
+    stub.GetMultiUserInfo(
+        &storage_controller, &request, &storage_response, nullptr);
+    ASSERT_FALSE(storage_controller.Failed());
+    EXPECT_FALSE(storage_response.success());
+    EXPECT_EQ(storage_response.errmsg(), "资料服务暂不可用");
+    EXPECT_EQ(storage_response.users_info_size(), 0);
+} // DeduplicatesBatchAndFailsWhenAnyDistinctUserIsMissing：验证重复 ID 去重且 1A 缺失语义整批失败
+
+TEST(UserProfileRpcTest, UpdatesNicknameAndKeepsMysqlSuccessWhenIndexFails) {
+    auto repository = std::make_shared<ControlledUserRepository>();
+    repository->updated_profile({
+        "profile-user-3", "alice_14", "desc", "13900139000", "avatar-3"});
+    auto index_writer = std::make_shared<ControlledUserIndexWriter>();
+    index_writer->append_result(false);
+    RunningUserService server(repository, index_writer);
+    ASSERT_TRUE(server.Start());
+
+    brpc::Channel channel;
+    ASSERT_TRUE(InitializeUserServiceChannel(&channel, server.port()));
+    bite_im::UserService_Stub stub(&channel);
+    bite_im::SetUserNicknameReq request;
+    request.set_request_id("profile-nickname");
+    request.set_user_id("profile-user-3");
+    request.set_nickname("alice_14");
+    bite_im::SetUserNicknameRsp response;
+    brpc::Controller controller;
+    stub.SetUserNickname(&controller, &request, &response, nullptr);
+    ASSERT_FALSE(controller.Failed());
+    EXPECT_TRUE(response.success()) << response.errmsg();
+    EXPECT_EQ(index_writer->append_count(), 1);
+    EXPECT_EQ(index_writer->nickname(), "alice_14");
+    EXPECT_EQ(index_writer->description(), "desc");
+} // UpdatesNicknameAndKeepsMysqlSuccessWhenIndexFails：验证 2A 以 MySQL 成功为准并保留完整 ES 覆盖字段
+
+TEST(UserProfileRpcTest, RejectsInvalidAndConflictingNicknames) {
+    auto repository = std::make_shared<ControlledUserRepository>();
+    RunningUserService server(repository);
+    ASSERT_TRUE(server.Start());
+
+    brpc::Channel channel;
+    ASSERT_TRUE(InitializeUserServiceChannel(&channel, server.port()));
+    bite_im::UserService_Stub stub(&channel);
+
+    bite_im::SetUserNicknameReq invalid_request;
+    invalid_request.set_request_id("profile-invalid-nickname");
+    invalid_request.set_user_id("profile-user-4");
+    invalid_request.set_nickname("x!");
+    bite_im::SetUserNicknameRsp invalid_response;
+    brpc::Controller invalid_controller;
+    stub.SetUserNickname(
+        &invalid_controller, &invalid_request, &invalid_response, nullptr);
+    ASSERT_FALSE(invalid_controller.Failed());
+    EXPECT_FALSE(invalid_response.success());
+    EXPECT_EQ(invalid_response.errmsg(), "用户名格式不合法");
+
+    repository->profile_update_result(
+        im::user::UserProfileUpdateResult::already_exists);
+    bite_im::SetUserNicknameReq conflict_request;
+    conflict_request.set_request_id("profile-conflict-nickname");
+    conflict_request.set_user_id("profile-user-4");
+    conflict_request.set_nickname("alice_15");
+    bite_im::SetUserNicknameRsp conflict_response;
+    brpc::Controller conflict_controller;
+    stub.SetUserNickname(
+        &conflict_controller, &conflict_request, &conflict_response, nullptr);
+    ASSERT_FALSE(conflict_controller.Failed());
+    EXPECT_FALSE(conflict_response.success());
+    EXPECT_EQ(conflict_response.errmsg(), "用户名已存在");
+
+    repository->profile_update_result(
+        im::user::UserProfileUpdateResult::storage_error);
+    bite_im::SetUserNicknameRsp storage_response;
+    brpc::Controller storage_controller;
+    stub.SetUserNickname(
+        &storage_controller, &conflict_request, &storage_response, nullptr);
+    ASSERT_FALSE(storage_controller.Failed());
+    EXPECT_FALSE(storage_response.success());
+    EXPECT_EQ(storage_response.errmsg(), "资料服务暂不可用");
+} // RejectsInvalidAndConflictingNicknames：验证昵称格式错误与最终唯一索引冲突分别拒绝
+
+TEST(UserProfileRpcTest, UpdatesUtf8DescriptionAndRejectsInvalidBoundaries) {
+    auto repository = std::make_shared<ControlledUserRepository>();
+    repository->updated_profile({
+        "profile-user-5", "alice_16", "即时通讯", "", ""});
+    auto index_writer = std::make_shared<ControlledUserIndexWriter>();
+    RunningUserService server(repository, index_writer);
+    ASSERT_TRUE(server.Start());
+
+    brpc::Channel channel;
+    ASSERT_TRUE(InitializeUserServiceChannel(&channel, server.port()));
+    bite_im::UserService_Stub stub(&channel);
+
+    bite_im::SetUserDescriptionReq request;
+    request.set_request_id("profile-description");
+    request.set_user_id("profile-user-5");
+    request.set_description("即时通讯");
+    bite_im::SetUserDescriptionRsp response;
+    brpc::Controller controller;
+    stub.SetUserDescription(&controller, &request, &response, nullptr);
+    ASSERT_FALSE(controller.Failed());
+    EXPECT_TRUE(response.success()) << response.errmsg();
+    EXPECT_EQ(index_writer->description(), "即时通讯");
+
+    for (const std::string invalid_description : {
+             std::string(65U, 'a'), std::string("\xC3", 1U)}) {
+        bite_im::SetUserDescriptionReq invalid_request;
+        invalid_request.set_request_id("profile-invalid-description");
+        invalid_request.set_user_id("profile-user-5");
+        invalid_request.set_description(invalid_description);
+        bite_im::SetUserDescriptionRsp invalid_response;
+        brpc::Controller invalid_controller;
+        stub.SetUserDescription(
+            &invalid_controller, &invalid_request, &invalid_response, nullptr);
+        ASSERT_FALSE(invalid_controller.Failed());
+        EXPECT_FALSE(invalid_response.success());
+        EXPECT_EQ(invalid_response.errmsg(), "用户签名格式不合法");
+    }
+
+    repository->profile_update_result(
+        im::user::UserProfileUpdateResult::not_found);
+    bite_im::SetUserDescriptionRsp missing_response;
+    brpc::Controller missing_controller;
+    stub.SetUserDescription(
+        &missing_controller, &request, &missing_response, nullptr);
+    ASSERT_FALSE(missing_controller.Failed());
+    EXPECT_FALSE(missing_response.success());
+    EXPECT_EQ(missing_response.errmsg(), "未找到用户信息");
+} // UpdatesUtf8DescriptionAndRejectsInvalidBoundaries：验证中文签名成功及超长和截断 UTF-8 被拒绝
 
 } // namespace

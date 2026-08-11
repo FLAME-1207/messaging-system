@@ -1,6 +1,7 @@
 #pragma once
 
 #include <string>
+#include <vector>
 
 namespace im::user {
 
@@ -27,6 +28,27 @@ enum class UserAuthLookupResult {
     storage_error,
 };
 
+struct UserProfileRecord {
+    std::string user_id;
+    std::string nickname;
+    std::string description;
+    std::string phone;
+    std::string avatar_id;
+};
+
+enum class UserProfileLookupResult {
+    found,
+    not_found,
+    storage_error,
+};
+
+enum class UserProfileUpdateResult {
+    updated,
+    not_found,
+    already_exists,
+    storage_error,
+};
+
 class UserRepository {
 public:
     virtual ~UserRepository() = default; // ~UserRepository：允许通过仓储接口安全销毁具体实现
@@ -41,6 +63,24 @@ public:
     virtual UserAuthLookupResult FindAuthByNickname(
         const std::string& nickname,
         UserAuthRecord* auth_record) = 0;
+
+    virtual UserProfileLookupResult FindProfileById(
+        const std::string& user_id,
+        UserProfileRecord* profile) = 0;
+
+    virtual UserProfileLookupResult FindProfilesByIds(
+        const std::vector<std::string>& user_ids,
+        std::vector<UserProfileRecord>* profiles) = 0;
+
+    virtual UserProfileUpdateResult UpdateNickname(
+        const std::string& user_id,
+        const std::string& nickname,
+        UserProfileRecord* updated_profile) = 0;
+
+    virtual UserProfileUpdateResult UpdateDescription(
+        const std::string& user_id,
+        const std::string& description,
+        UserProfileRecord* updated_profile) = 0;
 };
 
 } // namespace im::user

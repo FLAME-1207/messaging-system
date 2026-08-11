@@ -7,8 +7,35 @@
 #include <stdexcept>
 #include <string>
 #include <utility>
+#include <vector>
 
 namespace im::user {
+namespace {
+
+UserProfileRecord MakeProfileRecord(const User& user) {
+    return UserProfileRecord{
+        user.user_id(),
+        user.nickname(),
+        user.description(),
+        user.phone(),
+        user.avatar_id()};
+} // MakeProfileRecord：把 ODB 用户实体转换为不泄漏持久化细节的资料记录
+
+UserProfileUpdateResult MapMutationResult(UserMutationResult result) {
+    switch (result) {
+    case UserMutationResult::updated:
+        return UserProfileUpdateResult::updated;
+    case UserMutationResult::not_found:
+        return UserProfileUpdateResult::not_found;
+    case UserMutationResult::already_exists:
+        return UserProfileUpdateResult::already_exists;
+    case UserMutationResult::storage_error:
+        return UserProfileUpdateResult::storage_error;
+    }
+    return UserProfileUpdateResult::storage_error;
+} // MapMutationResult：把 ODB 表层修改结果映射为用户仓储业务结果
+
+} // namespace
 
 OdbUserRepository::OdbUserRepository(std::shared_ptr<UserTable> user_table)
     : _user_table(std::move(user_table)) {
@@ -70,5 +97,86 @@ UserAuthLookupResult OdbUserRepository::FindAuthByNickname(
     }
     return UserAuthLookupResult::storage_error;
 } // FindAuthByNickname：通过 ODB 按昵称读取登录校验所需的用户 ID 与密码表示
+
+UserProfileLookupResult OdbUserRepository::FindProfileById(
+    const std::string& user_id,
+    UserProfileRecord* profile) {
+    if (profile == nullptr) {
+        return UserProfileLookupResult::storage_error;
+    }
+
+    std::shared_ptr<User> user;
+    switch (_user_table->TrySelectById(user_id, &user)) {
+    case UserLookupResult::found:
+        if (user == nullptr) {
+            return UserProfileLookupResult::storage_error;
+        }
+        *profile = MakeProfileRecord(*user);
+        return UserProfileLookupResult::found;
+    case UserLookupResult::not_found:
+        return UserProfileLookupResult::not_found;
+    case UserLookupResult::storage_error:
+        return UserProfileLookupResult::storage_error;
+    }
+    return UserProfileLookupResult::storage_error;
+} // FindProfileById：通过 ODB 按用户 ID 返回资料并保留缺失与故障语义
+
+UserProfileLookupResult OdbUserRepository::FindProfilesByIds(
+    const std::vector<std::string>& user_ids,
+    std::vector<UserProfileRecord>* profiles) {
+    if (profiles == nullptr) {
+        return UserProfileLookupResult::storage_error;
+    }
+    profiles->clear();
+
+    std::vector<User> users;
+    switch (_user_table->TrySelectMultiUsers(user_ids, &users)) {
+    case UserLookupResult::found:
+        profiles->reserve(users.size());
+        for (const auto& user : users) {
+            profiles->push_back(MakeProfileRecord(user));
+        }
+        return UserProfileLookupResult::found;
+    case UserLookupResult::not_found:
+        return UserProfileLookupResult::not_found;
+    case UserLookupResult::storage_error:
+        return UserProfileLookupResult::storage_error;
+    }
+    return UserProfileLookupResult::storage_error;
+} // FindProfilesByIds：参数化批量读取全部不同用户 ID 对应的资料记录
+
+UserProfileUpdateResult OdbUserRepository::UpdateNickname(
+    const std::string& user_id,
+    const std::string& nickname,
+    UserProfileRecord* updated_profile) {
+    if (updated_profile == nullptr) {
+        return UserProfileUpdateResult::storage_error;
+    }
+
+    std::shared_ptr<User> updated_user;
+    const auto result = _user_table->TryUpdateNickname(
+        user_id, nickname, &updated_user);
+    if (result == UserMutationResult::updated && updated_user != nullptr) {
+        *updated_profile = MakeProfileRecord(*updated_user);
+    }
+    return MapMutationResult(result);
+} // UpdateNickname：通过 ODB 乐观更新昵称并返回同步 Elasticsearch 所需的完整资料
+
+UserProfileUpdateResult OdbUserRepository::UpdateDescription(
+    const std::string& user_id,
+    const std::string& description,
+    UserProfileRecord* updated_profile) {
+    if (updated_profile == nullptr) {
+        return UserProfileUpdateResult::storage_error;
+    }
+
+    std::shared_ptr<User> updated_user;
+    const auto result = _user_table->TryUpdateDescription(
+        user_id, description, &updated_user);
+    if (result == UserMutationResult::updated && updated_user != nullptr) {
+        *updated_profile = MakeProfileRecord(*updated_user);
+    }
+    return MapMutationResult(result);
+} // UpdateDescription：通过 ODB 乐观更新签名并返回同步 Elasticsearch 所需的完整资料
 
 } // namespace im::user

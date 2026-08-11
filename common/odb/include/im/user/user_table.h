@@ -17,6 +17,13 @@ enum class UserLookupResult {
     storage_error,
 };
 
+enum class UserMutationResult {
+    updated,
+    not_found,
+    already_exists,
+    storage_error,
+};
+
 // UserTable：用户表的增删查改仓储，ODB 异常隔离为业务结果返回
 class UserTable {
 public:
@@ -45,8 +52,30 @@ public:
     // SelectById：按用户 ID 查询用户，查不到返回空指针
     std::shared_ptr<User> SelectById(const std::string& user_id);
 
+    // TrySelectById：按用户 ID 查询并区分缺失与数据库故障
+    UserLookupResult TrySelectById(
+        const std::string& user_id,
+        std::shared_ptr<User>* user);
+
     // SelectMultiUsers：按用户 ID 列表批量查询用户，空列表返回空结果
     std::vector<User> SelectMultiUsers(const std::vector<std::string>& id_list);
+
+    // TrySelectMultiUsers：参数化批量查询并按严格全命中语义返回结果
+    UserLookupResult TrySelectMultiUsers(
+        const std::vector<std::string>& id_list,
+        std::vector<User>* users);
+
+    // TryUpdateNickname：乐观并发更新昵称并区分唯一冲突
+    UserMutationResult TryUpdateNickname(
+        const std::string& user_id,
+        const std::string& nickname,
+        std::shared_ptr<User>* updated_user);
+
+    // TryUpdateDescription：乐观并发更新签名并返回最新用户对象
+    UserMutationResult TryUpdateDescription(
+        const std::string& user_id,
+        const std::string& description,
+        std::shared_ptr<User>* updated_user);
 
 private:
     std::shared_ptr<::odb::core::database> _db;

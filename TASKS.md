@@ -6,15 +6,15 @@
 
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
-| 用户 | 阅读资料链路说明并确认批量缺失与 ES 失败语义 | `docs/user-profile.md` | 等待回答 2 个理解题 |
-| Codex | 只读核对用户资料查询与修改课程链路 | 老师固定提交、现有协议/ODB/ES、状态文档 | 核对完成，等待用户选择 |
+| 用户 | 在 Ubuntu 22.04 执行资料链路正式验收 | `scripts/linux/verify_project_brpc.sh` | 等待功能分支推送后的 140 项结果 |
+| Codex | 实现 1A + 2A 用户资料查询与修改 | ODB/用户服务/资料测试/验收脚本与状态文档 | 实现完成，正在本地门禁与推送 |
 | 另一个 AI | 暂未分配；不得修改当前任务文件 | 暂不修改 | 待分配 |
 
 ## 当前项目位置
 
 老师最终仓库包含网关、用户、好友、文件、语音、消息转发和消息存储 7 个服务。当前项目还没有进入这些服务的完整联调阶段，真实位置是：
 
-> 基础构建与 RPC 能力已验证，`base.proto`、用户、文件、语音、消息转发、消息存储、好友 RPC、WebSocket 通知协议、网关整理和 Qt 生成入口均已完成闭环；UUID/ID（CTest 83/83）、Etcd 注册发现（CTest 86/86）、brpc Channel 管理（CTest 89/89）、统一服务骨架（CTest 93/93）、可替换语音识别模拟服务（CTest 98/98）、文件存储服务（CTest 103/103）、ODB/MySQL 用户数据层（CTest 107/107）、Elasticsearch 用户索引（CTest 111/111）、Redis 临时状态数据层（CTest 115/115）、ODB/MySQL 真实注册（CTest 124/124）、注册后 ES 尽力同步（CTest 126/126）与 B1 + A 用户登录（CTest 133/133）已通过 Linux 验收。下一唯一任务切换为用户资料查询与修改的课程只读核对。
+> 基础构建与 RPC 能力已验证，`base.proto`、用户、文件、语音、消息转发、消息存储、好友 RPC、WebSocket 通知协议、网关整理和 Qt 生成入口均已完成闭环；UUID/ID（CTest 83/83）、Etcd 注册发现（CTest 86/86）、brpc Channel 管理（CTest 89/89）、统一服务骨架（CTest 93/93）、可替换语音识别模拟服务（CTest 98/98）、文件存储服务（CTest 103/103）、ODB/MySQL 用户数据层（CTest 107/107）、Elasticsearch 用户索引（CTest 111/111）、Redis 临时状态数据层（CTest 115/115）、ODB/MySQL 真实注册（CTest 124/124）、注册后 ES 尽力同步（CTest 126/126）与 B1 + A 用户登录（CTest 133/133）已通过 Linux 验收。当前 `feature/user-profile` 已实现 1A + 2A 用户资料元数据链路，等待 Ubuntu 140/140 正式验收。
 
 已经完成：
 
@@ -61,17 +61,24 @@
 - [ ] 正式用户、好友、消息转发与消息存储等业务服务
 - [ ] 课程 7 个服务的业务闭环、网关、Qt 联调和 Docker 部署
 
-## 当前唯一任务：用户资料查询与修改（课程只读核对）
+## 当前唯一任务：用户资料查询与修改（1A + 2A 实现与验收）
 
-目标：在已验收的注册、索引同步与 B1 登录基础上，核对 `GetUserInfo`、`GetMultiUserInfo`、`SetUserNickname` 和 `SetUserDescription`。本轮不编码，不提前接头像、手机号、网关或 Qt。
+目标：在已验收的注册、索引同步与 B1 登录基础上，实现 `GetUserInfo`、`GetMultiUserInfo`、`SetUserNickname` 和 `SetUserDescription`。批量查询采用 1A 严格全命中，资料修改采用 2A MySQL 权威且 ES 尽力同步；不提前接头像、手机号、网关或 Qt。
 
 当前推进状态：
 
 - [x] 读取老师固定提交 `0238559` 的用户服务、MySQL 封装与网关资料路由
 - [x] 对照当前 `user.proto`、`UserRepository`、ODB 用户表、ES 写入接口与文件服务边界
 - [x] 输出 `docs/user-profile.md`，登记身份边界、批量查询、字段级更新和一致性风险
-- [ ] 用户确认批量缺失语义 A/B 与 MySQL 成功后 ES 故障语义 A/B
-- [ ] 确认后创建 `feature/user-profile`，冻结实现范围和正式测试数量
+- [x] 用户确认 1A：去重后任意用户缺失则整批失败；2A：MySQL 成功即 RPC 成功，ES 失败留待补偿
+- [x] 创建 `feature/user-profile`，冻结范围为四个资料 RPC，正式目标为 CTest 140/140、相关门禁 28 项、Redis 5 项
+- [x] 实现资料 DTO、参数化批查、ODB 乐观并发更新、四个 RPC 与 ES 尽力同步
+- [x] 新增 5 项资料 RPC 和 2 项真实 MySQL 持久化/并发测试
+- [x] 完成 Windows C++17 核心语法、Bash 语法、测试静态计数和 `git diff --check` 门禁
+- [x] 精确暂存本任务 18 个文件并确认未包含 `myrealize.md`
+- [ ] 提交并推送 `feature/user-profile`
+- [ ] Ubuntu 22.04 完成 CTest 140/140，真实 MySQL/ES 测试不得 Skip
+- [ ] 记录验收结果并 fast-forward 合并到 `master`
 
 ### 2026-08-11 - Codex - 用户资料查询与修改课程核对
 
@@ -81,6 +88,16 @@
 - 实现修正：批量 ID 先校验去重且不拼接 SQL；昵称/签名采用字段级更新避免并发丢失；昵称唯一索引处理最终竞态
 - 一致性建议：继续以 MySQL 为权威，ES 失败记录待补偿；Outbox 留待项目后期
 - 待用户确认：批量缺失用严格全失败还是部分结果；ES 故障是否继续采用 A
+- 保留文件：`myrealize.md` 未读取、未修改、未暂存
+
+### 2026-08-11 - Codex - 1A + 2A 用户资料元数据实现
+
+- 分支与基线：`feature/user-profile`，基于 `master@a8dea1f`
+- 业务链路：可信 `user_id` 单查；批量 ID 校验、去重和严格全命中；昵称唯一修改；UTF-8 签名边界；MySQL 成功后 ES 覆盖写入
+- 并发处理：ODB 用户实体增加乐观版本列；冲突后重新读取最新行并重试目标字段，避免昵称与签名并发修改互相覆盖
+- 失败语义：用户缺失、存储故障和昵称唯一冲突分别返回；ES 失败只记录待补偿日志，RPC 保持 MySQL 权威成功
+- 测试冻结：新增 5 项真实 brpc 资料测试与 2 项真实 MySQL 测试；正式目标 CTest 140/140、相关门禁 28 项、Redis 标签 5 项
+- 本地门禁：核心 C++17 语法、`bash -n` 与 `git diff --check` 已通过；ODB 代码生成和真实依赖留待 Ubuntu
 - 保留文件：`myrealize.md` 未读取、未修改、未暂存
 
 ## 最近完成任务：用户登录与 Redis Session/Status 接线（B1 + A）

@@ -4,6 +4,7 @@
 
 #include <memory>
 #include <string>
+#include <vector>
 
 namespace im::user {
 
@@ -23,6 +24,24 @@ public:
     UserAuthLookupResult FindAuthByNickname(
         const std::string& nickname,
         UserAuthRecord* auth_record) override;
+
+    UserProfileLookupResult FindProfileById(
+        const std::string& user_id,
+        UserProfileRecord* profile) override;
+
+    UserProfileLookupResult FindProfilesByIds(
+        const std::vector<std::string>& user_ids,
+        std::vector<UserProfileRecord>* profiles) override;
+
+    UserProfileUpdateResult UpdateNickname(
+        const std::string& user_id,
+        const std::string& nickname,
+        UserProfileRecord* updated_profile) override;
+
+    UserProfileUpdateResult UpdateDescription(
+        const std::string& user_id,
+        const std::string& description,
+        UserProfileRecord* updated_profile) override;
 
 private:
     std::shared_ptr<UserTable> _user_table;

@@ -30,6 +30,30 @@ public:
         bite_im::UserLoginRsp* response,
         google::protobuf::Closure* done) override;
 
+    void GetUserInfo(
+        google::protobuf::RpcController* controller,
+        const bite_im::GetUserInfoReq* request,
+        bite_im::GetUserInfoRsp* response,
+        google::protobuf::Closure* done) override;
+
+    void GetMultiUserInfo(
+        google::protobuf::RpcController* controller,
+        const bite_im::GetMultiUserInfoReq* request,
+        bite_im::GetMultiUserInfoRsp* response,
+        google::protobuf::Closure* done) override;
+
+    void SetUserNickname(
+        google::protobuf::RpcController* controller,
+        const bite_im::SetUserNicknameReq* request,
+        bite_im::SetUserNicknameRsp* response,
+        google::protobuf::Closure* done) override;
+
+    void SetUserDescription(
+        google::protobuf::RpcController* controller,
+        const bite_im::SetUserDescriptionReq* request,
+        bite_im::SetUserDescriptionRsp* response,
+        google::protobuf::Closure* done) override;
+
 private:
     std::shared_ptr<UserRepository> _repository;
     std::shared_ptr<UserIndexWriter> _user_index_writer;

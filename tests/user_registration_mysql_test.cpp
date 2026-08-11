@@ -15,6 +15,7 @@
 #include <unistd.h>
 
 #include <array>
+#include <atomic>
 #include <chrono>
 #include <cstdlib>
 #include <memory>
@@ -145,6 +146,52 @@ protected:
         return response;
     } // Login：直接调用服务实现完成一次使用真实 MySQL 密码摘要的登录
 
+    bite_im::GetUserInfoRsp GetProfile(
+        im::user::UserServiceImpl* service,
+        const std::string& request_id,
+        const std::string& user_id) const {
+        bite_im::GetUserInfoReq request;
+        request.set_request_id(request_id);
+        request.set_user_id(user_id);
+        bite_im::GetUserInfoRsp response;
+        TestClosure done;
+        service->GetUserInfo(nullptr, &request, &response, &done);
+        EXPECT_TRUE(done.called());
+        return response;
+    } // GetProfile：直接调用服务实现按可信用户 ID 查询真实 MySQL 资料
+
+    bite_im::SetUserNicknameRsp SetNickname(
+        im::user::UserServiceImpl* service,
+        const std::string& request_id,
+        const std::string& user_id,
+        const std::string& nickname) const {
+        bite_im::SetUserNicknameReq request;
+        request.set_request_id(request_id);
+        request.set_user_id(user_id);
+        request.set_nickname(nickname);
+        bite_im::SetUserNicknameRsp response;
+        TestClosure done;
+        service->SetUserNickname(nullptr, &request, &response, &done);
+        EXPECT_TRUE(done.called());
+        return response;
+    } // SetNickname：直接调用服务实现字段级修改真实 MySQL 昵称
+
+    bite_im::SetUserDescriptionRsp SetDescription(
+        im::user::UserServiceImpl* service,
+        const std::string& request_id,
+        const std::string& user_id,
+        const std::string& description) const {
+        bite_im::SetUserDescriptionReq request;
+        request.set_request_id(request_id);
+        request.set_user_id(user_id);
+        request.set_description(description);
+        bite_im::SetUserDescriptionRsp response;
+        TestClosure done;
+        service->SetUserDescription(nullptr, &request, &response, &done);
+        EXPECT_TRUE(done.called());
+        return response;
+    } // SetDescription：直接调用服务实现字段级修改真实 MySQL 签名
+
     std::shared_ptr<::odb::core::database> _database;
     std::shared_ptr<::odb::core::database> _admin_database;
     std::string _database_name;
@@ -230,5 +277,98 @@ TEST_F(UserRegistrationMysqlTest, LogsInAcrossServiceInstancesWithPersistedHash)
     EXPECT_FALSE(wrong.success());
     EXPECT_EQ(wrong.errmsg(), "用户名或密码错误");
 } // LogsInAcrossServiceInstancesWithPersistedHash：验证重启后的服务能用 MySQL 持久化摘要登录且拒绝错误密码
+
+TEST_F(UserRegistrationMysqlTest, ProfileUpdatesPersistAcrossServiceInstances) {
+    const auto hasher = std::make_shared<im::user::PasswordHasher>(1000U);
+    const auto index_writer = std::make_shared<SuccessfulUserIndexWriter>();
+    const auto login_state = std::make_shared<SuccessfulUserLoginState>();
+    auto first_repository = MakeRepository();
+    im::user::UserServiceImpl first_service(
+        first_repository, index_writer, login_state, hasher);
+    ASSERT_TRUE(Register(
+        &first_service,
+        "mysql-profile-register",
+        "mysql_profile_1",
+        "Pass123").success());
+
+    im::user::UserAuthRecord auth_record;
+    ASSERT_EQ(
+        first_repository->FindAuthByNickname("mysql_profile_1", &auth_record),
+        im::user::UserAuthLookupResult::found);
+    ASSERT_TRUE(SetNickname(
+        &first_service,
+        "mysql-profile-nickname",
+        auth_record.user_id,
+        "profile_new").success());
+    ASSERT_TRUE(SetDescription(
+        &first_service,
+        "mysql-profile-description",
+        auth_record.user_id,
+        "持久化签名").success());
+
+    auto restarted_repository = MakeRepository();
+    im::user::UserServiceImpl restarted_service(
+        restarted_repository, index_writer, login_state, hasher);
+    const auto profile = GetProfile(
+        &restarted_service, "mysql-profile-get", auth_record.user_id);
+    ASSERT_TRUE(profile.success()) << profile.errmsg();
+    EXPECT_EQ(profile.user_info().nickname(), "profile_new");
+    EXPECT_EQ(profile.user_info().description(), "持久化签名");
+
+    im::user::UserAuthRecord renamed_auth;
+    EXPECT_EQ(
+        restarted_repository->FindAuthByNickname("mysql_profile_1", &renamed_auth),
+        im::user::UserAuthLookupResult::not_found);
+    EXPECT_EQ(
+        restarted_repository->FindAuthByNickname("profile_new", &renamed_auth),
+        im::user::UserAuthLookupResult::found);
+} // ProfileUpdatesPersistAcrossServiceInstances：验证昵称和签名修改持久化且新昵称继续用于登录查询
+
+TEST_F(UserRegistrationMysqlTest, ConcurrentProfileFieldsPreserveBothUpdates) {
+    auto first_repository = MakeRepository();
+    auto second_repository = MakeRepository();
+    ASSERT_EQ(
+        first_repository->CreateUser(
+            "profile-race-user", "profile_race", "encoded-password"),
+        im::user::CreateUserResult::created);
+
+    std::atomic<int> ready{0};
+    std::atomic<bool> start{false};
+    im::user::UserProfileUpdateResult nickname_result{};
+    im::user::UserProfileUpdateResult description_result{};
+    im::user::UserProfileRecord nickname_profile;
+    im::user::UserProfileRecord description_profile;
+    std::thread nickname_thread([&]() {
+        ready.fetch_add(1);
+        while (!start.load()) {
+            std::this_thread::yield();
+        }
+        nickname_result = first_repository->UpdateNickname(
+            "profile-race-user", "profile_race_2", &nickname_profile);
+    });
+    std::thread description_thread([&]() {
+        ready.fetch_add(1);
+        while (!start.load()) {
+            std::this_thread::yield();
+        }
+        description_result = second_repository->UpdateDescription(
+            "profile-race-user", "并发签名", &description_profile);
+    });
+    while (ready.load() != 2) {
+        std::this_thread::yield();
+    }
+    start.store(true);
+    nickname_thread.join();
+    description_thread.join();
+
+    EXPECT_EQ(nickname_result, im::user::UserProfileUpdateResult::updated);
+    EXPECT_EQ(description_result, im::user::UserProfileUpdateResult::updated);
+    im::user::UserProfileRecord final_profile;
+    ASSERT_EQ(
+        MakeRepository()->FindProfileById("profile-race-user", &final_profile),
+        im::user::UserProfileLookupResult::found);
+    EXPECT_EQ(final_profile.nickname, "profile_race_2");
+    EXPECT_EQ(final_profile.description, "并发签名");
+} // ConcurrentProfileFieldsPreserveBothUpdates：验证 ODB 乐观并发重试不会让昵称和签名互相覆盖
 
 } // namespace
