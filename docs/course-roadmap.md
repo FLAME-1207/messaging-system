@@ -104,7 +104,7 @@ Qt 客户端通过 HTTP 向网关发起请求，通过 WebSocket 接收通知；
 3. 再扩充 `user.proto`，不在同一任务中实现全部用户业务；
 4. 依次整理 file、speech、transmite、message、friend、notify、gateway 协议。
 
-第一项 `base.proto` 已合并到 `master@bc1afe6`。用户、文件、语音、消息转发、消息存储、好友和通知协议已分别完成 Linux 验收与合并；通知协议代码 `4b3f884` 通过 Linux CTest 80/80 后随验收记录 fast-forward 合并到 `master@d897e2e`。网关整理随 `master@3c0ab70` 收尾，Qt 公共协议生成入口随 `master@678a1ad` 收尾，UUID/ID 生成模块随 `master@a7e325f` 收尾（CTest 83/83），Etcd 注册发现模块随 `master@a248049` 收尾（CTest 86/86），brpc Channel 管理模块随 `master@5994da4` 收尾（CTest 89/89），统一服务骨架随 `master@667ed71` 收尾（CTest 93/93），可替换语音识别模拟服务随 `master@114e32b` 收尾（CTest 98/98），文件存储服务随 `master@4ebeac3` 收尾（CTest 103/103），ODB/MySQL 用户数据层随 `master@42d4139` 收尾（CTest 107/107），Elasticsearch 客户端与用户索引随 `master@8bef145` 收尾（CTest 111/111），Redis 临时状态数据层通过 CTest 115/115 收尾，ODB/MySQL 真实注册通过 CTest 124/124 收尾。阶段 2 公共模块、阶段 3 低依赖服务、阶段 4 三项独立数据层与真实注册均已闭环。
+第一项 `base.proto` 已合并到 `master@bc1afe6`。用户、文件、语音、消息转发、消息存储、好友和通知协议已分别完成 Linux 验收与合并；通知协议代码 `4b3f884` 通过 Linux CTest 80/80 后随验收记录 fast-forward 合并到 `master@d897e2e`。网关整理随 `master@3c0ab70` 收尾，Qt 公共协议生成入口随 `master@678a1ad` 收尾，UUID/ID 生成模块随 `master@a7e325f` 收尾（CTest 83/83），Etcd 注册发现模块随 `master@a248049` 收尾（CTest 86/86），brpc Channel 管理模块随 `master@5994da4` 收尾（CTest 89/89），统一服务骨架随 `master@667ed71` 收尾（CTest 93/93），可替换语音识别模拟服务随 `master@114e32b` 收尾（CTest 98/98），文件存储服务随 `master@4ebeac3` 收尾（CTest 103/103），ODB/MySQL 用户数据层随 `master@42d4139` 收尾（CTest 107/107），Elasticsearch 客户端与用户索引随 `master@8bef145` 收尾（CTest 111/111），Redis 临时状态数据层通过 CTest 115/115 收尾，ODB/MySQL 真实注册通过 CTest 124/124 收尾，注册后 Elasticsearch 尽力同步通过 CTest 126/126 收尾。阶段 2 公共模块、阶段 3 低依赖服务与阶段 4 当前用户注册链路均已闭环。
 
 ### C. 按使用点建立公共模块
 
@@ -135,8 +135,8 @@ Qt 客户端通过 HTTP 向网关发起请求，通过 WebSocket 接收通知；
 
 ## 8. 当前唯一任务
 
-阶段 2 公共模块、阶段 3 低依赖服务、阶段 4 三项独立数据层与 ODB/MySQL 真实注册已全部闭环，最近 Linux 稳定基线为 124/124。当前唯一允许推进的任务是：
+阶段 2 公共模块、阶段 3 低依赖服务、阶段 4 三项独立数据层、ODB/MySQL 真实注册与注册后 ES 同步已全部闭环，最近 Linux 稳定基线为 126/126。当前唯一允许推进的任务是：
 
-> 阶段 4 用户索引业务接入：按 A 方案实现注册后的 Elasticsearch 尽力写入，以 MySQL 为权威结果；用户查询保留到好友服务阶段，Transactional Outbox 保留为项目后期可靠性优化。
+> 阶段 4 用户登录业务核对：只读梳理密码校验、Redis Session/Status 写入与登录响应边界，先确认课程语义，再决定最小实现范围。
 
-本任务已完成课程核对和最小设计，当前实现与验收目标为 CTest 126/126；不提前实现登录、短信、Redis 会话业务接入、好友搜索、网关鉴权或 Qt 页面。
+本任务暂不编码，不提前实现短信、好友搜索、网关鉴权或 Qt 页面；B Transactional Outbox 继续保留为项目基本完成后的可靠性优化。

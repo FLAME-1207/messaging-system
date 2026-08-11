@@ -6,15 +6,15 @@
 
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
-| 用户 | 在 Ubuntu 22.04 执行注册索引同步正式回归 | Linux 依赖、环境变量与验收输出 | 已选择 A，Outbox B 留作项目后期优化 |
-| Codex | 实现注册后 Elasticsearch 用户索引尽力同步 | `common/es`、`services/user`、注册测试与相关文档 | A 方案实现与本地静态门禁完成，等待 Linux 验收 |
+| 用户 | 阅读下一阶段登录与 Redis 接线说明并确认语义 | 课程理解题与范围确认 | 注册索引同步已完成验收 |
+| Codex | 只读核对用户登录与 Redis Session/Status 课程链路 | 老师固定提交、现有用户/Redis 接口与相关文档 | 等待开始下一项只读核对 |
 | 另一个 AI | 暂未分配；不得修改当前任务文件 | 暂不修改 | 待分配 |
 
 ## 当前项目位置
 
 老师最终仓库包含网关、用户、好友、文件、语音、消息转发和消息存储 7 个服务。当前项目还没有进入这些服务的完整联调阶段，真实位置是：
 
-> 基础构建与 RPC 能力已验证，`base.proto`、用户、文件、语音、消息转发、消息存储、好友 RPC、WebSocket 通知协议、网关整理和 Qt 生成入口均已完成闭环；UUID/ID（CTest 83/83）、Etcd 注册发现（CTest 86/86）、brpc Channel 管理（CTest 89/89）、统一服务骨架（CTest 93/93）、可替换语音识别模拟服务（CTest 98/98）、文件存储服务（CTest 103/103）、ODB/MySQL 用户数据层（CTest 107/107）、Elasticsearch 用户索引（CTest 111/111）、Redis 临时状态数据层（CTest 115/115）与 ODB/MySQL 真实注册（CTest 124/124）已通过 Linux 验收。当前唯一任务是按 A 方案实现注册后 Elasticsearch 用户索引尽力同步。
+> 基础构建与 RPC 能力已验证，`base.proto`、用户、文件、语音、消息转发、消息存储、好友 RPC、WebSocket 通知协议、网关整理和 Qt 生成入口均已完成闭环；UUID/ID（CTest 83/83）、Etcd 注册发现（CTest 86/86）、brpc Channel 管理（CTest 89/89）、统一服务骨架（CTest 93/93）、可替换语音识别模拟服务（CTest 98/98）、文件存储服务（CTest 103/103）、ODB/MySQL 用户数据层（CTest 107/107）、Elasticsearch 用户索引（CTest 111/111）、Redis 临时状态数据层（CTest 115/115）、ODB/MySQL 真实注册（CTest 124/124）与注册后 ES 尽力同步（CTest 126/126）已通过 Linux 验收。当前唯一任务切换为用户登录与 Redis Session/Status 接线的课程只读核对。
 
 已经完成：
 
@@ -53,13 +53,18 @@
 - [x] Elasticsearch 客户端与用户索引通过 CTest 111/111，并随验收记录 fast-forward 合并到 `master@8bef145`
 - [x] Redis 会话、在线状态与验证码数据层通过 CTest 115/115（Redis 标签 4 项）
 - [x] ODB/MySQL 真实注册与 B1 PBKDF2 密码存储通过 CTest 124/124（相关测试 13 项）
+- [x] 注册成功后按 A 方案尽力同步 Elasticsearch 用户索引，通过 CTest 126/126（相关测试 15 项）
 
 尚未完成：
 
 - [ ] 正式用户、好友、消息转发与消息存储等业务服务
 - [ ] 课程 7 个服务的业务闭环、网关、Qt 联调和 Docker 部署
 
-## 当前唯一任务：注册后同步 Elasticsearch 用户索引（A 方案实现）
+## 当前唯一任务：用户登录与 Redis Session/Status 接线（课程只读核对）
+
+目标：只读核对老师固定提交中的登录校验、密码验证、Session/Status 写入及响应语义，对照现有 `PasswordHasher`、ODB 用户仓储与 Redis Store，先输出学习说明和最小实现边界。本轮不编码，不提前接网关鉴权、短信 DMS、好友搜索或 Qt。
+
+## 最近完成任务：注册后同步 Elasticsearch 用户索引（A 方案）
 
 目标：在已验收的 ODB/MySQL 真实注册与独立 `UserIndex` 基础上，把注册成功用户写入 Elasticsearch。MySQL 是权威结果；ES 同步失败只记录待补偿日志，注册仍返回成功。本阶段不提前接入登录、短信、Redis 会话、好友查询、网关或 Qt。
 
@@ -76,8 +81,18 @@
 - [x] 用户选择 A：MySQL 成功即注册成功；B Outbox 留作项目后期可靠性优化
 - [x] 创建 `feature/user-registration-es-sync` 并实现索引写入接口、正式 ES 接线和 2 项同步语义测试
 - [x] 完成本地静态门禁并推送功能分支
-- [ ] Ubuntu 22.04 完成 CTest 126/126，相关测试 15 项且真实 MySQL/ES 测试未 Skip
-- [ ] 记录验收结果并 fast-forward 合并到 `master`
+- [x] Ubuntu 22.04 完成 CTest 126/126，相关测试 15 项且真实 MySQL/ES 测试未 Skip
+- [x] 记录验收结果并 fast-forward 合并到 `master`
+
+### 2026-08-11 - 用户/Codex - 注册后 Elasticsearch 尽力同步 Linux 验收
+
+- 分支与实现提交：`feature/user-registration-es-sync@2766a82`
+- 验证结果：Ubuntu 22.04 CTest 126/126，0 失败，总耗时 25.34 秒，脚本退出码 0
+- 标签结果：`brpc` 36 项、`config` 8 项、`es` 4 项、`etcd` 3 项、`odb` 4 项、`redis` 4 项
+- 强制实测：正式脚本确认 MySQL、Elasticsearch 7.17.21/IK 与临时 Redis 集成均实际执行
+- 一致性结论：A 方案闭环；MySQL 为权威结果，ES 写入失败不误报注册失败；B Transactional Outbox 保留为项目后期优化
+- 下一唯一任务：只读核对用户登录与 Redis Session/Status 接线，不提前编码网关、短信或 Qt
+- 保留文件：`myrealize.md` 未读取、未修改、未暂存
 
 ### 2026-08-10 - Codex - 注册后 Elasticsearch 尽力同步实现
 
@@ -87,7 +102,7 @@
 - 测试：新增索引字段与同一 uid 写入测试、ES 失败仍保持注册成功测试；相关测试静态计数由 13 提升为 15，完整目标由 124 提升为 126
 - 后期优化：B Transactional Outbox 已登记到 `docs/user-registration-es-sync.md` 与任务队列，用户搜索保留到好友服务阶段
 - 本地门禁：核心注册与 ES 实现完成 C++17 `-fsyntax-only`，仅有预期 ODB pragma 警告；`git diff --check` 通过
-- 未验证事项：等待 Ubuntu 22.04 执行完整脚本并确认 CTest 126/126、真实 MySQL/ES 测试未 Skip
+- 后续验收：Ubuntu 22.04 已确认 CTest 126/126，真实 MySQL/ES 测试未 Skip
 - 保留文件：`myrealize.md` 未读取、未修改、未暂存
 
 ### 2026-08-10 - 用户/Codex - ODB/MySQL 真实注册 Linux 验收
@@ -228,7 +243,7 @@
   - [x] 实现 `common/redis/`、CMake 与 4 项测试
   - [x] Ubuntu 真实 Redis 验收（CTest 115/115，Redis 4 项）并 fast-forward 合并
 - [x] 用 MySQL/ODB 仓储替换 `InMemoryUserRepository`，完成真实注册（CTest 124/124）
-- [ ] 注册成功后按 A 方案尽力同步 Elasticsearch 用户索引（当前唯一任务；用户搜索留到好友服务阶段）
+- [x] 注册成功后按 A 方案尽力同步 Elasticsearch 用户索引（CTest 126/126；用户搜索留到好友服务阶段）
 - [ ] 项目基本完成后实现 Transactional Outbox、后台幂等重试与索引重建监控
 - [ ] 登录、Redis 会话/状态、短信 DMS 模拟实现和网关鉴权所需接口
 - [ ] 用户资料、头像和手机号业务
