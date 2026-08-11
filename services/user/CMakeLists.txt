@@ -29,7 +29,30 @@ target_link_libraries(im_user_service
 
 target_compile_options(im_user_service PRIVATE -Wall -Wextra -Wpedantic)
 
-if(TARGET im_es)
+if(TARGET im_redis)
+    add_library(im_user_login_redis STATIC
+        src/redis_user_login_state.cpp
+    )
+
+    add_library(im::user_login_redis ALIAS im_user_login_redis)
+
+    target_include_directories(im_user_login_redis
+        PUBLIC
+            "${CMAKE_CURRENT_SOURCE_DIR}/include"
+    )
+
+    target_link_libraries(im_user_login_redis
+        PUBLIC
+            im::user_service
+            im::redis
+        PRIVATE
+            im::logging
+    )
+
+    target_compile_options(im_user_login_redis PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+
+if(TARGET im_es AND TARGET im_user_login_redis)
     add_executable(im_user_service_server
         src/main.cpp
     )
@@ -38,6 +61,7 @@ if(TARGET im_es)
         PRIVATE
             im::user_service
             im::es
+            im::user_login_redis
             im::rpc_config
             im::logging
             brpc::brpc
@@ -46,5 +70,5 @@ if(TARGET im_es)
     target_compile_options(im_user_service_server PRIVATE -Wall -Wextra -Wpedantic)
 else()
     message(STATUS
-        "Skipping im_user_service_server because the formal service requires IM_ENABLE_ES=ON")
+        "Skipping im_user_service_server because the formal service requires IM_ENABLE_ES=ON and IM_ENABLE_REDIS=ON")
 endif()

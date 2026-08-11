@@ -1,6 +1,6 @@
 # 跨账号与新对话交接说明
 
-> 最近核对时间：2026-08-11。最近一次 Linux 稳定基线为注册后 Elasticsearch 尽力同步（CTest 126/126，0 失败，总耗时 25.34 秒，退出码 0）；A 方案已闭环，B Outbox 保留为项目后期优化。用户登录与 Redis Session/Status 课程核对及学习说明已完成，当前等待用户确认并发登录与 TTL 方案。`myrealize.md` 仍是受保护的私人未跟踪文件。新对话必须以实际 `git status`、`git log` 和 `TASKS.md` 为准。
+> 最近核对时间：2026-08-11。最近一次 Linux 稳定基线为注册后 Elasticsearch 尽力同步（CTest 126/126，0 失败，总耗时 25.34 秒，退出码 0）；当前 `feature/user-login` 正在实现 B1 原子在线抢占与 A 无 TTL，正式目标为 CTest 133/133。TTL + 网关心跳续约和 B Outbox 保留为项目后期优化。`myrealize.md` 仍是受保护的私人未跟踪文件。新对话必须以实际 `git status`、`git log` 和 `TASKS.md` 为准。
 
 ## 1. 可直接粘贴到新对话的启动提示词
 
@@ -22,7 +22,7 @@ C:\Users\FLAME\Documents\基于微服务的即时通讯系统
 4. 检查 TASKS.md 中用户、Codex 和另一个 AI 的职责，确认没有文件范围冲突。
 5. 用简体中文向我报告：当前分支和 HEAD、跟踪文件是否干净、受保护的 `myrealize.md`、最近完成的注册索引同步 126 项 Linux 基线、尚未实现的业务边界和下一项唯一小任务。若提示词、文档和仓库事实不一致，以仓库为准并明确指出差异。
 6. 第一次回复到此停止：只能核对 Git、TASKS、真实进度和下一项任务；不要讲解新协议，不要修改文件、安装依赖、编码、切换/创建分支、暂存、提交或推送。
-7. 等我确认后再继续。不要重做已完成的协议、网关整理、`client/qt/` 生成入口、UUID、Etcd、Channel、服务骨架、语音模拟、文件服务、ODB/MySQL、Elasticsearch 用户索引、Redis 独立数据层、真实注册或注册索引同步；当前下一步只读核对用户登录与 Redis Session/Status 接线，不提前编码网关、短信或 Qt。
+7. 等我确认后再继续。不要重做已完成的协议、网关整理、`client/qt/` 生成入口、UUID、Etcd、Channel、服务骨架、语音模拟、文件服务、ODB/MySQL、Elasticsearch 用户索引、Redis 独立数据层、真实注册或注册索引同步；当前只完成 B1 + A 用户登录并等待 Linux 133/133 验收，不提前编码网关、短信或 Qt。
 
 固定协作方式：
 
@@ -139,21 +139,21 @@ echo $?
 
 必须避免的误判：
 
-- `user.proto` 声明了 11 个 RPC，不表示登录、验证码、资料查询和修改已经实现；业务层目前只实现 `UserRegister` 原型。
-- 正式注册服务已经使用 ODB/MySQL 持久化并保存 PBKDF2 密码表示；`InMemoryUserRepository` 只保留为快速 RPC 测试替身。注册后 Elasticsearch 同步、真实验证码和登录仍未实现。
+- `user.proto` 声明了 11 个 RPC，不表示验证码、资料查询和修改已经实现；业务层已实现 `UserRegister`，`UserLogin` 当前正在功能分支等待 Linux 验收。
+- 正式注册服务已经使用 ODB/MySQL 持久化并保存 PBKDF2 密码表示；`InMemoryUserRepository` 只保留为快速 RPC 测试替身。注册后 Elasticsearch 同步已验收，B1 登录正在实现；真实验证码仍未实现。
 - `file.proto` 的 4 个 RPC 已生成并测试，后续已实现 `LocalFileStorage` 与文件服务闭环；当前仍是本地文件存储，不含对象存储、用户权限或云 SDK。
 - `speech.proto` 的 1 个 RPC 已生成并测试，后续已实现可替换的模拟 ASR 服务；仍未接真实 SDK、外部平台或真实密钥。
 - `transmite.proto` 的 1 个 RPC 已生成并测试，不表示消息转发服务已启动；没有成员查询、完整消息业务构造、RabbitMQ 发布、Etcd 注册或网关 WebSocket 推送。
 - `message.proto` 的 3 个 RPC 已生成并测试，不表示消息存储服务已启动；没有 RabbitMQ 消费、MySQL/Elasticsearch/文件写入或历史查询业务。
 - `friend.proto` 的 9 个 RPC 已生成并测试，不表示好友服务已启动；没有关系/申请/会话持久化、用户搜索、成员授权或在线通知业务。
 - `notify.proto` 已完成协议、CMake 和 3 项契约测试，并在 Ubuntu 22.04 通过 CTest 80/80 正式验收（代码节点 `4b3f884`）；它是 WebSocket 通知信封，不是 brpc RPC 服务。
-- ODB/MySQL、Elasticsearch 与 Redis 三项独立数据层均已通过 Linux 验收，ODB/MySQL 已接入正式注册，Elasticsearch 已接入注册后用户索引写入；Redis 尚未接入正式登录业务，cpp-httplib、websocketpp 和 RabbitMQ 也尚未正式接入。
+- ODB/MySQL、Elasticsearch 与 Redis 三项独立数据层均已通过 Linux 验收，ODB/MySQL 已接入正式注册，Elasticsearch 已接入注册后用户索引写入；Redis B1 登录接线位于功能分支并待验收，cpp-httplib、websocketpp 和 RabbitMQ 尚未正式接入。
 - Qt 是正式交付的一部分；当前已建立 `client/qt/` 公共协议生成入口，但尚未建立可运行的应用、界面和网络调用骨架。
 
 主要代码入口：
 
 - `proto/base.proto`、`proto/rpc/{user,file,speech,transmite,message,friend,notify}.proto`：已通过 Linux 的公共与内部协议契约；
-- `services/user/`：当前注册业务原型；`services/speech/` 与 `services/file/`：已验收的低依赖服务；
+- `services/user/`：真实注册、索引同步与当前 B1 登录实现；`services/speech/` 与 `services/file/`：已验收的低依赖服务；
 - `common/logging/`、`common/config/`、`common/id/`、`common/etcd/`、`common/channel/`、`common/service/`、`common/odb/`、`common/es/`、`common/redis/`：已接入并验收的公共与独立数据模块；
 - `tests/`：当前 Linux 稳定基线为 CTest 126/126；
 - `scripts/linux/verify_project_brpc.sh`：正式 Linux 验收入口。
@@ -179,7 +179,7 @@ echo $?
 | Protobuf、brpc、gflags、spdlog、GTest | 已正式接入并通过 Linux 验收 | 协议、内部 RPC、配置、日志和测试 |
 | Etcd | 已正式接入并通过 Linux 验收 | 服务注册、发现、上下线和 Channel 生命周期 |
 | MySQL + ODB | 独立数据层、真实注册与注册索引同步已通过 Ubuntu 126/126 验收 | 正式用户、好友、会话和消息元数据持久化 |
-| Redis | 独立客户端工厂与 Session/Status/Code Store 已通过 Ubuntu 115/115 验收，尚未接业务 | 登录会话、在线状态、验证码和网关鉴权 |
+| Redis | 独立数据层已通过 Ubuntu 115/115；B1 登录接线位于功能分支并待 133/133 验收 | 登录会话、在线状态、验证码和网关鉴权 |
 | Elasticsearch | 用户客户端、索引与注册后写入已通过 Linux 7.17.21 + IK 验收 | 好友阶段用户搜索与消息阶段文字搜索 |
 | RabbitMQ + AMQP-CPP | 服务器做过准备，代码未接入；实际 RabbitMQ/AMQP-CPP 版本仍待确认 | 解耦消息实时转发与异步持久化 |
 | cpp-httplib | 仅学习，未接入 | 网关 HTTP POST 入口 |
@@ -187,7 +187,7 @@ echo $?
 | Qt 6 | 已建立公共协议生成入口，尚未建立可运行应用、界面和网络调用骨架 | Windows 桌面客户端和最终演示 |
 | 短信 DMS / 语音 ASR | 不接入真实密钥 | 先使用可替换模拟实现，核心链路稳定后再评估真实 SDK |
 
-不要因为服务器上曾准备 RabbitMQ/AMQP-CPP 就提前开展消息业务；当前只读核对用户登录与 Redis Session/Status 接线，不提前编码短信、好友搜索、httplib 或 websocketpp。Transactional Outbox 保留为项目后期可靠性优化。
+不要因为服务器上曾准备 RabbitMQ/AMQP-CPP 就提前开展消息业务；当前只实现 B1 + A 用户登录，不提前编码短信、好友搜索、httplib 或 websocketpp。TTL + 网关心跳续约与 Transactional Outbox 保留为项目后期可靠性优化。
 
 已经学习过、后续按使用点复习的常见接口与区别：
 
@@ -255,7 +255,7 @@ ODB/MySQL、Elasticsearch 与 Redis 三项独立数据层、真实注册和注�
 - [ ] 已确认 `myrealize.md` 是受保护的私人未跟踪文件，不读取、不修改、不暂存；
 - [ ] 已区分“协议完成”“业务实现完成”“组件已接入”三种状态；
 - [ ] 已确认当前 Linux 完整回归基线为 126/126，三项独立数据层、真实注册与注册索引同步已闭环；
-- [x] 已确认当前唯一任务为用户登录与 Redis Session/Status 课程只读核对，不提前编码网关、短信或 Qt；
+- [x] 已确认当前唯一任务为 B1 + A 用户登录实现与 Linux 验收，不提前编码网关、短信或 Qt；
 - [ ] 已确认 Linux 正式验证目录、构建并发全局最多为 2，ES/低内存验收使用 1；
 - [ ] 已说明当前小任务、明确不做项和验收标准；
 - [ ] 已确认 Redis 理解题由用户回答，未替用户伪造答案，且实现未超出独立数据层边界。

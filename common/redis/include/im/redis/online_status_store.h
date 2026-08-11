@@ -10,11 +10,18 @@ class Redis;
 
 namespace im::redis {
 
+enum class OnlineClaimResult {
+    claimed,
+    already_online,
+    storage_error,
+};
+
 class OnlineStatusStore {
 public:
     explicit OnlineStatusStore(std::shared_ptr<::sw::redis::Redis> client);
 
     bool MarkOnline(const std::string& user_id);
+    OnlineClaimResult TryMarkOnline(const std::string& user_id);
     std::optional<bool> IsOnline(const std::string& user_id);
     bool MarkOffline(const std::string& user_id);
 

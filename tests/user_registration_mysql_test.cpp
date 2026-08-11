@@ -2,6 +2,7 @@
 #include "im/user/odb_user_repository.h"
 #include "im/user/password_hasher.h"
 #include "im/user/user_index_writer.h"
+#include "im/user/user_login_state.h"
 #include "im/user/user_service_impl.h"
 #include "im/user/user_table.h"
 #include "user.pb.h"
@@ -34,6 +35,17 @@ public:
         return !user_id.empty() && phone.empty() && !nickname.empty() &&
             description.empty() && avatar_id.empty();
     } // AppendData：为真实 MySQL 测试提供不访问 Elasticsearch 的成功索引替身
+};
+
+class SuccessfulUserLoginState final : public im::user::UserLoginState {
+public:
+    im::user::CreateLoginResult CreateLogin(
+        const std::string& user_id,
+        const std::string& session_id) override {
+        return user_id.empty() || session_id.empty()
+            ? im::user::CreateLoginResult::storage_error
+            : im::user::CreateLoginResult::created;
+    } // CreateLogin：为真实 MySQL 测试提供不访问 Redis 的成功登录状态替身
 };
 
 class TestClosure final : public google::protobuf::Closure {
@@ -117,6 +129,22 @@ protected:
         return response;
     } // Register：直接调用服务实现完成一次不绕过业务校验的真实 MySQL 注册
 
+    bite_im::UserLoginRsp Login(
+        im::user::UserServiceImpl* service,
+        const std::string& request_id,
+        const std::string& nickname,
+        const std::string& password) const {
+        bite_im::UserLoginReq request;
+        request.set_request_id(request_id);
+        request.set_nickname(nickname);
+        request.set_password(password);
+        bite_im::UserLoginRsp response;
+        TestClosure done;
+        service->UserLogin(nullptr, &request, &response, &done);
+        EXPECT_TRUE(done.called());
+        return response;
+    } // Login：直接调用服务实现完成一次使用真实 MySQL 密码摘要的登录
+
     std::shared_ptr<::odb::core::database> _database;
     std::shared_ptr<::odb::core::database> _admin_database;
     std::string _database_name;
@@ -125,7 +153,9 @@ protected:
 TEST_F(UserRegistrationMysqlTest, PersistsHashAndRejectsAcrossServiceInstances) {
     const auto hasher = std::make_shared<im::user::PasswordHasher>(1000U);
     const auto index_writer = std::make_shared<SuccessfulUserIndexWriter>();
-    im::user::UserServiceImpl first_service(MakeRepository(), index_writer, hasher);
+    const auto login_state = std::make_shared<SuccessfulUserLoginState>();
+    im::user::UserServiceImpl first_service(
+        MakeRepository(), index_writer, login_state, hasher);
     const auto first_response =
         Register(&first_service, "mysql-register-1", "mysql_user_01", "Pass123");
     ASSERT_TRUE(first_response.success()) << first_response.errmsg();
@@ -138,7 +168,7 @@ TEST_F(UserRegistrationMysqlTest, PersistsHashAndRejectsAcrossServiceInstances) 
     EXPECT_TRUE(hasher->Verify("Pass123", persisted->password()));
 
     im::user::UserServiceImpl restarted_service(
-        MakeRepository(), index_writer, hasher);
+        MakeRepository(), index_writer, login_state, hasher);
     const auto duplicate_response =
         Register(&restarted_service, "mysql-register-2", "mysql_user_01", "Other456");
     EXPECT_FALSE(duplicate_response.success());
@@ -176,5 +206,29 @@ TEST_F(UserRegistrationMysqlTest, UniqueIndexResolvesConcurrentCreateRace) {
     EXPECT_EQ(created_count, 1);
     EXPECT_EQ(conflict_count, 1);
 } // UniqueIndexResolvesConcurrentCreateRace：验证两个预查询均可用时数据库唯一索引仍只允许一个创建成功
+
+TEST_F(UserRegistrationMysqlTest, LogsInAcrossServiceInstancesWithPersistedHash) {
+    const auto hasher = std::make_shared<im::user::PasswordHasher>(1000U);
+    const auto index_writer = std::make_shared<SuccessfulUserIndexWriter>();
+    const auto login_state = std::make_shared<SuccessfulUserLoginState>();
+    im::user::UserServiceImpl registration_service(
+        MakeRepository(), index_writer, login_state, hasher);
+    ASSERT_TRUE(Register(
+        &registration_service,
+        "mysql-login-register",
+        "mysql_login_01",
+        "Pass123").success());
+
+    im::user::UserServiceImpl login_service(
+        MakeRepository(), index_writer, login_state, hasher);
+    const auto success = Login(
+        &login_service, "mysql-login-success", "mysql_login_01", "Pass123");
+    const auto wrong = Login(
+        &login_service, "mysql-login-wrong", "mysql_login_01", "Wrong456");
+    EXPECT_TRUE(success.success()) << success.errmsg();
+    EXPECT_FALSE(success.login_session_id().empty());
+    EXPECT_FALSE(wrong.success());
+    EXPECT_EQ(wrong.errmsg(), "用户名或密码错误");
+} // LogsInAcrossServiceInstancesWithPersistedHash：验证重启后的服务能用 MySQL 持久化摘要登录且拒绝错误密码
 
 } // namespace

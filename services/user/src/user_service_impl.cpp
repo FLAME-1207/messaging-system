@@ -58,14 +58,26 @@ void SetFailure(
     response->set_errmsg(error_message.data(), error_message.size());
 } // SetFailure：统一填写用户名注册失败响应并保留请求标识
 
+void SetLoginFailure(
+    const std::string& request_id,
+    std::string_view error_message,
+    bite_im::UserLoginRsp* response) {
+    response->set_request_id(request_id);
+    response->set_success(false);
+    response->set_errmsg(error_message.data(), error_message.size());
+    response->clear_login_session_id();
+} // SetLoginFailure：统一填写用户名登录失败响应并清空会话标识
+
 } // namespace
 
 UserServiceImpl::UserServiceImpl(
     std::shared_ptr<UserRepository> repository,
     std::shared_ptr<UserIndexWriter> user_index_writer,
+    std::shared_ptr<UserLoginState> user_login_state,
     std::shared_ptr<PasswordHasher> password_hasher)
     : _repository(std::move(repository)),
       _user_index_writer(std::move(user_index_writer)),
+      _user_login_state(std::move(user_login_state)),
       _password_hasher(std::move(password_hasher)) {
     if (_repository == nullptr) {
         throw std::invalid_argument("user repository must not be null");
@@ -73,10 +85,13 @@ UserServiceImpl::UserServiceImpl(
     if (_user_index_writer == nullptr) {
         throw std::invalid_argument("user index writer must not be null");
     }
+    if (_user_login_state == nullptr) {
+        throw std::invalid_argument("user login state must not be null");
+    }
     if (_password_hasher == nullptr) {
         _password_hasher = std::make_shared<PasswordHasher>();
     }
-} // UserServiceImpl：绑定用户仓储、搜索索引写入器和密码处理器并补全安全默认实现
+} // UserServiceImpl：绑定用户仓储、索引、登录状态与密码处理器并补全安全默认实现
 
 void UserServiceImpl::UserRegister(
     google::protobuf::RpcController* controller,
@@ -157,5 +172,56 @@ void UserServiceImpl::UserRegister(
     response->clear_errmsg();
     IM_LOG_INFO("注册请求 {} 已完成", request->request_id());
 } // UserRegister：持久化注册用户并按 MySQL 权威语义尽力同步 Elasticsearch 索引
+
+void UserServiceImpl::UserLogin(
+    google::protobuf::RpcController* controller,
+    const bite_im::UserLoginReq* request,
+    bite_im::UserLoginRsp* response,
+    google::protobuf::Closure* done) {
+    brpc::ClosureGuard done_guard(done);
+    static_cast<void>(controller);
+
+    if (!IsNicknameValid(request->nickname()) ||
+        !IsPasswordValid(request->password())) {
+        SetLoginFailure(request->request_id(), "用户名或密码错误", response);
+        IM_LOG_WARN("登录请求 {} 的凭据格式不合法", request->request_id());
+        return;
+    }
+
+    UserAuthRecord auth_record;
+    const auto lookup_result =
+        _repository->FindAuthByNickname(request->nickname(), &auth_record);
+    if (lookup_result == UserAuthLookupResult::storage_error) {
+        SetLoginFailure(request->request_id(), "登录服务暂不可用", response);
+        IM_LOG_ERROR("登录请求 {} 查询用户时存储故障", request->request_id());
+        return;
+    }
+    if (lookup_result == UserAuthLookupResult::not_found ||
+        !_password_hasher->Verify(request->password(), auth_record.password_value)) {
+        SetLoginFailure(request->request_id(), "用户名或密码错误", response);
+        IM_LOG_WARN("登录请求 {} 的用户名或密码不匹配", request->request_id());
+        return;
+    }
+
+    const std::string session_id = im::id::Uuid();
+    const auto login_result =
+        _user_login_state->CreateLogin(auth_record.user_id, session_id);
+    if (login_result == CreateLoginResult::already_online) {
+        SetLoginFailure(request->request_id(), "用户已在其他地方登录", response);
+        IM_LOG_WARN("登录请求 {} 对应用户已经在线", request->request_id());
+        return;
+    }
+    if (login_result == CreateLoginResult::storage_error) {
+        SetLoginFailure(request->request_id(), "登录服务暂不可用", response);
+        IM_LOG_ERROR("登录请求 {} 创建 Redis 登录状态失败", request->request_id());
+        return;
+    }
+
+    response->set_request_id(request->request_id());
+    response->set_success(true);
+    response->clear_errmsg();
+    response->set_login_session_id(session_id);
+    IM_LOG_INFO("登录请求 {} 已完成", request->request_id());
+} // UserLogin：校验密码摘要并通过原子在线抢占创建可信登录会话
 
 } // namespace im::user

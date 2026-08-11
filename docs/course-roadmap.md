@@ -82,7 +82,7 @@ Qt 客户端通过 HTTP 向网关发起请求，通过 WebSocket 接收通知；
 
 `InMemoryUserRepository` 现在只作为快速 RPC 测试替身；正式用户服务已经组装 `DatabaseFactory -> UserTable -> OdbUserRepository`，但注册后的 Elasticsearch 同步、登录/Redis 会话、资料、网关和 Qt 仍未接入。因此当前状态应称为：
 
-> ODB/MySQL 真实注册已闭环，正式用户管理服务继续按 Elasticsearch 同步、登录/会话和资料链路逐项接入。
+> ODB/MySQL 真实注册与 Elasticsearch 尽力同步已闭环；当前在 `feature/user-login` 按 B1 + A 接入登录/会话，随后再推进资料链路。
 
 ## 7. 从当前状态继续执行的顺序
 
@@ -137,6 +137,6 @@ Qt 客户端通过 HTTP 向网关发起请求，通过 WebSocket 接收通知；
 
 阶段 2 公共模块、阶段 3 低依赖服务、阶段 4 三项独立数据层、ODB/MySQL 真实注册与注册后 ES 同步已全部闭环，最近 Linux 稳定基线为 126/126。当前唯一允许推进的任务是：
 
-> 阶段 4 用户登录业务核对：已输出 `docs/user-service-login.md`，当前等待用户确认并发登录与 TTL 方案，再决定最小实现范围。
+> 阶段 4 用户登录业务实现：采用 Redis `SET NX` 的 B1 原子抢占与 A 无 TTL，目标为 Linux CTest 133/133。
 
-本任务暂不编码，不提前实现短信、好友搜索、网关鉴权或 Qt 页面；B Transactional Outbox 继续保留为项目基本完成后的可靠性优化。
+本任务不提前实现短信、好友搜索、网关鉴权或 Qt 页面；Session/Status TTL + 网关心跳续约与 B Transactional Outbox 都保留为项目基本完成后的可靠性优化。

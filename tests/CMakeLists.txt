@@ -271,6 +271,12 @@ if(TARGET im_redis)
             GTest::gtest
     )
 
+    if(TARGET im_user_login_redis)
+        target_link_libraries(im_redis_tests PRIVATE im::user_login_redis)
+        target_compile_definitions(
+            im_redis_tests PRIVATE IM_USER_LOGIN_REDIS_AVAILABLE=1)
+    endif()
+
     if(MSVC)
         target_compile_options(im_redis_tests PRIVATE /W4 /permissive-)
     else()

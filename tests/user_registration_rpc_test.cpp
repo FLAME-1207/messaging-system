@@ -1,6 +1,7 @@
 #include "im/user/in_memory_user_repository.h"
 #include "im/user/password_hasher.h"
 #include "im/user/user_index_writer.h"
+#include "im/user/user_login_state.h"
 #include "im/user/user_repository.h"
 #include "im/user/user_service_impl.h"
 #include "user.pb.h"
@@ -86,6 +87,46 @@ private:
     std::string _avatar_id;
 };
 
+class ControlledUserLoginState final : public im::user::UserLoginState {
+public:
+    im::user::CreateLoginResult CreateLogin(
+        const std::string& user_id,
+        const std::string& session_id) override {
+        std::lock_guard<std::mutex> lock(_mutex);
+        ++_create_count;
+        _user_id = user_id;
+        _session_id = session_id;
+        return _result;
+    } // CreateLogin：记录登录状态创建参数并返回测试指定结果
+
+    void result(im::user::CreateLoginResult value) {
+        std::lock_guard<std::mutex> lock(_mutex);
+        _result = value;
+    } // result：设置登录状态创建在测试中应返回的结果
+
+    int create_count() const {
+        std::lock_guard<std::mutex> lock(_mutex);
+        return _create_count;
+    } // create_count：返回登录状态创建接口被调用的次数
+
+    std::string user_id() const {
+        std::lock_guard<std::mutex> lock(_mutex);
+        return _user_id;
+    } // user_id：返回最近一次创建登录状态使用的用户 ID
+
+    std::string session_id() const {
+        std::lock_guard<std::mutex> lock(_mutex);
+        return _session_id;
+    } // session_id：返回最近一次创建登录状态使用的会话 ID
+
+private:
+    mutable std::mutex _mutex;
+    im::user::CreateLoginResult _result{im::user::CreateLoginResult::created};
+    int _create_count{0};
+    std::string _user_id;
+    std::string _session_id;
+};
+
 int FindAvailableUserServicePort() {
     const int socket_fd = ::socket(AF_INET, SOCK_STREAM, 0);
     if (socket_fd < 0) {
@@ -132,23 +173,40 @@ public:
     RunningUserService()
         : RunningUserService(
               std::make_shared<im::user::InMemoryUserRepository>(),
-              std::make_shared<ControlledUserIndexWriter>()) {
+              std::make_shared<ControlledUserIndexWriter>(),
+              std::make_shared<ControlledUserLoginState>()) {
     } // RunningUserService：创建使用独立内存仓储的用户 RPC 测试服务
 
     explicit RunningUserService(std::shared_ptr<im::user::UserRepository> repository)
         : RunningUserService(
               std::move(repository),
-              std::make_shared<ControlledUserIndexWriter>()) {
+              std::make_shared<ControlledUserIndexWriter>(),
+              std::make_shared<ControlledUserLoginState>()) {
     } // RunningUserService：创建使用指定仓储和成功索引替身的用户 RPC 测试服务
 
     RunningUserService(
         std::shared_ptr<im::user::UserRepository> repository,
         std::shared_ptr<im::user::UserIndexWriter> user_index_writer)
+        : RunningUserService(
+              std::move(repository),
+              std::move(user_index_writer),
+              std::make_shared<ControlledUserLoginState>()) {
+    } // RunningUserService：创建使用指定仓储、索引写入器和成功登录状态替身的服务
+
+    RunningUserService(
+        std::shared_ptr<im::user::UserRepository> repository,
+        std::shared_ptr<im::user::UserIndexWriter> user_index_writer,
+        std::shared_ptr<im::user::UserLoginState> user_login_state)
         : _repository(std::move(repository)),
           _user_index_writer(std::move(user_index_writer)),
+          _user_login_state(std::move(user_login_state)),
           _password_hasher(std::make_shared<im::user::PasswordHasher>(1000U)),
-          _service(_repository, _user_index_writer, _password_hasher) {
-    } // RunningUserService：创建使用指定仓储、索引写入器和低迭代哈希器的 RPC 测试服务
+          _service(
+              _repository,
+              _user_index_writer,
+              _user_login_state,
+              _password_hasher) {
+    } // RunningUserService：创建使用指定依赖和低迭代哈希器的 RPC 测试服务
 
     ~RunningUserService() {
         Stop();
@@ -195,6 +253,7 @@ public:
 private:
     std::shared_ptr<im::user::UserRepository> _repository;
     std::shared_ptr<im::user::UserIndexWriter> _user_index_writer;
+    std::shared_ptr<im::user::UserLoginState> _user_login_state;
     std::shared_ptr<im::user::PasswordHasher> _password_hasher;
     im::user::UserServiceImpl _service;
     brpc::Server _server;
@@ -219,6 +278,23 @@ bite_im::UserRegisterRsp RegisterUser(
     return response;
 } // RegisterUser：通过生成的 Stub 发起一次用户名注册 RPC 并返回业务响应
 
+bite_im::UserLoginRsp LoginUser(
+    bite_im::UserService_Stub* stub,
+    const std::string& request_id,
+    const std::string& nickname,
+    const std::string& password) {
+    bite_im::UserLoginReq request;
+    request.set_request_id(request_id);
+    request.set_nickname(nickname);
+    request.set_password(password);
+
+    bite_im::UserLoginRsp response;
+    brpc::Controller controller;
+    stub->UserLogin(&controller, &request, &response, nullptr);
+    EXPECT_FALSE(controller.Failed()) << controller.ErrorText();
+    return response;
+} // LoginUser：通过生成的 Stub 发起一次用户名登录 RPC 并返回业务响应
+
 class ControlledUserRepository final : public im::user::UserRepository {
 public:
     im::user::NicknameLookupResult CheckNickname(const std::string& nickname) override {
@@ -238,6 +314,20 @@ public:
         return _create_result;
     } // CreateUser：记录待创建用户并返回测试指定的持久化结果
 
+    im::user::UserAuthLookupResult FindAuthByNickname(
+        const std::string& nickname,
+        im::user::UserAuthRecord* auth_record) override {
+        std::lock_guard<std::mutex> lock(_mutex);
+        _last_nickname = nickname;
+        if (_auth_result == im::user::UserAuthLookupResult::found &&
+            auth_record != nullptr) {
+            *auth_record = _auth_record;
+        }
+        return auth_record == nullptr
+            ? im::user::UserAuthLookupResult::storage_error
+            : _auth_result;
+    } // FindAuthByNickname：记录登录查询并返回测试指定的认证记录或故障
+
     void lookup_result(im::user::NicknameLookupResult result) {
         _lookup_result = result;
     } // lookup_result：设置预查询阶段应返回的测试结果
@@ -245,6 +335,17 @@ public:
     void create_result(im::user::CreateUserResult result) {
         _create_result = result;
     } // create_result：设置持久化阶段应返回的测试结果
+
+    void auth_result(im::user::UserAuthLookupResult result) {
+        std::lock_guard<std::mutex> lock(_mutex);
+        _auth_result = result;
+    } // auth_result：设置登录认证查询应返回的测试结果
+
+    void auth_record(im::user::UserAuthRecord value) {
+        std::lock_guard<std::mutex> lock(_mutex);
+        _auth_record = std::move(value);
+        _auth_result = im::user::UserAuthLookupResult::found;
+    } // auth_record：设置登录认证查询成功时返回的用户记录
 
     std::string last_user_id() const {
         std::lock_guard<std::mutex> lock(_mutex);
@@ -261,6 +362,9 @@ private:
     im::user::NicknameLookupResult _lookup_result{
         im::user::NicknameLookupResult::available};
     im::user::CreateUserResult _create_result{im::user::CreateUserResult::created};
+    im::user::UserAuthLookupResult _auth_result{
+        im::user::UserAuthLookupResult::not_found};
+    im::user::UserAuthRecord _auth_record;
     std::string _last_user_id;
     std::string _last_nickname;
     std::string _last_password_value;
@@ -432,5 +536,118 @@ TEST(UserRegistrationRpcTest, MapsInsertRaceAndStorageFailure) {
     EXPECT_FALSE(failure_response.success());
     EXPECT_EQ(failure_response.errmsg(), "注册服务暂不可用");
 } // MapsInsertRaceAndStorageFailure：验证唯一冲突与普通写入故障映射为不同 RPC 结果
+
+TEST(UserLoginRpcTest, RegistersThenLogsInWithHashedPassword) {
+    auto repository = std::make_shared<im::user::InMemoryUserRepository>();
+    auto index_writer = std::make_shared<ControlledUserIndexWriter>();
+    auto login_state = std::make_shared<ControlledUserLoginState>();
+    RunningUserService server(repository, index_writer, login_state);
+    ASSERT_TRUE(server.Start());
+
+    brpc::Channel channel;
+    ASSERT_TRUE(InitializeUserServiceChannel(&channel, server.port()));
+    bite_im::UserService_Stub stub(&channel);
+    ASSERT_TRUE(RegisterUser(&stub, "login-register", "login_user_01", "Pass123").success());
+
+    const auto response =
+        LoginUser(&stub, "login-success", "login_user_01", "Pass123");
+    EXPECT_EQ(response.request_id(), "login-success");
+    EXPECT_TRUE(response.success()) << response.errmsg();
+    EXPECT_TRUE(response.errmsg().empty());
+    EXPECT_FALSE(response.login_session_id().empty());
+    EXPECT_EQ(login_state->create_count(), 1);
+    EXPECT_EQ(login_state->session_id(), response.login_session_id());
+    EXPECT_FALSE(login_state->user_id().empty());
+} // RegistersThenLogsInWithHashedPassword：验证注册摘要能通过真实 RPC 登录并生成同一会话标识
+
+TEST(UserLoginRpcTest, HidesMissingUserAndWrongPasswordBehindSameError) {
+    auto repository = std::make_shared<im::user::InMemoryUserRepository>();
+    auto login_state = std::make_shared<ControlledUserLoginState>();
+    RunningUserService server(
+        repository,
+        std::make_shared<ControlledUserIndexWriter>(),
+        login_state);
+    ASSERT_TRUE(server.Start());
+
+    brpc::Channel channel;
+    ASSERT_TRUE(InitializeUserServiceChannel(&channel, server.port()));
+    bite_im::UserService_Stub stub(&channel);
+    ASSERT_TRUE(RegisterUser(&stub, "login-register", "login_user_02", "Pass123").success());
+
+    const auto missing =
+        LoginUser(&stub, "login-missing", "missing_user", "Pass123");
+    const auto wrong =
+        LoginUser(&stub, "login-wrong", "login_user_02", "Wrong456");
+    EXPECT_FALSE(missing.success());
+    EXPECT_FALSE(wrong.success());
+    EXPECT_EQ(missing.errmsg(), "用户名或密码错误");
+    EXPECT_EQ(wrong.errmsg(), "用户名或密码错误");
+    EXPECT_TRUE(missing.login_session_id().empty());
+    EXPECT_TRUE(wrong.login_session_id().empty());
+    EXPECT_EQ(login_state->create_count(), 0);
+} // HidesMissingUserAndWrongPasswordBehindSameError：验证登录失败不泄露用户名是否存在
+
+TEST(UserLoginRpcTest, FailsClosedWhenAuthStorageFails) {
+    auto repository = std::make_shared<ControlledUserRepository>();
+    repository->auth_result(im::user::UserAuthLookupResult::storage_error);
+    RunningUserService server(repository);
+    ASSERT_TRUE(server.Start());
+
+    brpc::Channel channel;
+    ASSERT_TRUE(InitializeUserServiceChannel(&channel, server.port()));
+    bite_im::UserService_Stub stub(&channel);
+    const auto response =
+        LoginUser(&stub, "login-auth-failure", "login_user_03", "Pass123");
+    EXPECT_FALSE(response.success());
+    EXPECT_EQ(response.errmsg(), "登录服务暂不可用");
+    EXPECT_TRUE(response.login_session_id().empty());
+} // FailsClosedWhenAuthStorageFails：验证 MySQL 认证查询故障不会被误判为普通凭据错误或登录成功
+
+TEST(UserLoginRpcTest, RejectsAtomicallyClaimedOnlineUser) {
+    const auto password_value = im::user::PasswordHasher(1000U).Hash("Pass123");
+    ASSERT_TRUE(password_value.has_value());
+    auto repository = std::make_shared<ControlledUserRepository>();
+    repository->auth_record({"online-user-id", *password_value});
+    auto login_state = std::make_shared<ControlledUserLoginState>();
+    login_state->result(im::user::CreateLoginResult::already_online);
+    RunningUserService server(
+        repository,
+        std::make_shared<ControlledUserIndexWriter>(),
+        login_state);
+    ASSERT_TRUE(server.Start());
+
+    brpc::Channel channel;
+    ASSERT_TRUE(InitializeUserServiceChannel(&channel, server.port()));
+    bite_im::UserService_Stub stub(&channel);
+    const auto response =
+        LoginUser(&stub, "login-online", "login_user_04", "Pass123");
+    EXPECT_FALSE(response.success());
+    EXPECT_EQ(response.errmsg(), "用户已在其他地方登录");
+    EXPECT_EQ(login_state->create_count(), 1);
+    EXPECT_EQ(login_state->user_id(), "online-user-id");
+} // RejectsAtomicallyClaimedOnlineUser：验证 SET NX 抢占失败会映射为用户已在线
+
+TEST(UserLoginRpcTest, FailsClosedWhenRedisLoginStateFails) {
+    const auto password_value = im::user::PasswordHasher(1000U).Hash("Pass123");
+    ASSERT_TRUE(password_value.has_value());
+    auto repository = std::make_shared<ControlledUserRepository>();
+    repository->auth_record({"redis-failure-user-id", *password_value});
+    auto login_state = std::make_shared<ControlledUserLoginState>();
+    login_state->result(im::user::CreateLoginResult::storage_error);
+    RunningUserService server(
+        repository,
+        std::make_shared<ControlledUserIndexWriter>(),
+        login_state);
+    ASSERT_TRUE(server.Start());
+
+    brpc::Channel channel;
+    ASSERT_TRUE(InitializeUserServiceChannel(&channel, server.port()));
+    bite_im::UserService_Stub stub(&channel);
+    const auto response =
+        LoginUser(&stub, "login-redis-failure", "login_user_05", "Pass123");
+    EXPECT_FALSE(response.success());
+    EXPECT_EQ(response.errmsg(), "登录服务暂不可用");
+    EXPECT_TRUE(response.login_session_id().empty());
+} // FailsClosedWhenRedisLoginStateFails：验证 Redis 登录状态故障时服务安全拒绝登录
 
 } // namespace

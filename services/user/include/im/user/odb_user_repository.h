@@ -20,6 +20,10 @@ public:
         const std::string& nickname,
         const std::string& password_value) override;
 
+    UserAuthLookupResult FindAuthByNickname(
+        const std::string& nickname,
+        UserAuthRecord* auth_record) override;
+
 private:
     std::shared_ptr<UserTable> _user_table;
 };

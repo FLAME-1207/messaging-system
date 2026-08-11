@@ -47,4 +47,28 @@ CreateUserResult OdbUserRepository::CreateUser(
         : CreateUserResult::storage_error;
 } // CreateUser：持久化完整用户并在插入失败后复查昵称以识别唯一约束冲突
 
+UserAuthLookupResult OdbUserRepository::FindAuthByNickname(
+    const std::string& nickname,
+    UserAuthRecord* auth_record) {
+    if (auth_record == nullptr) {
+        return UserAuthLookupResult::storage_error;
+    }
+
+    std::shared_ptr<User> user;
+    switch (_user_table->TrySelectByNickname(nickname, &user)) {
+    case UserLookupResult::found:
+        if (user == nullptr) {
+            return UserAuthLookupResult::storage_error;
+        }
+        auth_record->user_id = user->user_id();
+        auth_record->password_value = user->password();
+        return UserAuthLookupResult::found;
+    case UserLookupResult::not_found:
+        return UserAuthLookupResult::not_found;
+    case UserLookupResult::storage_error:
+        return UserAuthLookupResult::storage_error;
+    }
+    return UserAuthLookupResult::storage_error;
+} // FindAuthByNickname：通过 ODB 按昵称读取登录校验所需的用户 ID 与密码表示
+
 } // namespace im::user

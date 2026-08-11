@@ -4,6 +4,7 @@
 
 #include <sw/redis++/redis++.h>
 
+#include <chrono>
 #include <utility>
 
 namespace im::redis {
@@ -23,6 +24,25 @@ bool OnlineStatusStore::MarkOnline(const std::string& user_id) {
         return false;
     }
 } // MarkOnline：用空字符串值写入无过期的课程在线标记
+
+OnlineClaimResult OnlineStatusStore::TryMarkOnline(const std::string& user_id) {
+    if (_client == nullptr || user_id.empty()) {
+        return OnlineClaimResult::storage_error;
+    }
+    try {
+        const bool claimed = _client->set(
+            user_id,
+            "",
+            std::chrono::milliseconds{0},
+            ::sw::redis::UpdateType::NOT_EXIST);
+        return claimed
+            ? OnlineClaimResult::claimed
+            : OnlineClaimResult::already_online;
+    } catch (const ::sw::redis::Error& exception) {
+        IM_LOG_ERROR("Redis 原子抢占用户在线状态失败: {}", exception.what());
+        return OnlineClaimResult::storage_error;
+    }
+} // TryMarkOnline：用 SET NX 原子区分首次上线、已在线与 Redis 故障
 
 std::optional<bool> OnlineStatusStore::IsOnline(const std::string& user_id) {
     if (_client == nullptr || user_id.empty()) {

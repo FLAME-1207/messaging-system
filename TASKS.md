@@ -6,15 +6,15 @@
 
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
-| 用户 | 阅读登录与 Redis 接线说明并回答 2 个选择题 | `docs/user-service-login.md` | 等待确认 B1/A 等关键语义 |
-| Codex | 只读核对用户登录与 Redis Session/Status 课程链路 | 老师固定提交、现有用户/Redis 接口与相关文档 | 核对与学习说明已完成，等待用户选择 |
+| 用户 | 在 Ubuntu 22.04 运行正式登录回归并回传输出 | `feature/user-login`、正式验证脚本 | 等待功能分支推送后验收 |
+| Codex | 实现 B1 登录与 A 无 TTL 会话并冻结验收门禁 | `services/user`、`common/redis`、相关测试/CMake/脚本/文档 | 实现与本地门禁进行中 |
 | 另一个 AI | 暂未分配；不得修改当前任务文件 | 暂不修改 | 待分配 |
 
 ## 当前项目位置
 
 老师最终仓库包含网关、用户、好友、文件、语音、消息转发和消息存储 7 个服务。当前项目还没有进入这些服务的完整联调阶段，真实位置是：
 
-> 基础构建与 RPC 能力已验证，`base.proto`、用户、文件、语音、消息转发、消息存储、好友 RPC、WebSocket 通知协议、网关整理和 Qt 生成入口均已完成闭环；UUID/ID（CTest 83/83）、Etcd 注册发现（CTest 86/86）、brpc Channel 管理（CTest 89/89）、统一服务骨架（CTest 93/93）、可替换语音识别模拟服务（CTest 98/98）、文件存储服务（CTest 103/103）、ODB/MySQL 用户数据层（CTest 107/107）、Elasticsearch 用户索引（CTest 111/111）、Redis 临时状态数据层（CTest 115/115）、ODB/MySQL 真实注册（CTest 124/124）与注册后 ES 尽力同步（CTest 126/126）已通过 Linux 验收。用户登录与 Redis Session/Status 课程核对已经完成，当前等待用户确认并发登录与 TTL 方案。
+> 基础构建与 RPC 能力已验证，`base.proto`、用户、文件、语音、消息转发、消息存储、好友 RPC、WebSocket 通知协议、网关整理和 Qt 生成入口均已完成闭环；UUID/ID（CTest 83/83）、Etcd 注册发现（CTest 86/86）、brpc Channel 管理（CTest 89/89）、统一服务骨架（CTest 93/93）、可替换语音识别模拟服务（CTest 98/98）、文件存储服务（CTest 103/103）、ODB/MySQL 用户数据层（CTest 107/107）、Elasticsearch 用户索引（CTest 111/111）、Redis 临时状态数据层（CTest 115/115）、ODB/MySQL 真实注册（CTest 124/124）与注册后 ES 尽力同步（CTest 126/126）已通过 Linux 验收。用户已选择 B1 原子在线抢占 + A 无 TTL，当前正在实现并准备 CTest 133/133 正式验收。
 
 已经完成：
 
@@ -60,17 +60,23 @@
 - [ ] 正式用户、好友、消息转发与消息存储等业务服务
 - [ ] 课程 7 个服务的业务闭环、网关、Qt 联调和 Docker 部署
 
-## 当前唯一任务：用户登录与 Redis Session/Status 接线（课程只读核对）
+## 当前唯一任务：用户登录与 Redis Session/Status 接线（B1 + A 实现）
 
-目标：只读核对老师固定提交中的登录校验、密码验证、Session/Status 写入及响应语义，对照现有 `PasswordHasher`、ODB 用户仓储与 Redis Store，先输出学习说明和最小实现边界。本轮不编码，不提前接网关鉴权、短信 DMS、好友搜索或 Qt。
+目标：按用户确认的 B1 + A 实现用户名登录。MySQL 读取 PBKDF2 表示，Redis `SET NX` 原子抢占在线状态并保存 Session；写 Session 失败时补偿删除 Status。本轮不加 TTL，不提前接网关鉴权、短信 DMS、好友搜索或 Qt。
 
 当前推进状态：
 
 - [x] 读取老师固定提交 `0238559` 的 `UserLogin`、Redis 封装、网关转发与 WebSocket 清理链路
 - [x] 对照现有 PBKDF2、`UserRepository`、`SessionStore`、`OnlineStatusStore` 与正式用户服务接线
 - [x] 输出 `docs/user-service-login.md`，登记明文密码、Redis 故障、并发双登录与无 TTL 残留风险
-- [ ] 用户确认并发登录方案（A/B1/B2）与 TTL 方案（A/B）
-- [ ] 用户确认后创建下一功能分支并冻结测试数量
+- [x] 用户确认 B1 原子抢占与 A 无 TTL；TTL + 心跳续约登记为项目闭环后优化
+- [x] 创建 `feature/user-login` 并冻结正式目标为 CTest 133/133、Redis 5 项、相关门禁 21 项
+- [x] 实现认证查询、PBKDF2 登录、Redis B1 抢占、Session 写入与失败补偿
+- [x] 增加登录 RPC、真实 MySQL 与 Redis 并发抢占测试
+- [x] 完成本地 C++17 语法、Bash 语法、测试计数与 `git diff --check` 门禁
+- [ ] 精确暂存、提交并推送功能分支
+- [ ] Ubuntu 22.04 完成 CTest 133/133，真实 MySQL/ES/Redis 测试不得 Skip
+- [ ] 记录验收结果并 fast-forward 合并到 `master`
 
 ### 2026-08-11 - Codex - 用户登录与 Redis 接线课程核对
 
@@ -79,6 +85,16 @@
 - 当前改进边界：使用 PBKDF2 `Verify`、禁止日志记录密码、MySQL/Redis 故障安全失败、失败写入补偿
 - 待确认项：是否用 `SET NX` 解决并发双登录；TTL 与心跳续约是否留到网关阶段
 - 未编码事项：未创建功能分支，未修改协议、CMake、生产代码或测试
+- 保留文件：`myrealize.md` 未读取、未修改、未暂存
+
+### 2026-08-11 - Codex - B1 + A 用户登录实现
+
+- 分支与基线：`feature/user-login`，基于本地登录课程核对提交 `4afc3a6`；该提交与实现将一起推送功能分支
+- 业务链路：ODB/MySQL 按昵称读取用户 ID 与 PBKDF2 表示 → `Verify` 校验 → UUID Session → Redis `SET NX` 抢占在线状态 → 保存 Session
+- 故障语义：不存在与密码错误统一响应；MySQL/Redis 故障安全失败；Session 保存失败补偿删除本次 Status
+- 测试冻结：新增 5 项登录 RPC、1 项真实 MySQL 登录、1 项 Redis 并发抢占；正式目标 CTest 133/133、Redis 标签 5 项、相关门禁 21 项
+- 后期优化：Session/Status 当前无 TTL；项目闭环后统一实现 TTL、网关心跳续约、正常关闭立即删除与异常过期测试
+- 本地门禁：核心服务、内存仓储与 Redis 适配器 C++17 语法检查通过；`bash -n`、测试静态计数和 `git diff --check` 通过，仅见第三方 spdlog/fmt 编译器警告
 - 保留文件：`myrealize.md` 未读取、未修改、未暂存
 
 ## 最近完成任务：注册后同步 Elasticsearch 用户索引（A 方案）
@@ -262,7 +278,9 @@
 - [x] 用 MySQL/ODB 仓储替换 `InMemoryUserRepository`，完成真实注册（CTest 124/124）
 - [x] 注册成功后按 A 方案尽力同步 Elasticsearch 用户索引（CTest 126/126；用户搜索留到好友服务阶段）
 - [ ] 项目基本完成后实现 Transactional Outbox、后台幂等重试与索引重建监控
-- [ ] 登录、Redis 会话/状态、短信 DMS 模拟实现和网关鉴权所需接口
+- [ ] 用户名登录与 Redis Session/Status（B1 + A；当前功能分支目标 CTest 133/133）
+- [ ] 项目基本完成后为 Session/Status 增加 TTL、网关心跳续约与异常过期测试
+- [ ] 短信 DMS 模拟实现和网关鉴权所需接口
 - [ ] 用户资料、头像和手机号业务
 - [ ] 为完成的用户闭环登记对应 Qt 登录/资料接入任务
 

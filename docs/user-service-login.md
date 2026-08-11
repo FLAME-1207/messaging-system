@@ -2,7 +2,7 @@
 
 ## 1. 当前阶段位置
 
-Ubuntu 22.04 已通过 CTest 126/126：ODB/MySQL 负责真实用户注册，PBKDF2 保存密码表示，Elasticsearch 接收注册后的用户索引文档，Redis 已独立验证 Session 与在线状态数据层。
+Ubuntu 22.04 的最近稳定基线为 CTest 126/126：ODB/MySQL 负责真实用户注册，PBKDF2 保存密码表示，Elasticsearch 接收注册后的用户索引文档，Redis 已独立验证 Session 与在线状态数据层。当前 `feature/user-login` 正在接入用户名登录。
 
 本阶段只核对并实现“用户名 + 密码登录”：
 
@@ -63,15 +63,15 @@ UserLogin
 
 本阶段若保持课程无 TTL，就必须把这个风险继续登记。若增加 TTL，则还必须同时实现网关心跳续约；只加 TTL、不续约会让正常在线用户被误踢下线，因此不能在尚未实现网关时单独加入。
 
-## 4. 当前项目的接口缺口
+## 4. 本次实现补齐的接口
 
-现有协议已经定义 `UserLoginReq/UserLoginRsp`，无需修改 `user.proto`。当前缺口是：
+现有协议已经定义 `UserLoginReq/UserLoginRsp`，因此无需修改 `user.proto`。本次实现补齐：
 
-1. `UserRepository` 只能判重和创建用户，缺少按昵称读取 `user_id + password_value` 并区分“缺失/存储故障”的接口；
-2. `UserServiceImpl` 尚未实现 `UserLogin`；
-3. 用户服务没有可替换的登录状态接口，单元测试无法注入在线、故障和并发结果；
-4. 正式 `main` 已接 MySQL/ES，但尚未创建 Redis 客户端与 Session/Status 适配器；
-5. 正式服务 CMake 还没有要求 `im::redis`。
+1. `UserRepository::FindAuthByNickname` 按昵称读取 `user_id + password_value`，并区分缺失与存储故障；
+2. `UserServiceImpl::UserLogin` 使用 PBKDF2 校验并生成 Session；
+3. `UserLoginState` 作为可替换业务边界，`RedisUserLoginState` 负责 B1 抢占、Session 写入与失败补偿；
+4. 正式 `main` 通过 gflags 创建 Redis 客户端与 Session/Status Store；
+5. CMake 仅在 ES 与 Redis 正式依赖同时存在时构建正式用户服务。
 
 建议让业务层依赖一个小型登录状态接口，而不是直接依赖 redis-plus-plus。正式适配器组合 `SessionStore` 与 `OnlineStatusStore`，测试使用内存替身。
 
@@ -89,7 +89,7 @@ UserLogin
 
 ## 6. 最小实现范围
 
-用户确认并发方案后，预计修改或新增约 9～12 个文件：
+本次 B1 + A 小闭环修改或新增以下类型文件：
 
 - `UserRepository`、ODB 与内存实现：读取登录凭据；
 - 用户登录状态抽象及正式 Redis 适配器；
@@ -113,9 +113,9 @@ UserLogin
 7. 并发登录的结果符合第 8 节选择；
 8. 测试只删除自身唯一 Key，不使用 `FLUSHDB`。
 
-具体新增数量在并发方案确定后冻结，正式 Linux 回归不得 Skip MySQL、Elasticsearch 或 Redis 集成。
+测试数量冻结为 CTest 133/133：新增 5 项登录 RPC、1 项真实 MySQL 登录和 1 项 Redis 并发抢占；Redis 标签共 5 项，注册/登录/密码相关门禁共 21 项。正式 Linux 回归不得 Skip MySQL、Elasticsearch 或 Redis 集成。
 
-## 8. 需要用户确认的两个选择
+## 8. 已确认方案
 
 ### 问题 1：并发登录如何保证单设备语义？
 
@@ -128,4 +128,14 @@ UserLogin
 - **A：当前保持课程无 TTL。** 网关阶段再把 TTL、心跳续约和异常清理一起设计，推荐。
 - **B：现在加入 TTL。** 必须同步提前实现续约，否则正常用户会被误过期，会扩大当前任务范围。
 
-推荐组合是 **B1 + A**：当前解决并发双登录，不提前拆开 TTL 与网关续约。
+用户已确认采用 **B1 + A**：当前用 Redis `SET NX` 解决并发双登录，Session 写入失败时补偿删除 Status；Session 与 Status 仍保持无 TTL。
+
+## 9. 项目闭环后的 TTL 优化
+
+本阶段不删除这项风险，也不单独加入过期时间。项目主要业务闭环后，再把下面三项作为一个完整优化实施：
+
+1. Session 与 Status 设置有限 TTL；
+2. 网关收到有效 WebSocket 心跳时同时续约 Session 与 Status；
+3. 正常关闭仍立即删除两个 Key，异常断线则由 TTL 最终兜底。
+
+三项必须一起完成并补充“正常在线持续续约、异常退出最终过期、Redis 故障安全失败、旧连接不能续约新 Session”等测试。只加 TTL 而没有心跳续约会误踢正常用户，因此禁止提前拆开实施。

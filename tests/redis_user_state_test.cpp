@@ -3,6 +3,9 @@
 #include "im/redis/redis_client_factory.h"
 #include "im/redis/session_store.h"
 #include "im/redis/verification_code_store.h"
+#ifdef IM_USER_LOGIN_REDIS_AVAILABLE
+#include "im/user/redis_user_login_state.h"
+#endif
 
 #include <sw/redis++/redis++.h>
 
@@ -15,6 +18,7 @@
 #endif
 
 #include <chrono>
+#include <array>
 #include <cstdlib>
 #include <exception>
 #include <memory>
@@ -71,6 +75,7 @@ protected:
 
             _key_prefix = BuildUniqueKeyPrefix();
             _session_id = _key_prefix + "_session";
+            _alternate_session_id = _key_prefix + "_alternate_session";
             _user_id = _key_prefix + "_user";
             _code_id = _key_prefix + "_code";
             _expiring_code_id = _key_prefix + "_expiring_code";
@@ -98,6 +103,9 @@ protected:
         if (!_session_id.empty()) {
             _client->del(_session_id);
         }
+        if (!_alternate_session_id.empty()) {
+            _client->del(_alternate_session_id);
+        }
         if (!_user_id.empty()) {
             _client->del(_user_id);
         }
@@ -112,6 +120,7 @@ protected:
     std::shared_ptr<::sw::redis::Redis> _client;
     std::string _key_prefix;
     std::string _session_id;
+    std::string _alternate_session_id;
     std::string _user_id;
     std::string _code_id;
     std::string _expiring_code_id;
@@ -142,6 +151,22 @@ TEST_F(RedisUserStateTest, FactoryRejectsInvalidInputAndIsolatesConnectionFailur
     im::redis::OnlineStatusStore missing_status_client(nullptr);
     EXPECT_FALSE(missing_status_client.IsOnline(_user_id).has_value());
 
+#ifdef IM_USER_LOGIN_REDIS_AVAILABLE
+    auto unavailable_sessions =
+        std::make_shared<im::redis::SessionStore>(nullptr);
+    auto available_statuses =
+        std::make_shared<im::redis::OnlineStatusStore>(_client);
+    im::user::RedisUserLoginState compensating_login(
+        unavailable_sessions, available_statuses);
+    EXPECT_EQ(
+        compensating_login.CreateLogin(_user_id, _session_id),
+        im::user::CreateLoginResult::storage_error);
+    const auto online_after_compensation =
+        available_statuses->IsOnline(_user_id);
+    ASSERT_TRUE(online_after_compensation.has_value());
+    EXPECT_FALSE(*online_after_compensation);
+#endif
+
     im::redis::VerificationCodeStore valid_client(_client);
     EXPECT_FALSE(valid_client.Save(_code_id, "1234", std::chrono::milliseconds{0}));
 
@@ -149,7 +174,7 @@ TEST_F(RedisUserStateTest, FactoryRejectsInvalidInputAndIsolatesConnectionFailur
         "127.0.0.1", 1, 0, true);
     im::redis::SessionStore unavailable_store(unavailable_client);
     EXPECT_FALSE(unavailable_store.Save(_session_id, _user_id));
-} // FactoryRejectsInvalidInputAndIsolatesConnectionFailure：验证参数边界、空客户端和连接故障均安全失败
+} // FactoryRejectsInvalidInputAndIsolatesConnectionFailure：验证参数边界、连接故障与会话失败补偿均安全处理
 
 TEST_F(RedisUserStateTest, SessionRoundTripOverwriteRemoveAndMissing) {
     im::redis::SessionStore sessions(_client);
@@ -236,6 +261,49 @@ TEST_F(RedisUserStateTest, VerificationCodeExpiresAndCanBeRemoved) {
     EXPECT_EQ(_client->exists(_expiring_code_id), 0);
     EXPECT_FALSE(codes.FindCode(_expiring_code_id).has_value());
 } // VerificationCodeExpiresAndCanBeRemoved：验证默认 TTL、覆盖、幂等删除和短 TTL 自动过期
+
+#ifdef IM_USER_LOGIN_REDIS_AVAILABLE
+TEST_F(RedisUserStateTest, AtomicClaimAllowsOnlyOneConcurrentLogin) {
+    auto sessions = std::make_shared<im::redis::SessionStore>(_client);
+    auto statuses = std::make_shared<im::redis::OnlineStatusStore>(_client);
+    im::user::RedisUserLoginState first_login(sessions, statuses);
+    im::user::RedisUserLoginState second_login(sessions, statuses);
+    std::array<im::user::CreateLoginResult, 2U> results{
+        im::user::CreateLoginResult::storage_error,
+        im::user::CreateLoginResult::storage_error};
+
+    std::thread first_thread([&]() {
+        results[0] = first_login.CreateLogin(_user_id, _session_id);
+    });
+    std::thread second_thread([&]() {
+        results[1] = second_login.CreateLogin(
+            _user_id, _alternate_session_id);
+    });
+    first_thread.join();
+    second_thread.join();
+
+    const int created_count =
+        (results[0] == im::user::CreateLoginResult::created ? 1 : 0) +
+        (results[1] == im::user::CreateLoginResult::created ? 1 : 0);
+    const int online_count =
+        (results[0] == im::user::CreateLoginResult::already_online ? 1 : 0) +
+        (results[1] == im::user::CreateLoginResult::already_online ? 1 : 0);
+    EXPECT_EQ(created_count, 1);
+    EXPECT_EQ(online_count, 1);
+    EXPECT_EQ(_client->ttl(_user_id), -1);
+
+    const bool first_created =
+        results[0] == im::user::CreateLoginResult::created;
+    const std::string& created_session =
+        first_created ? _session_id : _alternate_session_id;
+    const std::string& rejected_session =
+        first_created ? _alternate_session_id : _session_id;
+    const auto stored_user_id = sessions->FindUserId(created_session);
+    ASSERT_TRUE(stored_user_id.has_value());
+    EXPECT_EQ(*stored_user_id, _user_id);
+    EXPECT_FALSE(sessions->FindUserId(rejected_session).has_value());
+} // AtomicClaimAllowsOnlyOneConcurrentLogin：验证两个并发登录只有一个能用 SET NX 创建无 TTL 会话
+#endif
 
 } // namespace
 

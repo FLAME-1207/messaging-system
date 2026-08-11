@@ -3,7 +3,11 @@
 #include "im/es/user_index.h"
 #include "im/logging/logger.h"
 #include "im/odb/database_factory.h"
+#include "im/redis/online_status_store.h"
+#include "im/redis/redis_client_factory.h"
+#include "im/redis/session_store.h"
 #include "im/user/odb_user_repository.h"
+#include "im/user/redis_user_login_state.h"
 #include "im/user/user_index_writer.h"
 #include "im/user/user_service_impl.h"
 #include "im/user/user_table.h"
@@ -27,6 +31,10 @@ DEFINE_int32(mysql_port, 3306, "MySQL server port");
 DEFINE_string(mysql_cset, "utf8mb4", "MySQL connection character set");
 DEFINE_int32(mysql_pool_count, 4, "MySQL connection pool size");
 DEFINE_string(es_host, "http://127.0.0.1:9200", "Elasticsearch server URL");
+DEFINE_string(redis_host, "127.0.0.1", "Redis server host");
+DEFINE_int32(redis_port, 6379, "Redis server port");
+DEFINE_int32(redis_db, 0, "Redis database number");
+DEFINE_bool(redis_keep_alive, true, "Enable TCP keep-alive for Redis connections");
 
 namespace {
 
@@ -116,6 +124,23 @@ std::shared_ptr<im::user::UserIndexWriter> CreateUserIndexWriter() {
     }
 } // CreateUserIndexWriter：组装可在 ES 故障时安全降级的用户索引写入器
 
+std::shared_ptr<im::user::UserLoginState> CreateUserLoginState() {
+    try {
+        auto client = im::redis::RedisClientFactory::Create(
+            FLAGS_redis_host,
+            FLAGS_redis_port,
+            FLAGS_redis_db,
+            FLAGS_redis_keep_alive);
+        auto sessions = std::make_shared<im::redis::SessionStore>(client);
+        auto statuses = std::make_shared<im::redis::OnlineStatusStore>(client);
+        return std::make_shared<im::user::RedisUserLoginState>(
+            std::move(sessions), std::move(statuses));
+    } catch (const std::exception& exception) {
+        IM_LOG_ERROR("Redis 配置无效: {}", exception.what());
+        return nullptr;
+    }
+} // CreateUserLoginState：校验 Redis 参数并组装原子在线抢占与会话存储适配器
+
 } // namespace
 
 int main(int argc, char* argv[]) {
@@ -148,7 +173,14 @@ int main(int argc, char* argv[]) {
         im::logging::Shutdown();
         return EXIT_FAILURE;
     }
-    im::user::UserServiceImpl service(repository, user_index_writer);
+    auto user_login_state = CreateUserLoginState();
+    if (user_login_state == nullptr) {
+        IM_LOG_ERROR("Redis 配置错误，请检查 redis_host、redis_port 与 redis_db 参数");
+        im::logging::Shutdown();
+        return EXIT_FAILURE;
+    }
+    im::user::UserServiceImpl service(
+        repository, user_index_writer, user_login_state);
     brpc::Server server;
     if (server.AddService(&service, brpc::SERVER_DOESNT_OWN_SERVICE) != 0) {
         IM_LOG_ERROR("用户 RPC 服务注册到 brpc Server 失败");
@@ -173,4 +205,4 @@ int main(int argc, char* argv[]) {
     server.RunUntilAskedToQuit();
     im::logging::Shutdown();
     return EXIT_SUCCESS;
-} // main：初始化 MySQL 与 Elasticsearch 依赖并启动正式用户 RPC 服务
+} // main：初始化 MySQL、Elasticsearch 与 Redis 依赖并启动正式用户 RPC 服务
