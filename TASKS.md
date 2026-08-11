@@ -6,8 +6,8 @@
 
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
-| 用户 | 在 Ubuntu 22.04 执行资料链路正式验收 | `scripts/linux/verify_project_brpc.sh` | 等待功能分支推送后的 140 项结果 |
-| Codex | 实现 1A + 2A 用户资料查询与修改 | ODB/用户服务/资料测试/验收脚本与状态文档 | 实现完成，正在本地门禁与推送 |
+| 用户 | 在 Ubuntu 22.04 执行资料链路正式验收 | `scripts/linux/verify_project_brpc.sh` | 首轮 139/140，等待测试修复后复验 |
+| Codex | 修复资料签名 RPC 测试层级 | 资料测试/说明与状态文档 | 已定位 Protobuf 非法 UTF-8 无法进入服务 |
 | 另一个 AI | 暂未分配；不得修改当前任务文件 | 暂不修改 | 待分配 |
 
 ## 当前项目位置
@@ -79,6 +79,13 @@
 - [ ] 提交并推送 `feature/user-profile`
 - [ ] Ubuntu 22.04 完成 CTest 140/140，真实 MySQL/ES 测试不得 Skip
 - [ ] 记录验收结果并 fast-forward 合并到 `master`
+
+### 2026-08-11 - 用户/Codex - 用户资料首轮 Linux 验收与测试修复
+
+- 首轮结果：CTest 139/140，唯一失败为 `UserProfileRpcTest.UpdatesUtf8DescriptionAndRejectsInvalidBoundaries`，其余 ODB/MySQL 并发更新、资料 RPC、ES 与 Redis 回归通过
+- 根因：测试把截断字节 `0xC3` 写入 Protobuf `string` 后要求真实 brpc 传输成功，但协议层要求 `string` 是合法 UTF-8，消息会在进入服务前被序列化边界拒绝
+- 修复：真实 RPC 测试保留中文成功与 65 码点超长失败；服务内部继续保留 UTF-8 结构防御校验
+- 待复验：先运行修复后的单项测试，再运行完整 CTest 140/140
 
 ### 2026-08-11 - Codex - 用户资料查询与修改课程核对
 

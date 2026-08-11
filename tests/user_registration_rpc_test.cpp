@@ -944,7 +944,7 @@ TEST(UserProfileRpcTest, RejectsInvalidAndConflictingNicknames) {
     EXPECT_EQ(storage_response.errmsg(), "资料服务暂不可用");
 } // RejectsInvalidAndConflictingNicknames：验证昵称格式错误与最终唯一索引冲突分别拒绝
 
-TEST(UserProfileRpcTest, UpdatesUtf8DescriptionAndRejectsInvalidBoundaries) {
+TEST(UserProfileRpcTest, UpdatesUtf8DescriptionAndRejectsLengthBoundary) {
     auto repository = std::make_shared<ControlledUserRepository>();
     repository->updated_profile({
         "profile-user-5", "alice_16", "即时通讯", "", ""});
@@ -967,20 +967,17 @@ TEST(UserProfileRpcTest, UpdatesUtf8DescriptionAndRejectsInvalidBoundaries) {
     EXPECT_TRUE(response.success()) << response.errmsg();
     EXPECT_EQ(index_writer->description(), "即时通讯");
 
-    for (const std::string invalid_description : {
-             std::string(65U, 'a'), std::string("\xC3", 1U)}) {
-        bite_im::SetUserDescriptionReq invalid_request;
-        invalid_request.set_request_id("profile-invalid-description");
-        invalid_request.set_user_id("profile-user-5");
-        invalid_request.set_description(invalid_description);
-        bite_im::SetUserDescriptionRsp invalid_response;
-        brpc::Controller invalid_controller;
-        stub.SetUserDescription(
-            &invalid_controller, &invalid_request, &invalid_response, nullptr);
-        ASSERT_FALSE(invalid_controller.Failed());
-        EXPECT_FALSE(invalid_response.success());
-        EXPECT_EQ(invalid_response.errmsg(), "用户签名格式不合法");
-    }
+    bite_im::SetUserDescriptionReq invalid_request;
+    invalid_request.set_request_id("profile-invalid-description");
+    invalid_request.set_user_id("profile-user-5");
+    invalid_request.set_description(std::string(65U, 'a'));
+    bite_im::SetUserDescriptionRsp invalid_response;
+    brpc::Controller invalid_controller;
+    stub.SetUserDescription(
+        &invalid_controller, &invalid_request, &invalid_response, nullptr);
+    ASSERT_FALSE(invalid_controller.Failed());
+    EXPECT_FALSE(invalid_response.success());
+    EXPECT_EQ(invalid_response.errmsg(), "用户签名格式不合法");
 
     repository->profile_update_result(
         im::user::UserProfileUpdateResult::not_found);
@@ -991,6 +988,6 @@ TEST(UserProfileRpcTest, UpdatesUtf8DescriptionAndRejectsInvalidBoundaries) {
     ASSERT_FALSE(missing_controller.Failed());
     EXPECT_FALSE(missing_response.success());
     EXPECT_EQ(missing_response.errmsg(), "未找到用户信息");
-} // UpdatesUtf8DescriptionAndRejectsInvalidBoundaries：验证中文签名成功及超长和截断 UTF-8 被拒绝
+} // UpdatesUtf8DescriptionAndRejectsLengthBoundary：验证合法中文签名成功且超过 64 个码点被拒绝
 
 } // namespace
