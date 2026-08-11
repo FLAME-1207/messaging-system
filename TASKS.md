@@ -74,7 +74,7 @@
 - [x] 实现认证查询、PBKDF2 登录、Redis B1 抢占、Session 写入与失败补偿
 - [x] 增加登录 RPC、真实 MySQL 与 Redis 并发抢占测试
 - [x] 完成本地 C++17 语法、Bash 语法、测试计数与 `git diff --check` 门禁
-- [ ] 精确暂存、提交并推送功能分支
+- [x] 精确暂存、提交并推送 `feature/user-login@0459334`
 - [ ] Ubuntu 22.04 完成 CTest 133/133，真实 MySQL/ES/Redis 测试不得 Skip
 - [ ] 记录验收结果并 fast-forward 合并到 `master`
 
