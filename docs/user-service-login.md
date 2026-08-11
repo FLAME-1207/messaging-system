@@ -2,7 +2,7 @@
 
 ## 1. 当前阶段位置
 
-Ubuntu 22.04 的最近稳定基线为 CTest 126/126：ODB/MySQL 负责真实用户注册，PBKDF2 保存密码表示，Elasticsearch 接收注册后的用户索引文档，Redis 已独立验证 Session 与在线状态数据层。当前 `feature/user-login` 正在接入用户名登录。
+Ubuntu 22.04 的最近稳定基线为 CTest 133/133：ODB/MySQL 负责真实用户注册与登录凭据查询，PBKDF2 保存并校验密码表示，Elasticsearch 接收注册后的用户索引文档，Redis 以 B1 原子抢占保存 Session 与在线状态。
 
 本阶段只核对并实现“用户名 + 密码登录”：
 
@@ -113,7 +113,7 @@ UserLogin
 7. 并发登录的结果符合第 8 节选择；
 8. 测试只删除自身唯一 Key，不使用 `FLUSHDB`。
 
-测试数量冻结为 CTest 133/133：新增 5 项登录 RPC、1 项真实 MySQL 登录和 1 项 Redis 并发抢占；Redis 标签共 5 项，注册/登录/密码相关门禁共 21 项。正式 Linux 回归不得 Skip MySQL、Elasticsearch 或 Redis 集成。
+测试数量冻结为 CTest 133/133：新增 5 项登录 RPC、1 项真实 MySQL 登录和 1 项 Redis 并发抢占；Redis 标签共 5 项，注册/登录/密码相关门禁共 21 项。Ubuntu 22.04 正式回归已于 2026-08-11 全部通过，0 失败，总耗时 24.05 秒，退出码 0；MySQL、Elasticsearch/IK 与 Redis 集成都未 Skip。
 
 ## 8. 已确认方案
 

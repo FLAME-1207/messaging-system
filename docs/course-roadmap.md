@@ -80,9 +80,9 @@ Qt 客户端通过 HTTP 向网关发起请求，通过 WebSocket 接收通知；
 - 项目内 brpc 成功、失败和超时测试；
 - `UserRegister` 的昵称/密码校验、ODB/MySQL 持久化、PBKDF2 密码表示、数据库唯一索引和真实 RPC/MySQL 测试。
 
-`InMemoryUserRepository` 现在只作为快速 RPC 测试替身；正式用户服务已经组装 `DatabaseFactory -> UserTable -> OdbUserRepository`，但注册后的 Elasticsearch 同步、登录/Redis 会话、资料、网关和 Qt 仍未接入。因此当前状态应称为：
+`InMemoryUserRepository` 现在只作为快速 RPC 测试替身；正式用户服务已经组装 `DatabaseFactory -> UserTable -> OdbUserRepository`，并接入注册后 Elasticsearch 同步与 Redis B1 登录，但资料、网关和 Qt 仍未接入。因此当前状态应称为：
 
-> ODB/MySQL 真实注册与 Elasticsearch 尽力同步已闭环；当前在 `feature/user-login` 按 B1 + A 接入登录/会话，随后再推进资料链路。
+> ODB/MySQL 真实注册、Elasticsearch 尽力同步与 B1 + A 登录/会话已闭环；下一步只读核对资料查询与修改链路。
 
 ## 7. 从当前状态继续执行的顺序
 
@@ -104,7 +104,7 @@ Qt 客户端通过 HTTP 向网关发起请求，通过 WebSocket 接收通知；
 3. 再扩充 `user.proto`，不在同一任务中实现全部用户业务；
 4. 依次整理 file、speech、transmite、message、friend、notify、gateway 协议。
 
-第一项 `base.proto` 已合并到 `master@bc1afe6`。用户、文件、语音、消息转发、消息存储、好友和通知协议已分别完成 Linux 验收与合并；通知协议代码 `4b3f884` 通过 Linux CTest 80/80 后随验收记录 fast-forward 合并到 `master@d897e2e`。网关整理随 `master@3c0ab70` 收尾，Qt 公共协议生成入口随 `master@678a1ad` 收尾，UUID/ID 生成模块随 `master@a7e325f` 收尾（CTest 83/83），Etcd 注册发现模块随 `master@a248049` 收尾（CTest 86/86），brpc Channel 管理模块随 `master@5994da4` 收尾（CTest 89/89），统一服务骨架随 `master@667ed71` 收尾（CTest 93/93），可替换语音识别模拟服务随 `master@114e32b` 收尾（CTest 98/98），文件存储服务随 `master@4ebeac3` 收尾（CTest 103/103），ODB/MySQL 用户数据层随 `master@42d4139` 收尾（CTest 107/107），Elasticsearch 客户端与用户索引随 `master@8bef145` 收尾（CTest 111/111），Redis 临时状态数据层通过 CTest 115/115 收尾，ODB/MySQL 真实注册通过 CTest 124/124 收尾，注册后 Elasticsearch 尽力同步通过 CTest 126/126 收尾。阶段 2 公共模块、阶段 3 低依赖服务与阶段 4 当前用户注册链路均已闭环。
+第一项 `base.proto` 已合并到 `master@bc1afe6`。用户、文件、语音、消息转发、消息存储、好友和通知协议已分别完成 Linux 验收与合并；通知协议代码 `4b3f884` 通过 Linux CTest 80/80 后随验收记录 fast-forward 合并到 `master@d897e2e`。网关整理随 `master@3c0ab70` 收尾，Qt 公共协议生成入口随 `master@678a1ad` 收尾，UUID/ID 生成模块随 `master@a7e325f` 收尾（CTest 83/83），Etcd 注册发现模块随 `master@a248049` 收尾（CTest 86/86），brpc Channel 管理模块随 `master@5994da4` 收尾（CTest 89/89），统一服务骨架随 `master@667ed71` 收尾（CTest 93/93），可替换语音识别模拟服务随 `master@114e32b` 收尾（CTest 98/98），文件存储服务随 `master@4ebeac3` 收尾（CTest 103/103），ODB/MySQL 用户数据层随 `master@42d4139` 收尾（CTest 107/107），Elasticsearch 客户端与用户索引随 `master@8bef145` 收尾（CTest 111/111），Redis 临时状态数据层通过 CTest 115/115 收尾，ODB/MySQL 真实注册通过 CTest 124/124 收尾，注册后 Elasticsearch 尽力同步通过 CTest 126/126 收尾，B1 + A 用户登录通过 CTest 133/133 收尾。阶段 2 公共模块、阶段 3 低依赖服务与阶段 4 当前注册/登录链路均已闭环。
 
 ### C. 按使用点建立公共模块
 
@@ -135,8 +135,8 @@ Qt 客户端通过 HTTP 向网关发起请求，通过 WebSocket 接收通知；
 
 ## 8. 当前唯一任务
 
-阶段 2 公共模块、阶段 3 低依赖服务、阶段 4 三项独立数据层、ODB/MySQL 真实注册与注册后 ES 同步已全部闭环，最近 Linux 稳定基线为 126/126。当前唯一允许推进的任务是：
+阶段 2 公共模块、阶段 3 低依赖服务、阶段 4 三项独立数据层、ODB/MySQL 真实注册、注册后 ES 同步与 B1 + A 登录已全部闭环，最近 Linux 稳定基线为 133/133。当前唯一允许推进的任务是：
 
-> 阶段 4 用户登录业务实现：采用 Redis `SET NX` 的 B1 原子抢占与 A 无 TTL，目标为 Linux CTest 133/133。
+> 阶段 4 用户资料查询与修改：先只读核对课程实现、现有协议和数据层缺口，不提前编码。
 
-本任务不提前实现短信、好友搜索、网关鉴权或 Qt 页面；Session/Status TTL + 网关心跳续约与 B Transactional Outbox 都保留为项目基本完成后的可靠性优化。
+本任务不提前实现头像、手机号、短信、好友搜索、网关鉴权或 Qt 页面；Session/Status TTL + 网关心跳续约与 B Transactional Outbox 都保留为项目基本完成后的可靠性优化。
