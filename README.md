@@ -24,6 +24,7 @@ Ubuntu 22.04 已完成全部阶段 1 协议、阶段 2 公共模块、阶段 3 �
 - [用户登录与 Redis 接线说明](docs/user-service-login.md)：课程登录链路、PBKDF2 校验、Session/Status 故障边界与并发方案。
 - [用户资料查询与修改课程核对](docs/user-profile.md)：可信身份、单个/批量查询、字段级修改与 MySQL/ES 一致性边界。
 - [用户头像查询与修改课程核对](docs/user-avatar.md)：文件服务上传下载、`avatar_id` 权威关系、跨服务失败与旧文件治理边界。
+- [手机号验证码、注册、登录与换绑课程核对](docs/user-phone.md)：模拟短信、验证码原子消费、手机号唯一性、可信换绑身份与失败补偿边界。
 
 ## 课程架构
 
