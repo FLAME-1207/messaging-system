@@ -225,4 +225,42 @@ UserMutationResult UserTable::TryUpdateDescription(
     return UserMutationResult::storage_error;
 } // TryUpdateDescription：通过 ODB 乐观并发重试只修改签名并保留其他最新字段
 
+UserMutationResult UserTable::TryUpdateAvatarId(
+    const std::string& user_id,
+    const std::string& avatar_id,
+    std::shared_ptr<User>* updated_user) {
+    if (updated_user == nullptr) {
+        return UserMutationResult::storage_error;
+    }
+    updated_user->reset();
+
+    constexpr int kMaximumAttempts = 3;
+    for (int attempt = 0; attempt < kMaximumAttempts; ++attempt) {
+        try {
+            ::odb::transaction trans(_db->begin());
+            typedef ::odb::query<User> query;
+            std::shared_ptr<User> user(
+                _db->query_one<User>(query::user_id == user_id));
+            if (user == nullptr) {
+                trans.commit();
+                return UserMutationResult::not_found;
+            }
+            user->avatar_id(avatar_id);
+            _db->update(*user);
+            trans.commit();
+            *updated_user = std::move(user);
+            return UserMutationResult::updated;
+        } catch (const ::odb::object_changed&) {
+            if (attempt + 1 == kMaximumAttempts) {
+                IM_LOG_ERROR("并发更新用户头像重试耗尽 {}！", user_id);
+                return UserMutationResult::storage_error;
+            }
+        } catch (const std::exception& e) {
+            IM_LOG_ERROR("更新用户头像失败 {}:{}！", user_id, e.what());
+            return UserMutationResult::storage_error;
+        }
+    }
+    return UserMutationResult::storage_error;
+} // TryUpdateAvatarId：通过 ODB 乐观并发重试只修改头像文件 ID 并保留其他最新字段
+
 } // namespace im::user

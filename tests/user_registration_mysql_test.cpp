@@ -371,4 +371,51 @@ TEST_F(UserRegistrationMysqlTest, ConcurrentProfileFieldsPreserveBothUpdates) {
     EXPECT_EQ(final_profile.description, "并发签名");
 } // ConcurrentProfileFieldsPreserveBothUpdates：验证 ODB 乐观并发重试不会让昵称和签名互相覆盖
 
+TEST_F(UserRegistrationMysqlTest, ConcurrentAvatarAndDescriptionPreserveBothUpdates) {
+    auto first_repository = MakeRepository();
+    auto second_repository = MakeRepository();
+    ASSERT_EQ(
+        first_repository->CreateUser(
+            "avatar-race-user", "avatar_race", "encoded-password"),
+        im::user::CreateUserResult::created);
+
+    std::atomic<int> ready{0};
+    std::atomic<bool> start{false};
+    im::user::UserProfileUpdateResult avatar_result{};
+    im::user::UserProfileUpdateResult description_result{};
+    im::user::UserProfileRecord avatar_profile;
+    im::user::UserProfileRecord description_profile;
+    std::thread avatar_thread([&]() {
+        ready.fetch_add(1);
+        while (!start.load()) {
+            std::this_thread::yield();
+        }
+        avatar_result = first_repository->UpdateAvatarId(
+            "avatar-race-user", "avatar-concurrent", &avatar_profile);
+    });
+    std::thread description_thread([&]() {
+        ready.fetch_add(1);
+        while (!start.load()) {
+            std::this_thread::yield();
+        }
+        description_result = second_repository->UpdateDescription(
+            "avatar-race-user", "头像并发签名", &description_profile);
+    });
+    while (ready.load() != 2) {
+        std::this_thread::yield();
+    }
+    start.store(true);
+    avatar_thread.join();
+    description_thread.join();
+
+    EXPECT_EQ(avatar_result, im::user::UserProfileUpdateResult::updated);
+    EXPECT_EQ(description_result, im::user::UserProfileUpdateResult::updated);
+    im::user::UserProfileRecord final_profile;
+    ASSERT_EQ(
+        MakeRepository()->FindProfileById("avatar-race-user", &final_profile),
+        im::user::UserProfileLookupResult::found);
+    EXPECT_EQ(final_profile.avatar_id, "avatar-concurrent");
+    EXPECT_EQ(final_profile.description, "头像并发签名");
+} // ConcurrentAvatarAndDescriptionPreserveBothUpdates：验证头像和签名乐观并发更新不会互相覆盖
+
 } // namespace

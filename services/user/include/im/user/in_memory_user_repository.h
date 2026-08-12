@@ -40,6 +40,11 @@ public:
         const std::string& description,
         UserProfileRecord* updated_profile) override;
 
+    UserProfileUpdateResult UpdateAvatarId(
+        const std::string& user_id,
+        const std::string& avatar_id,
+        UserProfileRecord* updated_profile) override;
+
 private:
     struct StoredUser {
         UserProfileRecord profile;

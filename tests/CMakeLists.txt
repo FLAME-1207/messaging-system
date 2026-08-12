@@ -213,6 +213,32 @@ if(IM_ENABLE_BRPC AND IM_ENABLE_ETCD)
         DISCOVERY_MODE PRE_TEST
         PROPERTIES LABELS "brpc;rpc;etcd;file"
     )
+
+    if(TARGET im_user_avatar_file)
+        add_executable(im_user_avatar_file_tests
+            user_avatar_file_integration_test.cpp
+        )
+
+        target_link_libraries(im_user_avatar_file_tests
+            PRIVATE
+                im::user_avatar_file
+                im::file_service
+                im::storage
+                im::service
+                im::etcd
+                im::rpc_file_proto
+                im::logging
+                GTest::gtest
+        )
+
+        target_compile_options(
+            im_user_avatar_file_tests PRIVATE -Wall -Wextra -Wpedantic)
+
+        gtest_discover_tests(im_user_avatar_file_tests
+            DISCOVERY_MODE PRE_TEST
+            PROPERTIES LABELS "brpc;rpc;etcd;file;user;avatar"
+        )
+    endif()
 endif()
 
 if(IM_ODB_AVAILABLE)

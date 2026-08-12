@@ -77,6 +77,12 @@ public:
         const std::string& description,
         std::shared_ptr<User>* updated_user);
 
+    // TryUpdateAvatarId：乐观并发更新头像文件 ID 并返回最新用户对象
+    UserMutationResult TryUpdateAvatarId(
+        const std::string& user_id,
+        const std::string& avatar_id,
+        std::shared_ptr<User>* updated_user);
+
 private:
     std::shared_ptr<::odb::core::database> _db;
 };

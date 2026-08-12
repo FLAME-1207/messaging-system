@@ -1,6 +1,6 @@
 # 跨账号与新对话交接说明
 
-> 最近核对时间：2026-08-12。最近一次 Linux 稳定基线为 1A + 2A 用户资料元数据（CTest 140/140，0 失败，总耗时 26.95 秒，退出码 0）；下一唯一任务是用户头像查询与修改的课程只读核对。TTL + 网关心跳续约和 B Outbox 保留为项目后期优化。`myrealize.md` 仍是受保护的私人未跟踪文件。新对话必须以实际 `git status`、`git log` 和 `TASKS.md` 为准。
+> 最近核对时间：2026-08-12。最近一次 Linux 稳定基线为 1A + 2A 用户资料元数据（CTest 140/140，0 失败，总耗时 26.95 秒，退出码 0）；当前唯一任务是验证已实现的 1A + 2A 用户头像链路，目标 CTest 148/148。头像垃圾回收、TTL + 网关心跳续约和 B Outbox 保留为项目后期优化。`myrealize.md` 仍是受保护的私人未跟踪文件。新对话必须以实际 `git status`、`git log` 和 `TASKS.md` 为准。
 
 ## 1. 可直接粘贴到新对话的启动提示词
 
@@ -72,10 +72,10 @@ C:\Users\FLAME\Documents\基于微服务的即时通讯系统
 | Git 远程 | 私有 Gitee：`https://gitee.com/FLAME-1207/messaging-system.git` |
 | 最近 Linux 验收稳定节点 | 1A + 2A 用户资料元数据（CTest 140/140，0 失败，总耗时 26.95 秒，退出码 0） |
 | 最近课程协议代码节点 | `4b3f884 feat(proto): 实现实时通知notify协议` |
-| 最近完成实现 | 1A 严格批量资料查询与 2A MySQL 权威资料修改；已完成 Linux 正式验收 |
-| 当前唯一任务 | 阶段 4：用户头像查询与修改的课程只读核对 |
-| 当前分支 | 验收记录合并后应为 `master`；最终 HEAD 以实际 Git 为准 |
-| 工作树 | 跟踪文件应保持干净；仍会保留受保护的私人未跟踪文件 `myrealize.md`，以实际 Git 为准 |
+| 最近完成实现 | 1A + 2A 用户头像查询与修改；本地实现完成，等待 Linux 正式验收 |
+| 当前唯一任务 | 阶段 4：验证用户头像 CTest 148/148 |
+| 当前分支 | `feature/user-avatar`；基于 `master@483743f` |
+| 工作树 | 当前包含头像任务改动；仍保留受保护的私人未跟踪文件 `myrealize.md` |
 | Linux 仓库 | `~/git/messaging-system` |
 | Linux 环境 | Ubuntu 22.04.5、GCC 11.4.0、CMake 3.22.1 |
 | 服务器资源 | 2 核、约 1.9 GiB 内存、2 GiB Swap；构建并发最多 2 |
@@ -157,7 +157,7 @@ echo $?
 - `proto/base.proto`、`proto/rpc/{user,file,speech,transmite,message,friend,notify}.proto`：已通过 Linux 的公共与内部协议契约；
 - `services/user/`：已验收的真实注册、索引同步与 B1 登录实现；`services/speech/` 与 `services/file/`：已验收的低依赖服务；
 - `common/logging/`、`common/config/`、`common/id/`、`common/etcd/`、`common/channel/`、`common/service/`、`common/odb/`、`common/es/`、`common/redis/`：已接入并验收的公共与独立数据模块；
-- `tests/`：当前 Linux 稳定基线为 CTest 140/140；
+- `tests/`：当前 Linux 稳定基线为 CTest 140/140，头像分支正式目标为 148/148；
 - `scripts/linux/verify_project_brpc.sh`：正式 Linux 验收入口。
 
 ## 6. 已建立的关键技术理解
@@ -189,7 +189,7 @@ echo $?
 | Qt 6 | 已建立公共协议生成入口，尚未建立可运行应用、界面和网络调用骨架 | Windows 桌面客户端和最终演示 |
 | 短信 DMS / 语音 ASR | 不接入真实密钥 | 先使用可替换模拟实现，核心链路稳定后再评估真实 SDK |
 
-不要因为服务器上曾准备 RabbitMQ/AMQP-CPP 就提前开展消息业务；当前只读核对用户头像查询与修改，不提前编码手机号、短信、好友搜索、httplib 或 websocketpp。TTL + 网关心跳续约与 Transactional Outbox 保留为项目后期可靠性优化。
+不要因为服务器上曾准备 RabbitMQ/AMQP-CPP 就提前开展消息业务；当前只验证用户头像查询与修改，不提前编码手机号、短信、好友搜索、httplib 或 websocketpp。头像垃圾回收、TTL + 网关心跳续约与 Transactional Outbox 保留为项目后期可靠性优化。
 
 已经学习过、后续按使用点复习的常见接口与区别：
 
@@ -233,12 +233,12 @@ echo $?
 
 ## 10. 下一阶段建议路线
 
-ODB/MySQL、Elasticsearch 与 Redis 三项独立数据层、真实注册、注册后 ES 尽力同步、B1 + A 用户登录和 1A + 2A 资料元数据均已闭环，最近稳定基线为 CTest 140/140。下一阶段只读核对用户头像链路：
+ODB/MySQL、Elasticsearch 与 Redis 三项独立数据层、真实注册、注册后 ES 尽力同步、B1 + A 用户登录和 1A + 2A 资料元数据均已闭环，最近稳定基线为 CTest 140/140。当前头像实现已完成，下一步是：
 
-1. 读取老师固定提交中的 `SetUserAvatar`、资料查询头像补全与文件服务发现路径；
-2. 对照当前文件服务 RPC、Etcd/Channel、ODB `avatar_id` 和 ES 完整文档覆盖接口；
-3. 输出头像链路说明，冻结空头像、文件大小、跨服务失败和旧文件清理语义；
-4. 用户确认后再创建独立功能分支，不提前实现手机号、短信、网关或 Qt。
+1. 提交并推送 `feature/user-avatar`；
+2. 在 Ubuntu 22.04 强制实测 MySQL、Elasticsearch/IK、Redis、Etcd 与文件服务发现；
+3. 确认 CTest 148/148、相关门禁 36 项且退出码为 0；
+4. 记录结果后 fast-forward 合并，不提前实现手机号、短信、网关或 Qt。
 
 真实语音 SDK、RabbitMQ 和 HTTP/WebSocket 继续等待对应业务阶段，不与当前任务并行接入。Elasticsearch 理解题没有用户答案，继续保持未勾选，不能替用户补写。
 
@@ -257,7 +257,7 @@ ODB/MySQL、Elasticsearch 与 Redis 三项独立数据层、真实注册、注�
 - [ ] 已确认 `myrealize.md` 是受保护的私人未跟踪文件，不读取、不修改、不暂存；
 - [ ] 已区分“协议完成”“业务实现完成”“组件已接入”三种状态；
 - [x] 已确认当前 Linux 完整回归基线为 140/140，三项独立数据层、注册、索引同步、登录与资料元数据已闭环；
-- [x] 已确认当前唯一任务为用户头像查询与修改的课程只读核对，不提前编码手机号、网关、短信或 Qt；
+- [x] 已确认当前唯一任务为用户头像查询与修改的 148 项 Linux 验收，不提前编码手机号、网关、短信或 Qt；
 - [ ] 已确认 Linux 正式验证目录、构建并发全局最多为 2，ES/低内存验收使用 1；
 - [ ] 已说明当前小任务、明确不做项和验收标准；
 - [ ] 已确认 Redis 理解题由用户回答，未替用户伪造答案，且实现未超出独立数据层边界。

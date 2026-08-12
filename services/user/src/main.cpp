@@ -1,11 +1,14 @@
 #include "im/config/rpc_server_config.h"
 #include "im/es/es_client_factory.h"
 #include "im/es/user_index.h"
+#include "im/etcd/discovery.h"
 #include "im/logging/logger.h"
 #include "im/odb/database_factory.h"
 #include "im/redis/online_status_store.h"
 #include "im/redis/redis_client_factory.h"
 #include "im/redis/session_store.h"
+#include "im/rpc/channel.h"
+#include "im/user/brpc_user_avatar_storage.h"
 #include "im/user/odb_user_repository.h"
 #include "im/user/redis_user_login_state.h"
 #include "im/user/user_index_writer.h"
@@ -35,6 +38,9 @@ DEFINE_string(redis_host, "127.0.0.1", "Redis server host");
 DEFINE_int32(redis_port, 6379, "Redis server port");
 DEFINE_int32(redis_db, 0, "Redis database number");
 DEFINE_bool(redis_keep_alive, true, "Enable TCP keep-alive for Redis connections");
+DEFINE_string(registry_host, "http://127.0.0.1:2379", "Etcd service registry URL");
+DEFINE_string(base_service, "/service", "Etcd service discovery root");
+DEFINE_string(file_service, "/service/file_service", "File service discovery name");
 
 namespace {
 
@@ -141,6 +147,32 @@ std::shared_ptr<im::user::UserLoginState> CreateUserLoginState() {
     }
 } // CreateUserLoginState：校验 Redis 参数并组装原子在线抢占与会话存储适配器
 
+std::shared_ptr<im::user::UserAvatarStorage> CreateUserAvatarStorage(
+    im::etcd::Discovery::ptr* discovery) {
+    if (discovery == nullptr || FLAGS_registry_host.empty() ||
+        FLAGS_base_service.empty() || FLAGS_file_service.empty()) {
+        return nullptr;
+    }
+
+    auto service_manager = std::make_shared<im::rpc::ServiceManager>();
+    service_manager->declared(FLAGS_file_service);
+    const auto online_callback =
+        [service_manager](const std::string& key, const std::string& value) {
+            service_manager->onServiceOnline(key, value);
+        };
+    const auto offline_callback =
+        [service_manager](const std::string& key, const std::string& value) {
+            service_manager->onServiceOffline(key, value);
+        };
+    *discovery = std::make_shared<im::etcd::Discovery>(
+        FLAGS_registry_host,
+        FLAGS_base_service,
+        online_callback,
+        offline_callback);
+    return std::make_shared<im::user::BrpcUserAvatarStorage>(
+        std::move(service_manager), FLAGS_file_service);
+} // CreateUserAvatarStorage：订阅 Etcd 文件服务节点并组装头像 brpc 存储适配器
+
 } // namespace
 
 int main(int argc, char* argv[]) {
@@ -179,8 +211,19 @@ int main(int argc, char* argv[]) {
         im::logging::Shutdown();
         return EXIT_FAILURE;
     }
+    im::etcd::Discovery::ptr file_service_discovery;
+    auto user_avatar_storage = CreateUserAvatarStorage(&file_service_discovery);
+    if (user_avatar_storage == nullptr || file_service_discovery == nullptr) {
+        IM_LOG_ERROR("头像文件服务发现配置错误，请检查 registry_host、base_service 与 file_service 参数");
+        im::logging::Shutdown();
+        return EXIT_FAILURE;
+    }
     im::user::UserServiceImpl service(
-        repository, user_index_writer, user_login_state);
+        repository,
+        user_index_writer,
+        user_login_state,
+        nullptr,
+        user_avatar_storage);
     brpc::Server server;
     if (server.AddService(&service, brpc::SERVER_DOESNT_OWN_SERVICE) != 0) {
         IM_LOG_ERROR("用户 RPC 服务注册到 brpc Server 失败");

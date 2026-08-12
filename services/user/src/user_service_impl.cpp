@@ -11,6 +11,7 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <unordered_map>
 #include <unordered_set>
 #include <utility>
 #include <vector>
@@ -23,6 +24,7 @@ constexpr std::size_t kMaximumNicknameLength = 15U;
 constexpr std::size_t kMinimumPasswordLength = 6U;
 constexpr std::size_t kMaximumPasswordLength = 15U;
 constexpr std::size_t kMaximumDescriptionCodePoints = 64U;
+constexpr std::size_t kMaximumAvatarBytes = 2U * 1024U * 1024U;
 
 bool IsAsciiLetterOrDigit(char value) {
     const auto character = static_cast<unsigned char>(value);
@@ -141,7 +143,35 @@ void FillUserInfo(
     user_info->set_description(profile.description);
     user_info->set_phone(profile.phone);
     user_info->clear_avatar();
-} // FillUserInfo：把资料记录转换为当前元数据阶段的公共用户信息
+} // FillUserInfo：把资料记录转换为公共用户信息并由调用方按需补充头像
+
+bool DownloadSingleAvatar(
+    const std::string& request_id,
+    const UserProfileRecord& profile,
+    const std::shared_ptr<UserAvatarStorage>& storage,
+    bite_im::UserInfo* user_info) {
+    if (profile.avatar_id.empty()) {
+        return true;
+    }
+    if (storage == nullptr || user_info == nullptr) {
+        return false;
+    }
+
+    std::string avatar;
+    try {
+        if (!storage->Download(request_id, profile.avatar_id, &avatar)) {
+            return false;
+        }
+    } catch (const std::exception& exception) {
+        IM_LOG_ERROR("头像查询请求 {} 下载文件异常: {}", request_id, exception.what());
+        return false;
+    } catch (...) {
+        IM_LOG_ERROR("头像查询请求 {} 下载文件发生未知异常", request_id);
+        return false;
+    }
+    user_info->set_avatar(avatar);
+    return true;
+} // DownloadSingleAvatar：仅在头像 ID 非空时下载并填充单个用户头像
 
 void SyncProfileToIndex(
     const std::string& request_id,
@@ -180,11 +210,13 @@ UserServiceImpl::UserServiceImpl(
     std::shared_ptr<UserRepository> repository,
     std::shared_ptr<UserIndexWriter> user_index_writer,
     std::shared_ptr<UserLoginState> user_login_state,
-    std::shared_ptr<PasswordHasher> password_hasher)
+    std::shared_ptr<PasswordHasher> password_hasher,
+    std::shared_ptr<UserAvatarStorage> user_avatar_storage)
     : _repository(std::move(repository)),
       _user_index_writer(std::move(user_index_writer)),
       _user_login_state(std::move(user_login_state)),
-      _password_hasher(std::move(password_hasher)) {
+      _password_hasher(std::move(password_hasher)),
+      _user_avatar_storage(std::move(user_avatar_storage)) {
     if (_repository == nullptr) {
         throw std::invalid_argument("user repository must not be null");
     }
@@ -197,7 +229,7 @@ UserServiceImpl::UserServiceImpl(
     if (_password_hasher == nullptr) {
         _password_hasher = std::make_shared<PasswordHasher>();
     }
-} // UserServiceImpl：绑定用户仓储、索引、登录状态与密码处理器并补全安全默认实现
+} // UserServiceImpl：绑定用户仓储、索引、登录状态、密码与可选头像存储依赖
 
 void UserServiceImpl::UserRegister(
     google::protobuf::RpcController* controller,
@@ -358,10 +390,19 @@ void UserServiceImpl::GetUserInfo(
     }
 
     response->set_request_id(request->request_id());
+    FillUserInfo(profile, response->mutable_user_info());
+    if (!DownloadSingleAvatar(
+            request->request_id(),
+            profile,
+            _user_avatar_storage,
+            response->mutable_user_info())) {
+        response->clear_user_info();
+        SetProfileFailure(request->request_id(), "头像文件暂不可用", response);
+        return;
+    }
     response->set_success(true);
     response->clear_errmsg();
-    FillUserInfo(profile, response->mutable_user_info());
-} // GetUserInfo：按网关注入的可信用户 ID 返回单个资料元数据
+} // GetUserInfo：按可信用户 ID 返回资料并在头像 ID 非空时严格补全文件内容
 
 void UserServiceImpl::GetMultiUserInfo(
     google::protobuf::RpcController* controller,
@@ -397,15 +438,142 @@ void UserServiceImpl::GetMultiUserInfo(
         return;
     }
 
+    std::vector<std::string> avatar_ids;
+    std::unordered_set<std::string> seen_avatar_ids;
+    for (const auto& profile : profiles) {
+        if (!profile.avatar_id.empty() &&
+            seen_avatar_ids.insert(profile.avatar_id).second) {
+            avatar_ids.push_back(profile.avatar_id);
+        }
+    }
+
+    std::unordered_map<std::string, std::string> avatars;
+    if (!avatar_ids.empty()) {
+        bool downloaded = false;
+        try {
+            downloaded = _user_avatar_storage != nullptr &&
+                _user_avatar_storage->DownloadMany(
+                    request->request_id(), avatar_ids, &avatars);
+        } catch (const std::exception& exception) {
+            IM_LOG_ERROR(
+                "批量资料请求 {} 下载头像异常: {}",
+                request->request_id(),
+                exception.what());
+        } catch (...) {
+            IM_LOG_ERROR(
+                "批量资料请求 {} 下载头像发生未知异常",
+                request->request_id());
+        }
+        if (!downloaded || avatars.size() != avatar_ids.size()) {
+            SetProfileFailure(request->request_id(), "头像文件暂不可用", response);
+            return;
+        }
+        for (const auto& avatar_id : avatar_ids) {
+            if (avatars.find(avatar_id) == avatars.end()) {
+                SetProfileFailure(request->request_id(), "头像文件暂不可用", response);
+                return;
+            }
+        }
+    }
+
     auto* users_info = response->mutable_users_info();
     users_info->clear();
     for (const auto& profile : profiles) {
-        FillUserInfo(profile, &(*users_info)[profile.user_id]);
+        auto& user_info = (*users_info)[profile.user_id];
+        FillUserInfo(profile, &user_info);
+        if (!profile.avatar_id.empty()) {
+            user_info.set_avatar(avatars.at(profile.avatar_id));
+        }
     }
     response->set_request_id(request->request_id());
     response->set_success(true);
     response->clear_errmsg();
-} // GetMultiUserInfo：去重用户 ID 后按 1A 严格全命中语义返回资料映射
+} // GetMultiUserInfo：严格批查用户并用一次去重后的文件调用补全全部非空头像
+
+void UserServiceImpl::SetUserAvatar(
+    google::protobuf::RpcController* controller,
+    const bite_im::SetUserAvatarReq* request,
+    bite_im::SetUserAvatarRsp* response,
+    google::protobuf::Closure* done) {
+    brpc::ClosureGuard done_guard(done);
+    static_cast<void>(controller);
+
+    if (!request->has_user_id() || request->user_id().empty()) {
+        SetProfileFailure(request->request_id(), "用户身份无效", response);
+        return;
+    }
+    if (request->avatar().empty() ||
+        request->avatar().size() > kMaximumAvatarBytes) {
+        SetProfileFailure(request->request_id(), "头像大小不合法", response);
+        return;
+    }
+
+    UserProfileRecord current_profile;
+    const auto lookup_result =
+        _repository->FindProfileById(request->user_id(), &current_profile);
+    if (lookup_result == UserProfileLookupResult::not_found) {
+        SetProfileFailure(request->request_id(), "未找到用户信息", response);
+        return;
+    }
+    if (lookup_result == UserProfileLookupResult::storage_error) {
+        SetProfileFailure(request->request_id(), "资料服务暂不可用", response);
+        return;
+    }
+
+    std::string avatar_id;
+    bool uploaded = false;
+    try {
+        uploaded = _user_avatar_storage != nullptr &&
+            _user_avatar_storage->Upload(
+                request->request_id(),
+                request->user_id(),
+                request->avatar(),
+                &avatar_id);
+    } catch (const std::exception& exception) {
+        IM_LOG_ERROR("头像修改请求 {} 上传文件异常: {}", request->request_id(), exception.what());
+    } catch (...) {
+        IM_LOG_ERROR("头像修改请求 {} 上传文件发生未知异常", request->request_id());
+    }
+    if (!uploaded || avatar_id.empty()) {
+        SetProfileFailure(request->request_id(), "头像文件暂不可用", response);
+        return;
+    }
+
+    UserProfileRecord updated_profile;
+    const auto update_result = _repository->UpdateAvatarId(
+        request->user_id(), avatar_id, &updated_profile);
+    if (update_result == UserProfileUpdateResult::not_found) {
+        SetProfileFailure(request->request_id(), "未找到用户信息", response);
+        IM_LOG_WARN(
+            "头像修改请求 {} 上传文件 {} 后用户消失，文件待后续垃圾回收",
+            request->request_id(),
+            avatar_id);
+        return;
+    }
+    if (update_result != UserProfileUpdateResult::updated) {
+        SetProfileFailure(request->request_id(), "资料服务暂不可用", response);
+        IM_LOG_ERROR(
+            "头像修改请求 {} 上传文件 {} 后更新 MySQL 失败，文件待后续垃圾回收",
+            request->request_id(),
+            avatar_id);
+        return;
+    }
+
+    if (!current_profile.avatar_id.empty() &&
+        current_profile.avatar_id != avatar_id) {
+        IM_LOG_INFO(
+            "头像修改请求 {} 已把用户 {} 从旧文件 {} 切换到新文件 {}，旧文件待后续垃圾回收",
+            request->request_id(),
+            request->user_id(),
+            current_profile.avatar_id,
+            avatar_id);
+    }
+
+    SyncProfileToIndex(request->request_id(), updated_profile, _user_index_writer);
+    response->set_request_id(request->request_id());
+    response->set_success(true);
+    response->clear_errmsg();
+} // SetUserAvatar：按 1A 上传非空受限头像并以 MySQL 权威结果更新头像文件 ID
 
 void UserServiceImpl::SetUserNickname(
     google::protobuf::RpcController* controller,

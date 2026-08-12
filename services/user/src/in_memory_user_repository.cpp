@@ -135,4 +135,22 @@ UserProfileUpdateResult InMemoryUserRepository::UpdateDescription(
     return UserProfileUpdateResult::updated;
 } // UpdateDescription：只修改内存用户签名并保留其他资料字段
 
+UserProfileUpdateResult InMemoryUserRepository::UpdateAvatarId(
+    const std::string& user_id,
+    const std::string& avatar_id,
+    UserProfileRecord* updated_profile) {
+    if (updated_profile == nullptr) {
+        return UserProfileUpdateResult::storage_error;
+    }
+
+    std::lock_guard<std::mutex> lock(_mutex);
+    const auto iterator = _users_by_id.find(user_id);
+    if (iterator == _users_by_id.end()) {
+        return UserProfileUpdateResult::not_found;
+    }
+    iterator->second.profile.avatar_id = avatar_id;
+    *updated_profile = iterator->second.profile;
+    return UserProfileUpdateResult::updated;
+} // UpdateAvatarId：只修改内存用户头像文件 ID 并保留其他资料字段
+
 } // namespace im::user

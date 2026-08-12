@@ -170,16 +170,16 @@ if(IM_ENABLE_PROTOBUF)
     add_subdirectory(proto)
 endif()
 
+if(IM_ENABLE_ETCD)
+    add_subdirectory(common/etcd)
+endif()
+
 if(IM_ENABLE_BRPC)
     list(PREPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
     find_package(brpc REQUIRED)
     add_subdirectory(common/config)
     add_subdirectory(common/channel)
     add_subdirectory(services/user)
-endif()
-
-if(IM_ENABLE_ETCD)
-    add_subdirectory(common/etcd)
 endif()
 
 if(IM_ENABLE_BRPC AND IM_ENABLE_ETCD)

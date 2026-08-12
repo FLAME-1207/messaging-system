@@ -1,6 +1,7 @@
 #pragma once
 
 #include "im/user/password_hasher.h"
+#include "im/user/user_avatar_storage.h"
 #include "im/user/user_index_writer.h"
 #include "im/user/user_login_state.h"
 #include "im/user/user_repository.h"
@@ -16,7 +17,8 @@ public:
         std::shared_ptr<UserRepository> repository,
         std::shared_ptr<UserIndexWriter> user_index_writer,
         std::shared_ptr<UserLoginState> user_login_state,
-        std::shared_ptr<PasswordHasher> password_hasher = nullptr);
+        std::shared_ptr<PasswordHasher> password_hasher = nullptr,
+        std::shared_ptr<UserAvatarStorage> user_avatar_storage = nullptr);
 
     void UserRegister(
         google::protobuf::RpcController* controller,
@@ -42,6 +44,12 @@ public:
         bite_im::GetMultiUserInfoRsp* response,
         google::protobuf::Closure* done) override;
 
+    void SetUserAvatar(
+        google::protobuf::RpcController* controller,
+        const bite_im::SetUserAvatarReq* request,
+        bite_im::SetUserAvatarRsp* response,
+        google::protobuf::Closure* done) override;
+
     void SetUserNickname(
         google::protobuf::RpcController* controller,
         const bite_im::SetUserNicknameReq* request,
@@ -59,6 +67,7 @@ private:
     std::shared_ptr<UserIndexWriter> _user_index_writer;
     std::shared_ptr<UserLoginState> _user_login_state;
     std::shared_ptr<PasswordHasher> _password_hasher;
+    std::shared_ptr<UserAvatarStorage> _user_avatar_storage;
 };
 
 } // namespace im::user

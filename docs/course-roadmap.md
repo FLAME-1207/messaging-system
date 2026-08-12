@@ -80,9 +80,9 @@ Qt 客户端通过 HTTP 向网关发起请求，通过 WebSocket 接收通知；
 - 项目内 brpc 成功、失败和超时测试；
 - `UserRegister` 的昵称/密码校验、ODB/MySQL 持久化、PBKDF2 密码表示、数据库唯一索引和真实 RPC/MySQL 测试。
 
-`InMemoryUserRepository` 现在只作为快速 RPC 测试替身；正式用户服务已经组装 `DatabaseFactory -> UserTable -> OdbUserRepository`，并接入注册后 Elasticsearch 同步与 Redis B1 登录，但资料、网关和 Qt 仍未接入。因此当前状态应称为：
+`InMemoryUserRepository` 现在只作为快速 RPC 测试替身；正式用户服务已经组装 `DatabaseFactory -> UserTable -> OdbUserRepository`，并接入注册后 Elasticsearch 同步、Redis B1 登录、资料元数据与头像文件适配器，但手机号、网关和 Qt 仍未接入。因此当前状态应称为：
 
-> ODB/MySQL 真实注册、Elasticsearch 尽力同步、B1 + A 登录/会话与 1A + 2A 资料元数据已闭环；当前进入用户头像查询与修改的课程只读核对。
+> ODB/MySQL 真实注册、Elasticsearch 尽力同步、B1 + A 登录/会话与 1A + 2A 资料元数据已闭环；1A + 2A 头像实现已完成，等待 CTest 148/148 Linux 正式验收。
 
 ## 7. 从当前状态继续执行的顺序
 
@@ -137,6 +137,6 @@ Qt 客户端通过 HTTP 向网关发起请求，通过 WebSocket 接收通知；
 
 阶段 2 公共模块、阶段 3 低依赖服务、阶段 4 三项独立数据层、ODB/MySQL 真实注册、注册后 ES 同步、B1 + A 登录与资料元数据已全部闭环，最近 Linux 稳定基线为 140/140。当前唯一允许推进的任务是：
 
-> 阶段 4 用户头像查询与修改：只读核对 `SetUserAvatar`、资料查询时的文件下载补全、跨服务失败语义与旧头像清理边界，暂不实现手机号、短信、网关或 Qt。
+> 阶段 4 用户头像查询与修改：按 1A + 2A 验证 `SetUserAvatar`、资料查询时的文件下载补全、Etcd/Channel 文件服务发现与跨服务失败语义，正式目标 CTest 148/148。
 
-本任务不提前实现头像、手机号、短信、好友搜索、网关鉴权或 Qt 页面；Session/Status TTL + 网关心跳续约与 B Transactional Outbox 都保留为项目基本完成后的可靠性优化。
+本任务不提前实现手机号、短信、好友搜索、网关鉴权或 Qt 页面；头像删除/垃圾回收、Session/Status TTL + 网关心跳续约与 B Transactional Outbox 都保留为项目基本完成后的可靠性优化。

@@ -81,6 +81,11 @@ public:
         const std::string& user_id,
         const std::string& description,
         UserProfileRecord* updated_profile) = 0;
+
+    virtual UserProfileUpdateResult UpdateAvatarId(
+        const std::string& user_id,
+        const std::string& avatar_id,
+        UserProfileRecord* updated_profile) = 0;
 };
 
 } // namespace im::user

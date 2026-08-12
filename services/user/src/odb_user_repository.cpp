@@ -179,4 +179,21 @@ UserProfileUpdateResult OdbUserRepository::UpdateDescription(
     return MapMutationResult(result);
 } // UpdateDescription：通过 ODB 乐观更新签名并返回同步 Elasticsearch 所需的完整资料
 
+UserProfileUpdateResult OdbUserRepository::UpdateAvatarId(
+    const std::string& user_id,
+    const std::string& avatar_id,
+    UserProfileRecord* updated_profile) {
+    if (updated_profile == nullptr) {
+        return UserProfileUpdateResult::storage_error;
+    }
+
+    std::shared_ptr<User> updated_user;
+    const auto result = _user_table->TryUpdateAvatarId(
+        user_id, avatar_id, &updated_user);
+    if (result == UserMutationResult::updated && updated_user != nullptr) {
+        *updated_profile = MakeProfileRecord(*updated_user);
+    }
+    return MapMutationResult(result);
+} // UpdateAvatarId：通过 ODB 乐观更新头像文件 ID 并返回同步 Elasticsearch 所需的完整资料
+
 } // namespace im::user

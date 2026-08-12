@@ -1,5 +1,6 @@
 #include "im/user/in_memory_user_repository.h"
 #include "im/user/password_hasher.h"
+#include "im/user/user_avatar_storage.h"
 #include "im/user/user_index_writer.h"
 #include "im/user/user_login_state.h"
 #include "im/user/user_repository.h"
@@ -19,6 +20,7 @@
 #include <memory>
 #include <mutex>
 #include <string>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -128,6 +130,123 @@ private:
     std::string _session_id;
 };
 
+class ControlledUserAvatarStorage final : public im::user::UserAvatarStorage {
+public:
+    bool Upload(
+        const std::string& request_id,
+        const std::string& user_id,
+        const std::string& avatar,
+        std::string* file_id) override {
+        std::lock_guard<std::mutex> lock(_mutex);
+        ++_upload_count;
+        _last_request_id = request_id;
+        _last_user_id = user_id;
+        _last_avatar = avatar;
+        if (!_upload_result || file_id == nullptr) {
+            return false;
+        }
+        *file_id = _uploaded_file_id;
+        return true;
+    } // Upload：记录头像上传参数并返回测试指定的文件 ID 或失败
+
+    bool Download(
+        const std::string& request_id,
+        const std::string& file_id,
+        std::string* avatar) override {
+        std::lock_guard<std::mutex> lock(_mutex);
+        ++_download_count;
+        _last_request_id = request_id;
+        const auto iterator = _avatars.find(file_id);
+        if (!_download_result || avatar == nullptr || iterator == _avatars.end()) {
+            return false;
+        }
+        *avatar = iterator->second;
+        return true;
+    } // Download：记录单头像下载并从测试头像映射返回内容
+
+    bool DownloadMany(
+        const std::string& request_id,
+        const std::vector<std::string>& file_ids,
+        std::unordered_map<std::string, std::string>* avatars) override {
+        std::lock_guard<std::mutex> lock(_mutex);
+        ++_download_many_count;
+        _last_request_id = request_id;
+        _last_file_ids = file_ids;
+        if (!_download_result || avatars == nullptr) {
+            return false;
+        }
+        avatars->clear();
+        for (const auto& file_id : file_ids) {
+            const auto iterator = _avatars.find(file_id);
+            if (iterator != _avatars.end()) {
+                avatars->emplace(file_id, iterator->second);
+            }
+        }
+        return _download_many_result;
+    } // DownloadMany：记录去重文件 ID 并返回测试控制的完整或缺失头像映射
+
+    void avatar(const std::string& file_id, std::string value) {
+        std::lock_guard<std::mutex> lock(_mutex);
+        _avatars[file_id] = std::move(value);
+    } // avatar：登记测试下载接口可返回的头像内容
+
+    void upload_result(bool value, std::string file_id = "avatar-new") {
+        std::lock_guard<std::mutex> lock(_mutex);
+        _upload_result = value;
+        _uploaded_file_id = std::move(file_id);
+    } // upload_result：设置头像上传结果和成功时生成的文件 ID
+
+    void download_result(bool value) {
+        std::lock_guard<std::mutex> lock(_mutex);
+        _download_result = value;
+    } // download_result：设置单个和批量头像下载是否允许成功
+
+    void download_many_result(bool value) {
+        std::lock_guard<std::mutex> lock(_mutex);
+        _download_many_result = value;
+    } // download_many_result：设置批量下载在头像可能缺失时返回的总体结果
+
+    int upload_count() const {
+        std::lock_guard<std::mutex> lock(_mutex);
+        return _upload_count;
+    } // upload_count：返回头像上传调用次数
+
+    int download_count() const {
+        std::lock_guard<std::mutex> lock(_mutex);
+        return _download_count;
+    } // download_count：返回单头像下载调用次数
+
+    int download_many_count() const {
+        std::lock_guard<std::mutex> lock(_mutex);
+        return _download_many_count;
+    } // download_many_count：返回批量头像下载调用次数
+
+    std::vector<std::string> last_file_ids() const {
+        std::lock_guard<std::mutex> lock(_mutex);
+        return _last_file_ids;
+    } // last_file_ids：返回最近批量下载收到的头像文件 ID
+
+    std::string last_avatar() const {
+        std::lock_guard<std::mutex> lock(_mutex);
+        return _last_avatar;
+    } // last_avatar：返回最近上传的二进制头像内容
+
+private:
+    mutable std::mutex _mutex;
+    bool _upload_result{true};
+    bool _download_result{true};
+    bool _download_many_result{true};
+    int _upload_count{0};
+    int _download_count{0};
+    int _download_many_count{0};
+    std::string _uploaded_file_id{"avatar-new"};
+    std::string _last_request_id;
+    std::string _last_user_id;
+    std::string _last_avatar;
+    std::vector<std::string> _last_file_ids;
+    std::unordered_map<std::string, std::string> _avatars;
+};
+
 int FindAvailableUserServicePort() {
     const int socket_fd = ::socket(AF_INET, SOCK_STREAM, 0);
     if (socket_fd < 0) {
@@ -198,16 +317,30 @@ public:
         std::shared_ptr<im::user::UserRepository> repository,
         std::shared_ptr<im::user::UserIndexWriter> user_index_writer,
         std::shared_ptr<im::user::UserLoginState> user_login_state)
+        : RunningUserService(
+              std::move(repository),
+              std::move(user_index_writer),
+              std::move(user_login_state),
+              nullptr) {
+    } // RunningUserService：创建不需要头像文件调用的用户 RPC 测试服务
+
+    RunningUserService(
+        std::shared_ptr<im::user::UserRepository> repository,
+        std::shared_ptr<im::user::UserIndexWriter> user_index_writer,
+        std::shared_ptr<im::user::UserLoginState> user_login_state,
+        std::shared_ptr<im::user::UserAvatarStorage> user_avatar_storage)
         : _repository(std::move(repository)),
           _user_index_writer(std::move(user_index_writer)),
           _user_login_state(std::move(user_login_state)),
+          _user_avatar_storage(std::move(user_avatar_storage)),
           _password_hasher(std::make_shared<im::user::PasswordHasher>(1000U)),
           _service(
               _repository,
               _user_index_writer,
               _user_login_state,
-              _password_hasher) {
-    } // RunningUserService：创建使用指定依赖和低迭代哈希器的 RPC 测试服务
+              _password_hasher,
+              _user_avatar_storage) {
+    } // RunningUserService：创建使用指定依赖、头像存储和低迭代哈希器的 RPC 测试服务
 
     ~RunningUserService() {
         Stop();
@@ -255,6 +388,7 @@ private:
     std::shared_ptr<im::user::UserRepository> _repository;
     std::shared_ptr<im::user::UserIndexWriter> _user_index_writer;
     std::shared_ptr<im::user::UserLoginState> _user_login_state;
+    std::shared_ptr<im::user::UserAvatarStorage> _user_avatar_storage;
     std::shared_ptr<im::user::PasswordHasher> _password_hasher;
     im::user::UserServiceImpl _service;
     brpc::Server _server;
@@ -389,6 +523,24 @@ public:
             : _profile_update_result;
     } // UpdateDescription：记录签名修改并返回测试指定的修改结果和完整资料
 
+    im::user::UserProfileUpdateResult UpdateAvatarId(
+        const std::string& user_id,
+        const std::string& avatar_id,
+        im::user::UserProfileRecord* updated_profile) override {
+        std::lock_guard<std::mutex> lock(_mutex);
+        ++_avatar_update_count;
+        _last_user_id = user_id;
+        _last_avatar_id = avatar_id;
+        if (_profile_update_result == im::user::UserProfileUpdateResult::updated &&
+            updated_profile != nullptr) {
+            *updated_profile = _updated_profile;
+            updated_profile->avatar_id = avatar_id;
+        }
+        return updated_profile == nullptr
+            ? im::user::UserProfileUpdateResult::storage_error
+            : _profile_update_result;
+    } // UpdateAvatarId：记录头像文件 ID 修改并返回测试指定的完整资料
+
     void lookup_result(im::user::NicknameLookupResult result) {
         _lookup_result = result;
     } // lookup_result：设置预查询阶段应返回的测试结果
@@ -452,6 +604,16 @@ public:
         return _last_password_value;
     } // last_password_value：返回最近一次创建请求记录的密码表示
 
+    int avatar_update_count() const {
+        std::lock_guard<std::mutex> lock(_mutex);
+        return _avatar_update_count;
+    } // avatar_update_count：返回头像文件 ID 更新调用次数
+
+    std::string last_avatar_id() const {
+        std::lock_guard<std::mutex> lock(_mutex);
+        return _last_avatar_id;
+    } // last_avatar_id：返回最近写入仓储的头像文件 ID
+
 private:
     mutable std::mutex _mutex;
     im::user::NicknameLookupResult _lookup_result{
@@ -469,11 +631,13 @@ private:
     im::user::UserProfileRecord _profile_record;
     std::vector<im::user::UserProfileRecord> _profile_records;
     im::user::UserProfileRecord _updated_profile;
+    int _avatar_update_count{0};
     std::vector<std::string> _last_user_ids;
     std::string _last_user_id;
     std::string _last_nickname;
     std::string _last_description;
     std::string _last_password_value;
+    std::string _last_avatar_id;
 };
 
 TEST(UserRegistrationRpcTest, RegistersValidNickname) {
@@ -760,7 +924,14 @@ TEST(UserProfileRpcTest, GetsSingleProfileOnlyWithTrustedUserId) {
     auto repository = std::make_shared<ControlledUserRepository>();
     repository->profile_record({
         "profile-user-1", "alice_11", "你好", "13800138000", "avatar-1"});
-    RunningUserService server(repository);
+    auto avatar_storage = std::make_shared<ControlledUserAvatarStorage>();
+    const std::string expected_avatar("A\0B", 3U);
+    avatar_storage->avatar("avatar-1", expected_avatar);
+    RunningUserService server(
+        repository,
+        std::make_shared<ControlledUserIndexWriter>(),
+        std::make_shared<ControlledUserLoginState>(),
+        avatar_storage);
     ASSERT_TRUE(server.Start());
 
     brpc::Channel channel;
@@ -793,7 +964,8 @@ TEST(UserProfileRpcTest, GetsSingleProfileOnlyWithTrustedUserId) {
     EXPECT_EQ(response.user_info().nickname(), "alice_11");
     EXPECT_EQ(response.user_info().description(), "你好");
     EXPECT_EQ(response.user_info().phone(), "13800138000");
-    EXPECT_TRUE(response.user_info().avatar().empty());
+    EXPECT_EQ(response.user_info().avatar(), expected_avatar);
+    EXPECT_EQ(avatar_storage->download_count(), 1);
 
     repository->profile_lookup_result(im::user::UserProfileLookupResult::not_found);
     bite_im::GetUserInfoRsp not_found_response;
@@ -813,11 +985,16 @@ TEST(UserProfileRpcTest, GetsSingleProfileOnlyWithTrustedUserId) {
     ASSERT_FALSE(storage_controller.Failed());
     EXPECT_FALSE(storage_response.success());
     EXPECT_EQ(storage_response.errmsg(), "资料服务暂不可用");
-} // GetsSingleProfileOnlyWithTrustedUserId：验证 Session 不能替代网关注入身份且资料元数据正确返回
+} // GetsSingleProfileOnlyWithTrustedUserId：验证可信身份资料查询会按头像 ID 补全二进制内容
 
 TEST(UserProfileRpcTest, DeduplicatesBatchAndFailsWhenAnyDistinctUserIsMissing) {
     auto repository = std::make_shared<ControlledUserRepository>();
-    RunningUserService server(repository);
+    auto avatar_storage = std::make_shared<ControlledUserAvatarStorage>();
+    RunningUserService server(
+        repository,
+        std::make_shared<ControlledUserIndexWriter>(),
+        std::make_shared<ControlledUserLoginState>(),
+        avatar_storage);
     ASSERT_TRUE(server.Start());
 
     brpc::Channel channel;
@@ -849,6 +1026,7 @@ TEST(UserProfileRpcTest, DeduplicatesBatchAndFailsWhenAnyDistinctUserIsMissing) 
     ASSERT_TRUE(response.success()) << response.errmsg();
     EXPECT_EQ(response.users_info_size(), 2);
     ASSERT_EQ(repository->last_user_ids().size(), 2U);
+    EXPECT_EQ(avatar_storage->download_many_count(), 0);
 
     repository->profile_lookup_result(im::user::UserProfileLookupResult::not_found);
     bite_im::GetMultiUserInfoRsp missing_response;
@@ -871,6 +1049,221 @@ TEST(UserProfileRpcTest, DeduplicatesBatchAndFailsWhenAnyDistinctUserIsMissing) 
     EXPECT_EQ(storage_response.errmsg(), "资料服务暂不可用");
     EXPECT_EQ(storage_response.users_info_size(), 0);
 } // DeduplicatesBatchAndFailsWhenAnyDistinctUserIsMissing：验证重复 ID 去重且 1A 缺失语义整批失败
+
+TEST(UserAvatarRpcTest, RejectsMissingIdentityEmptyAndOversizedAvatarBeforeUpload) {
+    auto repository = std::make_shared<ControlledUserRepository>();
+    repository->profile_record({"avatar-user-1", "avatar_1", "", "", ""});
+    auto avatar_storage = std::make_shared<ControlledUserAvatarStorage>();
+    RunningUserService server(
+        repository,
+        std::make_shared<ControlledUserIndexWriter>(),
+        std::make_shared<ControlledUserLoginState>(),
+        avatar_storage);
+    ASSERT_TRUE(server.Start());
+
+    brpc::Channel channel;
+    ASSERT_TRUE(InitializeUserServiceChannel(&channel, server.port()));
+    bite_im::UserService_Stub stub(&channel);
+
+    bite_im::SetUserAvatarReq request;
+    request.set_request_id("avatar-invalid");
+    bite_im::SetUserAvatarRsp response;
+    brpc::Controller controller;
+    stub.SetUserAvatar(&controller, &request, &response, nullptr);
+    ASSERT_FALSE(controller.Failed());
+    EXPECT_FALSE(response.success());
+    EXPECT_EQ(response.errmsg(), "用户身份无效");
+
+    request.set_user_id("avatar-user-1");
+    bite_im::SetUserAvatarRsp empty_response;
+    brpc::Controller empty_controller;
+    stub.SetUserAvatar(&empty_controller, &request, &empty_response, nullptr);
+    ASSERT_FALSE(empty_controller.Failed());
+    EXPECT_FALSE(empty_response.success());
+    EXPECT_EQ(empty_response.errmsg(), "头像大小不合法");
+
+    request.set_avatar(std::string(2U * 1024U * 1024U + 1U, 'x'));
+    bite_im::SetUserAvatarRsp oversized_response;
+    brpc::Controller oversized_controller;
+    stub.SetUserAvatar(
+        &oversized_controller, &request, &oversized_response, nullptr);
+    ASSERT_FALSE(oversized_controller.Failed());
+    EXPECT_FALSE(oversized_response.success());
+    EXPECT_EQ(oversized_response.errmsg(), "头像大小不合法");
+    EXPECT_EQ(avatar_storage->upload_count(), 0);
+    EXPECT_EQ(repository->avatar_update_count(), 0);
+} // RejectsMissingIdentityEmptyAndOversizedAvatarBeforeUpload：验证 1A 身份与头像大小边界在文件调用前拒绝
+
+TEST(UserAvatarRpcTest, UpdatesMysqlAndKeepsSuccessWhenIndexSyncFails) {
+    auto repository = std::make_shared<ControlledUserRepository>();
+    repository->profile_record({
+        "avatar-user-2", "avatar_2", "签名", "13800138000", "avatar-old"});
+    repository->updated_profile({
+        "avatar-user-2", "avatar_2", "签名", "13800138000", "avatar-old"});
+    auto avatar_storage = std::make_shared<ControlledUserAvatarStorage>();
+    avatar_storage->upload_result(true, "avatar-new");
+    auto index_writer = std::make_shared<ControlledUserIndexWriter>();
+    index_writer->append_result(false);
+    RunningUserService server(
+        repository,
+        index_writer,
+        std::make_shared<ControlledUserLoginState>(),
+        avatar_storage);
+    ASSERT_TRUE(server.Start());
+
+    brpc::Channel channel;
+    ASSERT_TRUE(InitializeUserServiceChannel(&channel, server.port()));
+    bite_im::UserService_Stub stub(&channel);
+    bite_im::SetUserAvatarReq request;
+    request.set_request_id("avatar-update");
+    request.set_user_id("avatar-user-2");
+    const std::string avatar("PNG\0DATA", 8U);
+    request.set_avatar(avatar);
+    bite_im::SetUserAvatarRsp response;
+    brpc::Controller controller;
+    stub.SetUserAvatar(&controller, &request, &response, nullptr);
+    ASSERT_FALSE(controller.Failed());
+    EXPECT_TRUE(response.success()) << response.errmsg();
+    EXPECT_EQ(avatar_storage->upload_count(), 1);
+    EXPECT_EQ(avatar_storage->last_avatar(), avatar);
+    EXPECT_EQ(repository->avatar_update_count(), 1);
+    EXPECT_EQ(repository->last_avatar_id(), "avatar-new");
+    EXPECT_EQ(index_writer->append_count(), 1);
+    EXPECT_EQ(index_writer->avatar_id(), "avatar-new");
+} // UpdatesMysqlAndKeepsSuccessWhenIndexSyncFails：验证头像上传后以 MySQL 成功为准并尽力同步 ES
+
+TEST(UserAvatarRpcTest, HandlesMissingUserUploadFailureAndMysqlFailure) {
+    auto repository = std::make_shared<ControlledUserRepository>();
+    auto avatar_storage = std::make_shared<ControlledUserAvatarStorage>();
+    RunningUserService server(
+        repository,
+        std::make_shared<ControlledUserIndexWriter>(),
+        std::make_shared<ControlledUserLoginState>(),
+        avatar_storage);
+    ASSERT_TRUE(server.Start());
+
+    brpc::Channel channel;
+    ASSERT_TRUE(InitializeUserServiceChannel(&channel, server.port()));
+    bite_im::UserService_Stub stub(&channel);
+    bite_im::SetUserAvatarReq request;
+    request.set_request_id("avatar-missing-user");
+    request.set_user_id("avatar-user-3");
+    request.set_avatar("data");
+    bite_im::SetUserAvatarRsp missing_response;
+    brpc::Controller missing_controller;
+    stub.SetUserAvatar(
+        &missing_controller, &request, &missing_response, nullptr);
+    ASSERT_FALSE(missing_controller.Failed());
+    EXPECT_FALSE(missing_response.success());
+    EXPECT_EQ(missing_response.errmsg(), "未找到用户信息");
+    EXPECT_EQ(avatar_storage->upload_count(), 0);
+
+    repository->profile_record({"avatar-user-3", "avatar_3", "", "", ""});
+    avatar_storage->upload_result(false);
+    bite_im::SetUserAvatarRsp upload_response;
+    brpc::Controller upload_controller;
+    stub.SetUserAvatar(&upload_controller, &request, &upload_response, nullptr);
+    ASSERT_FALSE(upload_controller.Failed());
+    EXPECT_FALSE(upload_response.success());
+    EXPECT_EQ(upload_response.errmsg(), "头像文件暂不可用");
+    EXPECT_EQ(avatar_storage->upload_count(), 1);
+    EXPECT_EQ(repository->avatar_update_count(), 0);
+
+    avatar_storage->upload_result(true, "orphan-avatar");
+    repository->profile_update_result(
+        im::user::UserProfileUpdateResult::storage_error);
+    bite_im::SetUserAvatarRsp mysql_response;
+    brpc::Controller mysql_controller;
+    stub.SetUserAvatar(&mysql_controller, &request, &mysql_response, nullptr);
+    ASSERT_FALSE(mysql_controller.Failed());
+    EXPECT_FALSE(mysql_response.success());
+    EXPECT_EQ(mysql_response.errmsg(), "资料服务暂不可用");
+    EXPECT_EQ(avatar_storage->upload_count(), 2);
+    EXPECT_EQ(repository->avatar_update_count(), 1);
+} // HandlesMissingUserUploadFailureAndMysqlFailure：验证用户缺失、上传故障和上传后 MySQL 故障的安全边界
+
+TEST(UserAvatarRpcTest, StrictlyFailsWhenReferencedAvatarCannotBeDownloaded) {
+    auto repository = std::make_shared<ControlledUserRepository>();
+    repository->profile_record({
+        "avatar-user-4", "avatar_4", "", "", "missing-avatar"});
+    auto avatar_storage = std::make_shared<ControlledUserAvatarStorage>();
+    RunningUserService server(
+        repository,
+        std::make_shared<ControlledUserIndexWriter>(),
+        std::make_shared<ControlledUserLoginState>(),
+        avatar_storage);
+    ASSERT_TRUE(server.Start());
+
+    brpc::Channel channel;
+    ASSERT_TRUE(InitializeUserServiceChannel(&channel, server.port()));
+    bite_im::UserService_Stub stub(&channel);
+    bite_im::GetUserInfoReq request;
+    request.set_request_id("avatar-download-missing");
+    request.set_user_id("avatar-user-4");
+    bite_im::GetUserInfoRsp response;
+    brpc::Controller controller;
+    stub.GetUserInfo(&controller, &request, &response, nullptr);
+    ASSERT_FALSE(controller.Failed());
+    EXPECT_FALSE(response.success());
+    EXPECT_EQ(response.errmsg(), "头像文件暂不可用");
+    EXPECT_FALSE(response.has_user_info());
+} // StrictlyFailsWhenReferencedAvatarCannotBeDownloaded：验证非空头像引用缺失不会被伪装成默认头像
+
+TEST(UserAvatarRpcTest, DeduplicatesBatchAvatarDownloadAndRejectsPartialMap) {
+    auto repository = std::make_shared<ControlledUserRepository>();
+    repository->profile_records({
+        {"avatar-user-5", "avatar_5", "", "", "shared-avatar"},
+        {"avatar-user-6", "avatar_6", "", "", "shared-avatar"},
+        {"avatar-user-7", "avatar_7", "", "", ""}});
+    auto avatar_storage = std::make_shared<ControlledUserAvatarStorage>();
+    const std::string shared_avatar("A\0B", 3U);
+    avatar_storage->avatar("shared-avatar", shared_avatar);
+    RunningUserService server(
+        repository,
+        std::make_shared<ControlledUserIndexWriter>(),
+        std::make_shared<ControlledUserLoginState>(),
+        avatar_storage);
+    ASSERT_TRUE(server.Start());
+
+    brpc::Channel channel;
+    ASSERT_TRUE(InitializeUserServiceChannel(&channel, server.port()));
+    bite_im::UserService_Stub stub(&channel);
+    bite_im::GetMultiUserInfoReq request;
+    request.set_request_id("avatar-batch");
+    request.add_users_id("avatar-user-5");
+    request.add_users_id("avatar-user-6");
+    request.add_users_id("avatar-user-7");
+    bite_im::GetMultiUserInfoRsp response;
+    brpc::Controller controller;
+    stub.GetMultiUserInfo(&controller, &request, &response, nullptr);
+    ASSERT_FALSE(controller.Failed());
+    ASSERT_TRUE(response.success()) << response.errmsg();
+    ASSERT_EQ(avatar_storage->last_file_ids().size(), 1U);
+    EXPECT_EQ(avatar_storage->last_file_ids()[0], "shared-avatar");
+    EXPECT_EQ(response.users_info().at("avatar-user-5").avatar(), shared_avatar);
+    EXPECT_EQ(response.users_info().at("avatar-user-6").avatar(), shared_avatar);
+    EXPECT_TRUE(response.users_info().at("avatar-user-7").avatar().empty());
+
+    auto partial_storage = std::make_shared<ControlledUserAvatarStorage>();
+    partial_storage->download_many_result(true);
+    RunningUserService partial_server(
+        repository,
+        std::make_shared<ControlledUserIndexWriter>(),
+        std::make_shared<ControlledUserLoginState>(),
+        partial_storage);
+    ASSERT_TRUE(partial_server.Start());
+    brpc::Channel partial_channel;
+    ASSERT_TRUE(InitializeUserServiceChannel(&partial_channel, partial_server.port()));
+    bite_im::UserService_Stub partial_stub(&partial_channel);
+    bite_im::GetMultiUserInfoRsp partial_response;
+    brpc::Controller partial_controller;
+    partial_stub.GetMultiUserInfo(
+        &partial_controller, &request, &partial_response, nullptr);
+    ASSERT_FALSE(partial_controller.Failed());
+    EXPECT_FALSE(partial_response.success());
+    EXPECT_EQ(partial_response.errmsg(), "头像文件暂不可用");
+    EXPECT_EQ(partial_response.users_info_size(), 0);
+} // DeduplicatesBatchAvatarDownloadAndRejectsPartialMap：验证批量头像去重且任一文件缺失时整批失败
 
 TEST(UserProfileRpcTest, UpdatesNicknameAndKeepsMysqlSuccessWhenIndexFails) {
     auto repository = std::make_shared<ControlledUserRepository>();
