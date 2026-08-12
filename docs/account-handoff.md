@@ -1,6 +1,6 @@
 # 跨账号与新对话交接说明
 
-> 最近核对时间：2026-08-11。最近一次 Linux 稳定基线为 B1 原子在线抢占与 A 无 TTL 用户登录（CTest 133/133，0 失败，总耗时 24.05 秒，退出码 0）；`feature/user-profile` 已按 1A + 2A 实现资料元数据链路，等待 Ubuntu 140 项正式验收。TTL + 网关心跳续约和 B Outbox 保留为项目后期优化。`myrealize.md` 仍是受保护的私人未跟踪文件。新对话必须以实际 `git status`、`git log` 和 `TASKS.md` 为准。
+> 最近核对时间：2026-08-12。最近一次 Linux 稳定基线为 1A + 2A 用户资料元数据（CTest 140/140，0 失败，总耗时 26.95 秒，退出码 0）；下一唯一任务是用户头像查询与修改的课程只读核对。TTL + 网关心跳续约和 B Outbox 保留为项目后期优化。`myrealize.md` 仍是受保护的私人未跟踪文件。新对话必须以实际 `git status`、`git log` 和 `TASKS.md` 为准。
 
 ## 1. 可直接粘贴到新对话的启动提示词
 
@@ -20,9 +20,9 @@ C:\Users\FLAME\Documents\基于微服务的即时通讯系统
    git status --short --branch
    git log -5 --oneline --decorate
 4. 检查 TASKS.md 中用户、Codex 和另一个 AI 的职责，确认没有文件范围冲突。
-5. 用简体中文向我报告：当前分支和 HEAD、跟踪文件是否干净、受保护的 `myrealize.md`、最近完成的 B1 + A 登录 133 项 Linux 基线、尚未实现的业务边界和下一项唯一小任务。若提示词、文档和仓库事实不一致，以仓库为准并明确指出差异。
+5. 用简体中文向我报告：当前分支和 HEAD、跟踪文件是否干净、受保护的 `myrealize.md`、最近完成的用户资料元数据 140 项 Linux 基线、尚未实现的业务边界和下一项唯一小任务。若提示词、文档和仓库事实不一致，以仓库为准并明确指出差异。
 6. 第一次回复到此停止：只能核对 Git、TASKS、真实进度和下一项任务；不要讲解新协议，不要修改文件、安装依赖、编码、切换/创建分支、暂存、提交或推送。
-7. 等我确认后再继续。不要重做已完成的协议、网关整理、`client/qt/` 生成入口、UUID、Etcd、Channel、服务骨架、语音模拟、文件服务、ODB/MySQL、Elasticsearch 用户索引、Redis 独立数据层、真实注册、注册索引同步或 B1 + A 登录；当前只实现并验收资料元数据，不提前编码头像、手机号、网关、短信或 Qt。
+7. 等我确认后再继续。不要重做已完成的协议、网关整理、`client/qt/` 生成入口、UUID、Etcd、Channel、服务骨架、语音模拟、文件服务、ODB/MySQL、Elasticsearch 用户索引、Redis 独立数据层、真实注册、注册索引同步、B1 + A 登录或资料元数据；当前只核对用户头像链路，不提前编码手机号、网关、短信或 Qt。
 
 固定协作方式：
 
@@ -70,12 +70,12 @@ C:\Users\FLAME\Documents\基于微服务的即时通讯系统
 |---|---|
 | Windows 工作区 | `C:\Users\FLAME\Documents\基于微服务的即时通讯系统` |
 | Git 远程 | 私有 Gitee：`https://gitee.com/FLAME-1207/messaging-system.git` |
-| 最近 Linux 验收稳定节点 | B1 + A 用户登录（CTest 133/133，0 失败，总耗时 24.05 秒，退出码 0） |
+| 最近 Linux 验收稳定节点 | 1A + 2A 用户资料元数据（CTest 140/140，0 失败，总耗时 26.95 秒，退出码 0） |
 | 最近课程协议代码节点 | `4b3f884 feat(proto): 实现实时通知notify协议` |
-| 最近完成实现 | B1 原子在线抢占与 A 无 TTL 用户登录；Redis 标签 5 项，已完成 Linux 正式验收 |
-| 当前唯一任务 | 阶段 4：完成 1A + 2A 用户资料元数据的 Ubuntu 140 项正式验收 |
-| 当前分支 | `feature/user-profile`，基于 `master@a8dea1f`；最终 HEAD 以实际 Git 为准 |
-| 工作树 | 资料实现和测试等待提交；仍会保留受保护的私人未跟踪文件 `myrealize.md`，以实际 Git 为准 |
+| 最近完成实现 | 1A 严格批量资料查询与 2A MySQL 权威资料修改；已完成 Linux 正式验收 |
+| 当前唯一任务 | 阶段 4：用户头像查询与修改的课程只读核对 |
+| 当前分支 | 验收记录合并后应为 `master`；最终 HEAD 以实际 Git 为准 |
+| 工作树 | 跟踪文件应保持干净；仍会保留受保护的私人未跟踪文件 `myrealize.md`，以实际 Git 为准 |
 | Linux 仓库 | `~/git/messaging-system` |
 | Linux 环境 | Ubuntu 22.04.5、GCC 11.4.0、CMake 3.22.1 |
 | 服务器资源 | 2 核、约 1.9 GiB 内存、2 GiB Swap；构建并发最多 2 |
@@ -112,8 +112,9 @@ C:\Users\FLAME\Documents\基于微服务的即时通讯系统
 | ODB/MySQL 真实注册与 B1 密码存储 | `635602a` + `356b219` 测试计数修复 | 本次验收记录 | CTest 124/124，0 失败，总耗时 28.83 秒；相关测试 13 项 |
 | 注册后 Elasticsearch 尽力同步 | `2766a82` | 本次验收记录 | CTest 126/126，0 失败，总耗时 25.34 秒，退出码 0；相关测试 15 项 |
 | B1 + A 用户登录 | `0459334` | 本次验收记录 | CTest 133/133，0 失败，总耗时 24.05 秒，退出码 0；Redis 5 项 |
+| 1A + 2A 用户资料元数据 | `ad265c1` + `8339504` 测试修复 | 本次验收记录 | CTest 140/140，0 失败，总耗时 26.95 秒，退出码 0；brpc 49 项 |
 
-当前 133 项测试包括基础/配置、Protobuf/Echo、真实 brpc、ODB/MySQL 用户注册与登录、密码安全、注册后 ES 同步、Redis B1 并发抢占、协议契约、UUID、Etcd、Channel、服务骨架、语音模拟、文件服务和 Elasticsearch 用户索引；最新正式回归中的 `brpc` 标签 42 项、`es` 4 项、`odb` 4 项、`redis` 5 项。
+当前 140 项测试包括基础/配置、Protobuf/Echo、真实 brpc、ODB/MySQL 用户注册/登录/资料、乐观并发更新、密码安全、注册与资料 ES 同步、Redis B1 并发抢占、协议契约、UUID、Etcd、Channel、服务骨架、语音模拟、文件服务和 Elasticsearch 用户索引；最新正式回归中的 `brpc` 标签 49 项、`es` 4 项、`odb` 4 项、`redis` 5 项。
 
 正式 Linux 验证命令是：
 
@@ -156,7 +157,7 @@ echo $?
 - `proto/base.proto`、`proto/rpc/{user,file,speech,transmite,message,friend,notify}.proto`：已通过 Linux 的公共与内部协议契约；
 - `services/user/`：已验收的真实注册、索引同步与 B1 登录实现；`services/speech/` 与 `services/file/`：已验收的低依赖服务；
 - `common/logging/`、`common/config/`、`common/id/`、`common/etcd/`、`common/channel/`、`common/service/`、`common/odb/`、`common/es/`、`common/redis/`：已接入并验收的公共与独立数据模块；
-- `tests/`：当前 Linux 稳定基线为 CTest 133/133；
+- `tests/`：当前 Linux 稳定基线为 CTest 140/140；
 - `scripts/linux/verify_project_brpc.sh`：正式 Linux 验收入口。
 
 ## 6. 已建立的关键技术理解
@@ -188,7 +189,7 @@ echo $?
 | Qt 6 | 已建立公共协议生成入口，尚未建立可运行应用、界面和网络调用骨架 | Windows 桌面客户端和最终演示 |
 | 短信 DMS / 语音 ASR | 不接入真实密钥 | 先使用可替换模拟实现，核心链路稳定后再评估真实 SDK |
 
-不要因为服务器上曾准备 RabbitMQ/AMQP-CPP 就提前开展消息业务；当前只实现并验收用户资料元数据，不提前编码头像、手机号、短信、好友搜索、httplib 或 websocketpp。TTL + 网关心跳续约与 Transactional Outbox 保留为项目后期可靠性优化。
+不要因为服务器上曾准备 RabbitMQ/AMQP-CPP 就提前开展消息业务；当前只读核对用户头像查询与修改，不提前编码手机号、短信、好友搜索、httplib 或 websocketpp。TTL + 网关心跳续约与 Transactional Outbox 保留为项目后期可靠性优化。
 
 已经学习过、后续按使用点复习的常见接口与区别：
 
@@ -232,12 +233,12 @@ echo $?
 
 ## 10. 下一阶段建议路线
 
-ODB/MySQL、Elasticsearch 与 Redis 三项独立数据层、真实注册、注册后 ES 尽力同步和 B1 + A 用户登录均已闭环，最近稳定基线为 CTest 133/133。资料元数据链路已进入功能分支实现阶段：
+ODB/MySQL、Elasticsearch 与 Redis 三项独立数据层、真实注册、注册后 ES 尽力同步、B1 + A 用户登录和 1A + 2A 资料元数据均已闭环，最近稳定基线为 CTest 140/140。下一阶段只读核对用户头像链路：
 
-1. 已读取老师固定提交中的资料查询、昵称/签名修改、网关身份覆盖与 MySQL/ES 调用路径；
-2. 用户已确认 1A：批量去重后任意缺失则整批失败；2A：MySQL 成功即 RPC 成功，ES 失败留待补偿；
-3. 已实现资料 DTO、参数化批查、ODB 乐观并发修改、四个资料 RPC 和 ES 尽力同步；
-4. 已新增 5 项资料 RPC 与 2 项真实 MySQL 测试，正式目标为 CTest 140/140、相关门禁 28 项、Redis 5 项。
+1. 读取老师固定提交中的 `SetUserAvatar`、资料查询头像补全与文件服务发现路径；
+2. 对照当前文件服务 RPC、Etcd/Channel、ODB `avatar_id` 和 ES 完整文档覆盖接口；
+3. 输出头像链路说明，冻结空头像、文件大小、跨服务失败和旧文件清理语义；
+4. 用户确认后再创建独立功能分支，不提前实现手机号、短信、网关或 Qt。
 
 真实语音 SDK、RabbitMQ 和 HTTP/WebSocket 继续等待对应业务阶段，不与当前任务并行接入。Elasticsearch 理解题没有用户答案，继续保持未勾选，不能替用户补写。
 
@@ -251,12 +252,12 @@ ODB/MySQL、Elasticsearch 与 Redis 三项独立数据层、真实注册、注�
 - [ ] 已运行 `git status --short --branch`；
 - [ ] 已运行 `git log -5 --oneline --decorate`；
 - [ ] 已确认 `master` 与 `origin/master` 的真实关系；
-- [x] 已确认稳定基线记录为 B1 + A 用户登录（CTest 133/133），并以实际 Git 结果校正；
+- [x] 已确认稳定基线记录为 1A + 2A 用户资料元数据（CTest 140/140），并以实际 Git 结果校正；
 - [ ] 已读取 `TASKS.md` 的唯一任务和多 AI 所有权；
 - [ ] 已确认 `myrealize.md` 是受保护的私人未跟踪文件，不读取、不修改、不暂存；
 - [ ] 已区分“协议完成”“业务实现完成”“组件已接入”三种状态；
-- [x] 已确认当前 Linux 完整回归基线为 133/133，三项独立数据层、真实注册、注册索引同步与登录已闭环；
-- [x] 已确认当前唯一任务为用户资料元数据实现与 140 项验收，不提前编码头像、手机号、网关、短信或 Qt；
+- [x] 已确认当前 Linux 完整回归基线为 140/140，三项独立数据层、注册、索引同步、登录与资料元数据已闭环；
+- [x] 已确认当前唯一任务为用户头像查询与修改的课程只读核对，不提前编码手机号、网关、短信或 Qt；
 - [ ] 已确认 Linux 正式验证目录、构建并发全局最多为 2，ES/低内存验收使用 1；
 - [ ] 已说明当前小任务、明确不做项和验收标准；
 - [ ] 已确认 Redis 理解题由用户回答，未替用户伪造答案，且实现未超出独立数据层边界。

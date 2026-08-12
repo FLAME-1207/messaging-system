@@ -6,15 +6,15 @@
 
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
-| 用户 | 在 Ubuntu 22.04 执行资料链路正式验收 | `scripts/linux/verify_project_brpc.sh` | 首轮 139/140，等待测试修复后复验 |
-| Codex | 修复资料签名 RPC 测试层级 | 资料测试/说明与状态文档 | 已定位 Protobuf 非法 UTF-8 无法进入服务 |
+| 用户 | 阅读下一阶段头像链路说明并回答理解题 | 后续 `docs/user-avatar.md` | 等待 Codex 完成课程只读核对 |
+| Codex | 只读核对用户头像查询与修改链路 | 老师固定提交、文件服务、用户服务与状态文档 | 资料元数据已验收，准备进入下一阶段 |
 | 另一个 AI | 暂未分配；不得修改当前任务文件 | 暂不修改 | 待分配 |
 
 ## 当前项目位置
 
 老师最终仓库包含网关、用户、好友、文件、语音、消息转发和消息存储 7 个服务。当前项目还没有进入这些服务的完整联调阶段，真实位置是：
 
-> 基础构建与 RPC 能力已验证，`base.proto`、用户、文件、语音、消息转发、消息存储、好友 RPC、WebSocket 通知协议、网关整理和 Qt 生成入口均已完成闭环；UUID/ID（CTest 83/83）、Etcd 注册发现（CTest 86/86）、brpc Channel 管理（CTest 89/89）、统一服务骨架（CTest 93/93）、可替换语音识别模拟服务（CTest 98/98）、文件存储服务（CTest 103/103）、ODB/MySQL 用户数据层（CTest 107/107）、Elasticsearch 用户索引（CTest 111/111）、Redis 临时状态数据层（CTest 115/115）、ODB/MySQL 真实注册（CTest 124/124）、注册后 ES 尽力同步（CTest 126/126）与 B1 + A 用户登录（CTest 133/133）已通过 Linux 验收。当前 `feature/user-profile` 已实现 1A + 2A 用户资料元数据链路，等待 Ubuntu 140/140 正式验收。
+> 基础构建与 RPC 能力已验证，`base.proto`、用户、文件、语音、消息转发、消息存储、好友 RPC、WebSocket 通知协议、网关整理和 Qt 生成入口均已完成闭环；UUID/ID（CTest 83/83）、Etcd 注册发现（CTest 86/86）、brpc Channel 管理（CTest 89/89）、统一服务骨架（CTest 93/93）、可替换语音识别模拟服务（CTest 98/98）、文件存储服务（CTest 103/103）、ODB/MySQL 用户数据层（CTest 107/107）、Elasticsearch 用户索引（CTest 111/111）、Redis 临时状态数据层（CTest 115/115）、ODB/MySQL 真实注册（CTest 124/124）、注册后 ES 尽力同步（CTest 126/126）、B1 + A 用户登录（CTest 133/133）与 1A + 2A 用户资料元数据（CTest 140/140）已通过 Linux 验收。下一唯一任务切换为用户头像查询与修改的课程只读核对。
 
 已经完成：
 
@@ -61,7 +61,18 @@
 - [ ] 正式用户、好友、消息转发与消息存储等业务服务
 - [ ] 课程 7 个服务的业务闭环、网关、Qt 联调和 Docker 部署
 
-## 当前唯一任务：用户资料查询与修改（1A + 2A 实现与验收）
+## 当前唯一任务：用户头像查询与修改（课程只读核对）
+
+目标：在已验收的资料元数据链路与文件存储服务基础上，读取老师固定提交中的 `SetUserAvatar`、资料查询头像补全、文件服务发现与失败响应路径；先输出学习说明和 1～2 个关键语义问题，本轮不提前编码手机号、短信、网关或 Qt。
+
+当前推进状态：
+
+- [ ] 读取老师固定提交 `0238559` 的头像上传、文件下载与用户表 `avatar_id` 调用链
+- [ ] 对照当前文件服务 RPC、Etcd/Channel、用户资料 DTO、ODB 与 ES 覆盖写入接口
+- [ ] 输出 `docs/user-avatar.md`，登记文件大小、空头像、跨服务故障与旧头像清理边界
+- [ ] 用户确认关键语义后创建独立功能分支并冻结正式测试数量
+
+## 最近完成任务：用户资料查询与修改（1A + 2A）
 
 目标：在已验收的注册、索引同步与 B1 登录基础上，实现 `GetUserInfo`、`GetMultiUserInfo`、`SetUserNickname` 和 `SetUserDescription`。批量查询采用 1A 严格全命中，资料修改采用 2A MySQL 权威且 ES 尽力同步；不提前接头像、手机号、网关或 Qt。
 
@@ -76,16 +87,25 @@
 - [x] 新增 5 项资料 RPC 和 2 项真实 MySQL 持久化/并发测试
 - [x] 完成 Windows C++17 核心语法、Bash 语法、测试静态计数和 `git diff --check` 门禁
 - [x] 精确暂存本任务 18 个文件并确认未包含 `myrealize.md`
-- [ ] 提交并推送 `feature/user-profile`
-- [ ] Ubuntu 22.04 完成 CTest 140/140，真实 MySQL/ES 测试不得 Skip
-- [ ] 记录验收结果并 fast-forward 合并到 `master`
+- [x] 提交并推送 `feature/user-profile@8339504`
+- [x] Ubuntu 22.04 完成 CTest 140/140，真实 MySQL/ES 测试未 Skip
+- [x] 记录验收结果；本记录提交后执行 fast-forward 合并到 `master`
 
 ### 2026-08-11 - 用户/Codex - 用户资料首轮 Linux 验收与测试修复
 
 - 首轮结果：CTest 139/140，唯一失败为 `UserProfileRpcTest.UpdatesUtf8DescriptionAndRejectsInvalidBoundaries`，其余 ODB/MySQL 并发更新、资料 RPC、ES 与 Redis 回归通过
 - 根因：测试把截断字节 `0xC3` 写入 Protobuf `string` 后要求真实 brpc 传输成功，但协议层要求 `string` 是合法 UTF-8，消息会在进入服务前被序列化边界拒绝
 - 修复：真实 RPC 测试保留中文成功与 65 码点超长失败；服务内部继续保留 UTF-8 结构防御校验
-- 待复验：先运行修复后的单项测试，再运行完整 CTest 140/140
+- 复验结果：修复后单项 1/1 通过；完整 CTest 140/140、0 失败、总耗时 26.95 秒、脚本退出码 0
+
+### 2026-08-12 - 用户/Codex - 1A + 2A 用户资料元数据 Linux 验收
+
+- 分支与验收提交：`feature/user-profile@8339504`，实现提交 `ad265c1`，UTF-8 测试修复 `8339504`
+- 验证结果：Ubuntu 22.04 CTest 140/140，0 失败，总耗时 26.95 秒，验收脚本退出码 0
+- 标签结果：`brpc` 49 项、`config` 8 项、`es` 4 项、`etcd` 3 项、`odb` 4 项、`redis` 5 项
+- 强制实测：ODB/MySQL 真实注册、登录、资料持久化与乐观并发，Elasticsearch 7.17.21/IK 用户索引同步，以及临时 Redis B1 会话状态均实际执行
+- 阶段结论：1A 严格批量查询、2A MySQL 权威修改、ES 尽力同步和 UTF-8/并发边界闭环；下一唯一任务切换为用户头像链路课程只读核对
+- 保留文件：`myrealize.md` 未读取、未修改、未暂存
 
 ### 2026-08-11 - Codex - 用户资料查询与修改课程核对
 
