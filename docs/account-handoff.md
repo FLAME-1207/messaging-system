@@ -74,7 +74,7 @@ C:\Users\FLAME\Documents\基于微服务的即时通讯系统
 | 最近课程协议代码节点 | `4b3f884 feat(proto): 实现实时通知notify协议` |
 | 最近完成实现 | 1A + 2A 用户头像查询与修改；本地实现完成，等待 Linux 正式验收 |
 | 当前唯一任务 | 阶段 4：验证用户头像 CTest 148/148 |
-| 当前分支 | `feature/user-avatar`；基于 `master@483743f` |
+| 当前分支 | `feature/user-avatar@4532ddb`；基于 `master@483743f`，等待 Linux 验收 |
 | 工作树 | 当前包含头像任务改动；仍保留受保护的私人未跟踪文件 `myrealize.md` |
 | Linux 仓库 | `~/git/messaging-system` |
 | Linux 环境 | Ubuntu 22.04.5、GCC 11.4.0、CMake 3.22.1 |

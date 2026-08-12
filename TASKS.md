@@ -75,7 +75,7 @@
 - [x] 实现头像文件访问抽象、Etcd/Channel 生产适配器、字段级 ODB 更新、三个头像相关 RPC 路径与 ES 尽力同步
 - [x] 新增 5 项头像 RPC、1 项真实 MySQL 并发和 2 项真实文件服务发现/适配器测试
 - [x] 完成 C++17 内存仓储语法、测试静态计数（148/36/5）、`git diff --check` 与 CMake/脚本改动审查
-- [ ] 精确暂存、提交并推送 `feature/user-avatar`
+- [x] 精确暂存、提交并推送 `feature/user-avatar@4532ddb`，确认未包含 `myrealize.md`
 - [ ] Ubuntu 22.04 完成 CTest 148/148，真实 MySQL/ES/Redis/Etcd 文件服务测试不得 Skip
 - [ ] 记录验收结果并 fast-forward 合并到 `master`
 
