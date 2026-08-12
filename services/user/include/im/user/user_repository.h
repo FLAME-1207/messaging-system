@@ -60,9 +60,18 @@ public:
         const std::string& nickname,
         const std::string& password_value) = 0;
 
+    virtual CreateUserResult CreateUserByPhone(
+        const std::string& user_id,
+        const std::string& phone,
+        UserProfileRecord* created_profile) = 0;
+
     virtual UserAuthLookupResult FindAuthByNickname(
         const std::string& nickname,
         UserAuthRecord* auth_record) = 0;
+
+    virtual UserProfileLookupResult FindProfileByPhone(
+        const std::string& phone,
+        UserProfileRecord* profile) = 0;
 
     virtual UserProfileLookupResult FindProfileById(
         const std::string& user_id,
@@ -85,6 +94,11 @@ public:
     virtual UserProfileUpdateResult UpdateAvatarId(
         const std::string& user_id,
         const std::string& avatar_id,
+        UserProfileRecord* updated_profile) = 0;
+
+    virtual UserProfileUpdateResult UpdatePhone(
+        const std::string& user_id,
+        const std::string& phone,
         UserProfileRecord* updated_profile) = 0;
 };
 

@@ -97,6 +97,7 @@ if(IM_ENABLE_BRPC)
 
     add_executable(im_user_registration_rpc_tests
         password_hasher_test.cpp
+        user_phone_rpc_test.cpp
         user_registration_rpc_test.cpp
         user_registration_mysql_test.cpp
     )

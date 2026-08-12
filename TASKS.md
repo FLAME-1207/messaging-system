@@ -14,7 +14,7 @@
 
 老师最终仓库包含网关、用户、好友、文件、语音、消息转发和消息存储 7 个服务。当前项目还没有进入这些服务的完整联调阶段，真实位置是：
 
-> 基础构建与 RPC 能力已验证，`base.proto`、用户、文件、语音、消息转发、消息存储、好友 RPC、WebSocket 通知协议、网关整理和 Qt 生成入口均已完成闭环；UUID/ID（CTest 83/83）、Etcd 注册发现（CTest 86/86）、brpc Channel 管理（CTest 89/89）、统一服务骨架（CTest 93/93）、可替换语音识别模拟服务（CTest 98/98）、文件存储服务（CTest 103/103）、ODB/MySQL 用户数据层（CTest 107/107）、Elasticsearch 用户索引（CTest 111/111）、Redis 临时状态数据层（CTest 115/115）、ODB/MySQL 真实注册（CTest 124/124）、注册后 ES 尽力同步（CTest 126/126）、B1 + A 用户登录（CTest 133/133）、1A + 2A 用户资料元数据（CTest 140/140）与 1A + 2A 用户头像（CTest 148/148）已通过 Linux 验收。下一唯一任务切换为手机号验证码、注册、登录与换绑的课程只读核对。
+> 基础构建与 RPC 能力已验证，`base.proto`、用户、文件、语音、消息转发、消息存储、好友 RPC、WebSocket 通知协议、网关整理和 Qt 生成入口均已完成闭环；UUID/ID（CTest 83/83）、Etcd 注册发现（CTest 86/86）、brpc Channel 管理（CTest 89/89）、统一服务骨架（CTest 93/93）、可替换语音识别模拟服务（CTest 98/98）、文件存储服务（CTest 103/103）、ODB/MySQL 用户数据层（CTest 107/107）、Elasticsearch 用户索引（CTest 111/111）、Redis 临时状态数据层（CTest 115/115）、ODB/MySQL 真实注册（CTest 124/124）、注册后 ES 尽力同步（CTest 126/126）、B1 + A 用户登录（CTest 133/133）、1A + 2A 用户资料元数据（CTest 140/140）与 1A + 2A 用户头像（CTest 148/148）已通过 Linux 验收。当前唯一任务已进入手机号验证码、注册、登录与换绑的 `1A + 2A` 实现验收。
 
 已经完成：
 
@@ -72,10 +72,10 @@
 - [x] 对照当前 `user.proto`、Redis `VerificationCodeStore`、ODB 用户表、ES 与 B1 登录状态接口
 - [x] 输出 `docs/user-phone.md`，登记模拟短信、验证码一次性消费、并发唯一性与失败补偿边界
 - [x] 用户确认 `1A + 2A`，创建 `feature/user-phone`，冻结新增 16 项，正式目标 CTest 164/164、`brpc` 69 项、`redis` 9 项
-- [ ] 实现验证码原子签发、pending/active 生命周期、60 秒冷却、5 次尝试与原子一次性消费
-- [ ] 实现模拟短信抽象、手机号仓储接口、四个手机号 RPC、B1 登录复用与 ES 尽力同步
-- [ ] 新增 4 项真实 Redis、10 项手机号 RPC、2 项真实 MySQL 测试
-- [ ] 完成本地语法、静态计数、CMake/脚本、`git diff --check` 与精确暂存门禁
+- [x] 实现验证码原子签发、pending/active 生命周期、60 秒冷却、5 次尝试与原子一次性消费
+- [x] 实现模拟短信抽象、手机号仓储接口、四个手机号 RPC、B1 登录复用与 ES 尽力同步
+- [x] 新增 4 项真实 Redis、10 项手机号 RPC、2 项真实 MySQL 测试
+- [x] 完成本地 C++17 语法、静态计数、CMake/脚本审查与 `git diff --check` 门禁
 - [ ] 提交并推送 `feature/user-phone`，确认不包含 `myrealize.md`
 - [ ] Ubuntu 22.04 完成 CTest 164/164，MySQL、Redis、ES 集成测试不得 Skip
 - [ ] 记录验收结果并在核对提交关系后 fast-forward 合并到 `master`
@@ -96,6 +96,15 @@
 - 2A：内部换绑 RPC 只接受可信调用方注入的 `user_id`，验证新手机号；原号码在消费有效验证码后幂等成功
 - 测试冻结：新增 4 项真实 Redis、10 项手机号 RPC、2 项真实 MySQL，正式目标 CTest 164/164、`brpc` 69 项、`redis` 9 项
 - 范围外：真实短信密钥、短信网关、人机验证、公网网关路由、Qt 接入、用途枚举与更强重新认证
+- 保留文件：`myrealize.md` 未读取、未修改、未暂存
+
+### 2026-08-12 - Codex - 手机号业务闭环实现与本地门禁
+
+- Redis：新增 `code:` 命名空间与 Lua 原子签发、pending 激活、条件清理、5 次错码计数、当前签发校验和一次性消费
+- 用户服务：新增可注入短信发送器、OpenSSL CSPRNG 验证码适配器、手机号仓储接口和四个正式 RPC；注册/换绑以 MySQL 为权威，登录复用 B1，ES 失败仅待补偿
+- 测试：新增 4 项真实 Redis、10 项真实 brpc 手机号 RPC、2 项真实 MySQL；静态计数为 163 个 GTest 加 1 个 bootstrap，正式目标 164/164
+- 本地门禁：内存仓储、ODB 适配器、Redis 手机号适配器、验证码 Store 与用户服务核心五组 C++17 `-fsyntax-only` 通过，`git diff --check` 通过
+- Windows 限制：基础 CMake 配置成功，但旧本地静态库绝对路径在中文工作区被 MinGW 链接器错误解码；完整 brpc/ODB/MySQL/Redis/ES 以 Ubuntu 22.04 验收为准
 - 保留文件：`myrealize.md` 未读取、未修改、未暂存
 
 ## 最近完成任务：用户头像查询与修改（1A + 2A）

@@ -68,16 +68,30 @@ UserLookupResult UserTable::TrySelectByNickname(
 
 std::shared_ptr<User> UserTable::SelectByPhone(const std::string& phone) {
     std::shared_ptr<User> res;
+    static_cast<void>(TrySelectByPhone(phone, &res));
+    return res;
+} // SelectByPhone：按手机号查询并把缺失或存储故障兼容为空指针
+
+UserLookupResult UserTable::TrySelectByPhone(
+    const std::string& phone,
+    std::shared_ptr<User>* user) {
+    if (user == nullptr) {
+        return UserLookupResult::storage_error;
+    }
+    user->reset();
+
     try {
         ::odb::transaction trans(_db->begin());
         typedef ::odb::query<User> query;
-        res.reset(_db->query_one<User>(query::phone == phone));
+        user->reset(_db->query_one<User>(query::phone == phone));
         trans.commit();
     } catch (const std::exception& e) {
-        IM_LOG_ERROR("通过手机号查询用户失败 {}:{}！", phone, e.what());
+        IM_LOG_ERROR("通过手机号查询用户失败: {}！", e.what());
+        user->reset();
+        return UserLookupResult::storage_error;
     }
-    return res;
-} // SelectByPhone：按手机号查询用户，查不到返回空指针
+    return *user == nullptr ? UserLookupResult::not_found : UserLookupResult::found;
+} // TrySelectByPhone：按手机号查询用户并明确区分命中、缺失和数据库故障
 
 std::shared_ptr<User> UserTable::SelectById(const std::string& user_id) {
     std::shared_ptr<User> res;
@@ -262,5 +276,50 @@ UserMutationResult UserTable::TryUpdateAvatarId(
     }
     return UserMutationResult::storage_error;
 } // TryUpdateAvatarId：通过 ODB 乐观并发重试只修改头像文件 ID 并保留其他最新字段
+
+UserMutationResult UserTable::TryUpdatePhone(
+    const std::string& user_id,
+    const std::string& phone,
+    std::shared_ptr<User>* updated_user) {
+    if (updated_user == nullptr) {
+        return UserMutationResult::storage_error;
+    }
+    updated_user->reset();
+
+    constexpr int kMaximumAttempts = 3;
+    for (int attempt = 0; attempt < kMaximumAttempts; ++attempt) {
+        try {
+            ::odb::transaction trans(_db->begin());
+            typedef ::odb::query<User> query;
+            std::shared_ptr<User> user(
+                _db->query_one<User>(query::user_id == user_id));
+            if (user == nullptr) {
+                trans.commit();
+                return UserMutationResult::not_found;
+            }
+            user->phone(phone);
+            _db->update(*user);
+            trans.commit();
+            *updated_user = std::move(user);
+            return UserMutationResult::updated;
+        } catch (const ::odb::object_changed&) {
+            if (attempt + 1 == kMaximumAttempts) {
+                IM_LOG_ERROR("并发更新用户手机号重试耗尽 {}！", user_id);
+                return UserMutationResult::storage_error;
+            }
+        } catch (const std::exception& e) {
+            IM_LOG_ERROR("更新用户手机号失败 {}:{}！", user_id, e.what());
+            std::shared_ptr<User> conflicting_user;
+            if (TrySelectByPhone(phone, &conflicting_user) ==
+                UserLookupResult::found &&
+                conflicting_user != nullptr &&
+                conflicting_user->user_id() != user_id) {
+                return UserMutationResult::already_exists;
+            }
+            return UserMutationResult::storage_error;
+        }
+    }
+    return UserMutationResult::storage_error;
+} // TryUpdatePhone：通过 ODB 乐观并发重试更新手机号并识别唯一索引冲突
 
 } // namespace im::user

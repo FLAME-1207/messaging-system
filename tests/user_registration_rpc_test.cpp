@@ -449,6 +449,23 @@ public:
         return _create_result;
     } // CreateUser：记录待创建用户并返回测试指定的持久化结果
 
+    im::user::CreateUserResult CreateUserByPhone(
+        const std::string& user_id,
+        const std::string& phone,
+        im::user::UserProfileRecord* created_profile) override {
+        std::lock_guard<std::mutex> lock(_mutex);
+        _last_user_id = user_id;
+        if (_create_result == im::user::CreateUserResult::created &&
+            created_profile != nullptr) {
+            created_profile->user_id = user_id;
+            created_profile->nickname = user_id;
+            created_profile->phone = phone;
+        }
+        return created_profile == nullptr
+            ? im::user::CreateUserResult::storage_error
+            : _create_result;
+    } // CreateUserByPhone：为既有测试替身补齐手机号创建接口并复用指定结果
+
     im::user::UserAuthLookupResult FindAuthByNickname(
         const std::string& nickname,
         im::user::UserAuthRecord* auth_record) override {
@@ -462,6 +479,20 @@ public:
             ? im::user::UserAuthLookupResult::storage_error
             : _auth_result;
     } // FindAuthByNickname：记录登录查询并返回测试指定的认证记录或故障
+
+    im::user::UserProfileLookupResult FindProfileByPhone(
+        const std::string& phone,
+        im::user::UserProfileRecord* profile) override {
+        std::lock_guard<std::mutex> lock(_mutex);
+        if (_profile_lookup_result == im::user::UserProfileLookupResult::found &&
+            profile != nullptr) {
+            *profile = _profile_record;
+            profile->phone = phone;
+        }
+        return profile == nullptr
+            ? im::user::UserProfileLookupResult::storage_error
+            : _profile_lookup_result;
+    } // FindProfileByPhone：为既有测试替身补齐手机号资料查询接口
 
     im::user::UserProfileLookupResult FindProfileById(
         const std::string& user_id,
@@ -540,6 +571,22 @@ public:
             ? im::user::UserProfileUpdateResult::storage_error
             : _profile_update_result;
     } // UpdateAvatarId：记录头像文件 ID 修改并返回测试指定的完整资料
+
+    im::user::UserProfileUpdateResult UpdatePhone(
+        const std::string& user_id,
+        const std::string& phone,
+        im::user::UserProfileRecord* updated_profile) override {
+        std::lock_guard<std::mutex> lock(_mutex);
+        _last_user_id = user_id;
+        if (_profile_update_result == im::user::UserProfileUpdateResult::updated &&
+            updated_profile != nullptr) {
+            *updated_profile = _updated_profile;
+            updated_profile->phone = phone;
+        }
+        return updated_profile == nullptr
+            ? im::user::UserProfileUpdateResult::storage_error
+            : _profile_update_result;
+    } // UpdatePhone：为既有测试替身补齐手机号字段更新接口
 
     void lookup_result(im::user::NicknameLookupResult result) {
         _lookup_result = result;

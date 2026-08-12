@@ -7,9 +7,12 @@
 #include "im/redis/online_status_store.h"
 #include "im/redis/redis_client_factory.h"
 #include "im/redis/session_store.h"
+#include "im/redis/verification_code_store.h"
 #include "im/rpc/channel.h"
 #include "im/user/brpc_user_avatar_storage.h"
+#include "im/user/mock_sms_sender.h"
 #include "im/user/odb_user_repository.h"
+#include "im/user/redis_phone_verification.h"
 #include "im/user/redis_user_login_state.h"
 #include "im/user/user_index_writer.h"
 #include "im/user/user_service_impl.h"
@@ -147,6 +150,24 @@ std::shared_ptr<im::user::UserLoginState> CreateUserLoginState() {
     }
 } // CreateUserLoginState：校验 Redis 参数并组装原子在线抢占与会话存储适配器
 
+std::shared_ptr<im::user::PhoneVerification> CreatePhoneVerification() {
+    try {
+        auto client = im::redis::RedisClientFactory::Create(
+            FLAGS_redis_host,
+            FLAGS_redis_port,
+            FLAGS_redis_db,
+            FLAGS_redis_keep_alive);
+        auto store = std::make_shared<im::redis::VerificationCodeStore>(
+            std::move(client));
+        auto sms_sender = std::make_shared<im::user::MockSmsSender>();
+        return std::make_shared<im::user::RedisPhoneVerification>(
+            std::move(store), std::move(sms_sender));
+    } catch (const std::exception& exception) {
+        IM_LOG_ERROR("手机号验证码依赖配置无效: {}", exception.what());
+        return nullptr;
+    }
+} // CreatePhoneVerification：组装 Redis 验证码生命周期与静默模拟短信发送器
+
 std::shared_ptr<im::user::UserAvatarStorage> CreateUserAvatarStorage(
     im::etcd::Discovery::ptr* discovery) {
     if (discovery == nullptr || FLAGS_registry_host.empty() ||
@@ -211,6 +232,12 @@ int main(int argc, char* argv[]) {
         im::logging::Shutdown();
         return EXIT_FAILURE;
     }
+    auto phone_verification = CreatePhoneVerification();
+    if (phone_verification == nullptr) {
+        IM_LOG_ERROR("手机号验证码服务配置错误，请检查 Redis 参数");
+        im::logging::Shutdown();
+        return EXIT_FAILURE;
+    }
     im::etcd::Discovery::ptr file_service_discovery;
     auto user_avatar_storage = CreateUserAvatarStorage(&file_service_discovery);
     if (user_avatar_storage == nullptr || file_service_discovery == nullptr) {
@@ -223,7 +250,8 @@ int main(int argc, char* argv[]) {
         user_index_writer,
         user_login_state,
         nullptr,
-        user_avatar_storage);
+        user_avatar_storage,
+        phone_verification);
     brpc::Server server;
     if (server.AddService(&service, brpc::SERVER_DOESNT_OWN_SERVICE) != 0) {
         IM_LOG_ERROR("用户 RPC 服务注册到 brpc Server 失败");

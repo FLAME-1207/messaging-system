@@ -49,6 +49,11 @@ public:
     // SelectByPhone：按手机号查询用户，查不到返回空指针
     std::shared_ptr<User> SelectByPhone(const std::string& phone);
 
+    // TrySelectByPhone：按手机号查询并区分缺失与数据库故障
+    UserLookupResult TrySelectByPhone(
+        const std::string& phone,
+        std::shared_ptr<User>* user);
+
     // SelectById：按用户 ID 查询用户，查不到返回空指针
     std::shared_ptr<User> SelectById(const std::string& user_id);
 
@@ -81,6 +86,12 @@ public:
     UserMutationResult TryUpdateAvatarId(
         const std::string& user_id,
         const std::string& avatar_id,
+        std::shared_ptr<User>* updated_user);
+
+    // TryUpdatePhone：乐观并发更新手机号并区分唯一冲突
+    UserMutationResult TryUpdatePhone(
+        const std::string& user_id,
+        const std::string& phone,
         std::shared_ptr<User>* updated_user);
 
 private:

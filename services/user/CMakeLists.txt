@@ -4,6 +4,7 @@ endif()
 
 add_library(im_user_service STATIC
     src/in_memory_user_repository.cpp
+    src/mock_sms_sender.cpp
     src/odb_user_repository.cpp
     src/password_hasher.cpp
     src/user_service_impl.cpp
@@ -56,6 +57,7 @@ endif()
 
 if(TARGET im_redis)
     add_library(im_user_login_redis STATIC
+        src/redis_phone_verification.cpp
         src/redis_user_login_state.cpp
     )
 

@@ -54,6 +54,28 @@ bool IsPasswordValid(std::string_view password) {
     return std::all_of(password.begin(), password.end(), IsAsciiLetterOrDigit);
 } // IsPasswordValid：校验密码长度为 6 到 15 且仅含 ASCII 字母或数字
 
+bool IsPhoneValid(std::string_view phone) {
+    if (phone.size() != 11U || phone.front() != '1' ||
+        phone[1] < '3' || phone[1] > '9') {
+        return false;
+    }
+    return std::all_of(phone.begin() + 2, phone.end(), [](char character) {
+        return character >= '0' && character <= '9';
+    });
+} // IsPhoneValid：校验课程约定的中国大陆十一位手机号格式
+
+bool IsVerificationInputValid(
+    std::string_view code_id,
+    std::string_view verification_code) {
+    return !code_id.empty() && verification_code.size() == 4U &&
+        std::all_of(
+            verification_code.begin(),
+            verification_code.end(),
+            [](char character) {
+                return character >= '0' && character <= '9';
+            });
+} // IsVerificationInputValid：校验验证码 ID 非空且验证码为四位数字
+
 bool IsUtf8TextWithinLimit(std::string_view text, std::size_t maximum_code_points) {
     std::size_t offset = 0U;
     std::size_t code_points = 0U;
@@ -124,6 +146,52 @@ void SetLoginFailure(
     response->set_errmsg(error_message.data(), error_message.size());
     response->clear_login_session_id();
 } // SetLoginFailure：统一填写用户名登录失败响应并清空会话标识
+
+void SetPhoneCodeFailure(
+    const std::string& request_id,
+    std::string_view error_message,
+    bite_im::PhoneVerifyCodeRsp* response) {
+    response->set_request_id(request_id);
+    response->set_success(false);
+    response->set_errmsg(error_message.data(), error_message.size());
+    response->clear_verify_code_id();
+} // SetPhoneCodeFailure：统一填写验证码签发失败响应并保证不返回验证码 ID
+
+template <typename Response>
+void SetPhoneFailure(
+    const std::string& request_id,
+    std::string_view error_message,
+    Response* response) {
+    response->set_request_id(request_id);
+    response->set_success(false);
+    response->set_errmsg(error_message.data(), error_message.size());
+} // SetPhoneFailure：统一填写手机号注册或换绑失败响应并保留请求标识
+
+void SetPhoneLoginFailure(
+    const std::string& request_id,
+    std::string_view error_message,
+    bite_im::PhoneLoginRsp* response) {
+    SetPhoneFailure(request_id, error_message, response);
+    response->clear_login_session_id();
+} // SetPhoneLoginFailure：统一填写手机号登录失败响应并清空会话标识
+
+ConsumePhoneCodeResult ConsumePhoneCredential(
+    const std::shared_ptr<PhoneVerification>& verification,
+    const std::string& phone,
+    const std::string& code_id,
+    const std::string& verification_code) {
+    if (verification == nullptr) {
+        return ConsumePhoneCodeResult::storage_error;
+    }
+    try {
+        return verification->Consume(phone, code_id, verification_code);
+    } catch (const std::exception& exception) {
+        IM_LOG_ERROR("消费手机号验证码发生异常: {}", exception.what());
+    } catch (...) {
+        IM_LOG_ERROR("消费手机号验证码发生未知异常");
+    }
+    return ConsumePhoneCodeResult::storage_error;
+} // ConsumePhoneCredential：隔离手机号验证适配器异常并保持存储故障安全失败
 
 template <typename Response>
 void SetProfileFailure(
@@ -211,12 +279,14 @@ UserServiceImpl::UserServiceImpl(
     std::shared_ptr<UserIndexWriter> user_index_writer,
     std::shared_ptr<UserLoginState> user_login_state,
     std::shared_ptr<PasswordHasher> password_hasher,
-    std::shared_ptr<UserAvatarStorage> user_avatar_storage)
+    std::shared_ptr<UserAvatarStorage> user_avatar_storage,
+    std::shared_ptr<PhoneVerification> phone_verification)
     : _repository(std::move(repository)),
       _user_index_writer(std::move(user_index_writer)),
       _user_login_state(std::move(user_login_state)),
       _password_hasher(std::move(password_hasher)),
-      _user_avatar_storage(std::move(user_avatar_storage)) {
+      _user_avatar_storage(std::move(user_avatar_storage)),
+      _phone_verification(std::move(phone_verification)) {
     if (_repository == nullptr) {
         throw std::invalid_argument("user repository must not be null");
     }
@@ -229,7 +299,7 @@ UserServiceImpl::UserServiceImpl(
     if (_password_hasher == nullptr) {
         _password_hasher = std::make_shared<PasswordHasher>();
     }
-} // UserServiceImpl：绑定用户仓储、索引、登录状态、密码与可选头像存储依赖
+} // UserServiceImpl：绑定用户仓储、索引、登录状态、密码、头像与手机号验证依赖
 
 void UserServiceImpl::UserRegister(
     google::protobuf::RpcController* controller,
@@ -361,6 +431,166 @@ void UserServiceImpl::UserLogin(
     response->set_login_session_id(session_id);
     IM_LOG_INFO("登录请求 {} 已完成", request->request_id());
 } // UserLogin：校验密码摘要并通过原子在线抢占创建可信登录会话
+
+void UserServiceImpl::GetPhoneVerifyCode(
+    google::protobuf::RpcController* controller,
+    const bite_im::PhoneVerifyCodeReq* request,
+    bite_im::PhoneVerifyCodeRsp* response,
+    google::protobuf::Closure* done) {
+    brpc::ClosureGuard done_guard(done);
+    static_cast<void>(controller);
+
+    if (!IsPhoneValid(request->phone_number())) {
+        SetPhoneCodeFailure(request->request_id(), "手机号格式不合法", response);
+        return;
+    }
+    if (_phone_verification == nullptr) {
+        SetPhoneCodeFailure(request->request_id(), "验证码服务暂不可用", response);
+        return;
+    }
+
+    std::string code_id;
+    RequestPhoneCodeResult result = RequestPhoneCodeResult::storage_error;
+    try {
+        result = _phone_verification->RequestCode(
+            request->phone_number(), &code_id);
+    } catch (const std::exception& exception) {
+        IM_LOG_ERROR("验证码签发请求 {} 发生异常: {}", request->request_id(), exception.what());
+    } catch (...) {
+        IM_LOG_ERROR("验证码签发请求 {} 发生未知异常", request->request_id());
+    }
+
+    if (result == RequestPhoneCodeResult::cooldown) {
+        SetPhoneCodeFailure(request->request_id(), "验证码发送过于频繁", response);
+        return;
+    }
+    if (result == RequestPhoneCodeResult::delivery_error) {
+        SetPhoneCodeFailure(request->request_id(), "验证码发送失败", response);
+        return;
+    }
+    if (result != RequestPhoneCodeResult::issued || code_id.empty()) {
+        SetPhoneCodeFailure(request->request_id(), "验证码服务暂不可用", response);
+        return;
+    }
+
+    response->set_request_id(request->request_id());
+    response->set_success(true);
+    response->clear_errmsg();
+    response->set_verify_code_id(code_id);
+} // GetPhoneVerifyCode：校验手机号并通过可替换发送器签发不含明文码的短期凭证
+
+void UserServiceImpl::PhoneRegister(
+    google::protobuf::RpcController* controller,
+    const bite_im::PhoneRegisterReq* request,
+    bite_im::PhoneRegisterRsp* response,
+    google::protobuf::Closure* done) {
+    brpc::ClosureGuard done_guard(done);
+    static_cast<void>(controller);
+
+    if (!IsPhoneValid(request->phone_number())) {
+        SetPhoneFailure(request->request_id(), "手机号格式不合法", response);
+        return;
+    }
+    if (!IsVerificationInputValid(
+            request->verify_code_id(), request->verify_code())) {
+        SetPhoneFailure(request->request_id(), "手机号或验证码错误", response);
+        return;
+    }
+
+    const auto consume_result = ConsumePhoneCredential(
+        _phone_verification,
+        request->phone_number(),
+        request->verify_code_id(),
+        request->verify_code());
+    if (consume_result == ConsumePhoneCodeResult::storage_error) {
+        SetPhoneFailure(request->request_id(), "验证码服务暂不可用", response);
+        return;
+    }
+    if (consume_result != ConsumePhoneCodeResult::consumed) {
+        SetPhoneFailure(request->request_id(), "手机号或验证码错误", response);
+        return;
+    }
+
+    const std::string user_id = im::id::Uuid();
+    UserProfileRecord created_profile;
+    const auto create_result = _repository->CreateUserByPhone(
+        user_id, request->phone_number(), &created_profile);
+    if (create_result == CreateUserResult::already_exists) {
+        SetPhoneFailure(request->request_id(), "手机号已注册", response);
+        return;
+    }
+    if (create_result == CreateUserResult::storage_error) {
+        SetPhoneFailure(request->request_id(), "注册服务暂不可用", response);
+        return;
+    }
+
+    SyncProfileToIndex(request->request_id(), created_profile, _user_index_writer);
+    response->set_request_id(request->request_id());
+    response->set_success(true);
+    response->clear_errmsg();
+} // PhoneRegister：消费手机号控制权凭证并以 MySQL 唯一索引裁决创建用户
+
+void UserServiceImpl::PhoneLogin(
+    google::protobuf::RpcController* controller,
+    const bite_im::PhoneLoginReq* request,
+    bite_im::PhoneLoginRsp* response,
+    google::protobuf::Closure* done) {
+    brpc::ClosureGuard done_guard(done);
+    static_cast<void>(controller);
+
+    if (!IsPhoneValid(request->phone_number())) {
+        SetPhoneLoginFailure(request->request_id(), "手机号格式不合法", response);
+        return;
+    }
+    if (!IsVerificationInputValid(
+            request->verify_code_id(), request->verify_code())) {
+        SetPhoneLoginFailure(request->request_id(), "手机号或验证码错误", response);
+        return;
+    }
+
+    const auto consume_result = ConsumePhoneCredential(
+        _phone_verification,
+        request->phone_number(),
+        request->verify_code_id(),
+        request->verify_code());
+    if (consume_result == ConsumePhoneCodeResult::storage_error) {
+        SetPhoneLoginFailure(request->request_id(), "验证码服务暂不可用", response);
+        return;
+    }
+    if (consume_result != ConsumePhoneCodeResult::consumed) {
+        SetPhoneLoginFailure(request->request_id(), "手机号或验证码错误", response);
+        return;
+    }
+
+    UserProfileRecord profile;
+    const auto lookup_result =
+        _repository->FindProfileByPhone(request->phone_number(), &profile);
+    if (lookup_result == UserProfileLookupResult::storage_error) {
+        SetPhoneLoginFailure(request->request_id(), "登录服务暂不可用", response);
+        return;
+    }
+    if (lookup_result == UserProfileLookupResult::not_found) {
+        SetPhoneLoginFailure(request->request_id(), "手机号或验证码错误", response);
+        return;
+    }
+
+    const std::string session_id = im::id::Uuid();
+    const auto login_result =
+        _user_login_state->CreateLogin(profile.user_id, session_id);
+    if (login_result == CreateLoginResult::already_online) {
+        SetPhoneLoginFailure(request->request_id(), "用户已在其他地方登录", response);
+        return;
+    }
+    if (login_result == CreateLoginResult::storage_error) {
+        SetPhoneLoginFailure(request->request_id(), "登录服务暂不可用", response);
+        return;
+    }
+
+    response->set_request_id(request->request_id());
+    response->set_success(true);
+    response->clear_errmsg();
+    response->set_login_session_id(session_id);
+} // PhoneLogin：先消费手机号凭证再复用 B1 原子登录状态创建可信会话
 
 void UserServiceImpl::GetUserInfo(
     google::protobuf::RpcController* controller,
@@ -651,5 +881,83 @@ void UserServiceImpl::SetUserDescription(
     response->set_success(true);
     response->clear_errmsg();
 } // SetUserDescription：校验 UTF-8 签名并按 2A 尽力同步 Elasticsearch
+
+void UserServiceImpl::SetUserPhoneNumber(
+    google::protobuf::RpcController* controller,
+    const bite_im::SetUserPhoneNumberReq* request,
+    bite_im::SetUserPhoneNumberRsp* response,
+    google::protobuf::Closure* done) {
+    brpc::ClosureGuard done_guard(done);
+    static_cast<void>(controller);
+
+    if (!request->has_user_id() || request->user_id().empty()) {
+        SetPhoneFailure(request->request_id(), "用户身份无效", response);
+        return;
+    }
+    if (!IsPhoneValid(request->phone_number())) {
+        SetPhoneFailure(request->request_id(), "手机号格式不合法", response);
+        return;
+    }
+    if (!IsVerificationInputValid(
+            request->phone_verify_code_id(),
+            request->phone_verify_code())) {
+        SetPhoneFailure(request->request_id(), "手机号或验证码错误", response);
+        return;
+    }
+
+    UserProfileRecord current_profile;
+    const auto lookup_result =
+        _repository->FindProfileById(request->user_id(), &current_profile);
+    if (lookup_result == UserProfileLookupResult::not_found) {
+        SetPhoneFailure(request->request_id(), "未找到用户信息", response);
+        return;
+    }
+    if (lookup_result == UserProfileLookupResult::storage_error) {
+        SetPhoneFailure(request->request_id(), "资料服务暂不可用", response);
+        return;
+    }
+
+    const auto consume_result = ConsumePhoneCredential(
+        _phone_verification,
+        request->phone_number(),
+        request->phone_verify_code_id(),
+        request->phone_verify_code());
+    if (consume_result == ConsumePhoneCodeResult::storage_error) {
+        SetPhoneFailure(request->request_id(), "验证码服务暂不可用", response);
+        return;
+    }
+    if (consume_result != ConsumePhoneCodeResult::consumed) {
+        SetPhoneFailure(request->request_id(), "手机号或验证码错误", response);
+        return;
+    }
+
+    if (current_profile.phone == request->phone_number()) {
+        response->set_request_id(request->request_id());
+        response->set_success(true);
+        response->clear_errmsg();
+        return;
+    }
+
+    UserProfileRecord updated_profile;
+    const auto update_result = _repository->UpdatePhone(
+        request->user_id(), request->phone_number(), &updated_profile);
+    if (update_result == UserProfileUpdateResult::not_found) {
+        SetPhoneFailure(request->request_id(), "未找到用户信息", response);
+        return;
+    }
+    if (update_result == UserProfileUpdateResult::already_exists) {
+        SetPhoneFailure(request->request_id(), "手机号已被使用", response);
+        return;
+    }
+    if (update_result != UserProfileUpdateResult::updated) {
+        SetPhoneFailure(request->request_id(), "资料服务暂不可用", response);
+        return;
+    }
+
+    SyncProfileToIndex(request->request_id(), updated_profile, _user_index_writer);
+    response->set_request_id(request->request_id());
+    response->set_success(true);
+    response->clear_errmsg();
+} // SetUserPhoneNumber：验证可信用户与新手机号控制权后字段级换绑并尽力同步索引
 
 } // namespace im::user

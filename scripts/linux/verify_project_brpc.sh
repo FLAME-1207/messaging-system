@@ -239,15 +239,19 @@ all_test_count="$(ctest --test-dir "${IM_BUILD_DIR}" -N |
     awk '/Total Tests:/ {print $3}')"
 redis_test_count="$(ctest --test-dir "${IM_BUILD_DIR}" -N -L redis |
     awk '/Total Tests:/ {print $3}')"
-registration_test_count="$(ctest --test-dir "${IM_BUILD_DIR}" -N \
-    -R '^(PasswordHasherTest\.|UserRegistrationRpcTest\.|UserLoginRpcTest\.|UserProfileRpcTest\.|UserAvatarRpcTest\.|UserRegistrationMysqlTest\.|UserAvatarFileAdapterTest\.|UserAvatarFileIntegrationTest\.)' |
+brpc_test_count="$(ctest --test-dir "${IM_BUILD_DIR}" -N -L brpc |
     awk '/Total Tests:/ {print $3}')"
-[[ "${all_test_count}" == "148" ]] ||
-    fail "CTest 注册数量=${all_test_count:-未知}，预期 148。"
-[[ "${redis_test_count}" == "5" ]] ||
-    fail "Redis 测试数量=${redis_test_count:-未知}，预期 5。"
-[[ "${registration_test_count}" == "36" ]] ||
-    fail "真实注册、登录、资料、头像、索引同步与密码安全测试数量=${registration_test_count:-未知}，预期 36。"
+registration_test_count="$(ctest --test-dir "${IM_BUILD_DIR}" -N \
+    -R '^(PasswordHasherTest\.|UserRegistrationRpcTest\.|UserLoginRpcTest\.|UserProfileRpcTest\.|UserAvatarRpcTest\.|PhoneCodeRpcTest\.|PhoneRegistrationRpcTest\.|PhoneLoginRpcTest\.|PhoneRebindRpcTest\.|UserRegistrationMysqlTest\.|UserAvatarFileAdapterTest\.|UserAvatarFileIntegrationTest\.)' |
+    awk '/Total Tests:/ {print $3}')"
+[[ "${all_test_count}" == "164" ]] ||
+    fail "CTest 注册数量=${all_test_count:-未知}，预期 164。"
+[[ "${redis_test_count}" == "9" ]] ||
+    fail "Redis 测试数量=${redis_test_count:-未知}，预期 9。"
+[[ "${brpc_test_count}" == "69" ]] ||
+    fail "brpc 测试数量=${brpc_test_count:-未知}，预期 69。"
+[[ "${registration_test_count}" == "48" ]] ||
+    fail "真实注册、登录、资料、头像、手机号、索引同步与密码安全测试数量=${registration_test_count:-未知}，预期 48。"
 ctest --test-dir "${IM_BUILD_DIR}" --output-on-failure
 
-echo "[通过] 项目 CMake 已接入 brpc ${IM_BRPC_VERSION}、Etcd、ODB/MySQL 真实注册/登录/资料/头像、Elasticsearch 用户索引同步及 Redis B1 会话状态层；MySQL、Elasticsearch/IK、临时 Redis 和头像文件服务发现集成已强制实测。"
+echo "[通过] 项目 CMake 已接入 brpc ${IM_BRPC_VERSION}、Etcd、ODB/MySQL 真实注册/登录/资料/头像/手机号、Elasticsearch 用户索引同步及 Redis B1 与验证码原子状态层；MySQL、Elasticsearch/IK、临时 Redis 和头像文件服务发现集成已强制实测。"

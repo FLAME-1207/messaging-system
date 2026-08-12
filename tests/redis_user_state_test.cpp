@@ -4,6 +4,8 @@
 #include "im/redis/session_store.h"
 #include "im/redis/verification_code_store.h"
 #ifdef IM_USER_LOGIN_REDIS_AVAILABLE
+#include "im/user/mock_sms_sender.h"
+#include "im/user/redis_phone_verification.h"
 #include "im/user/redis_user_login_state.h"
 #endif
 
@@ -56,6 +58,18 @@ std::string BuildUniqueKeyPrefix() {
         std::to_string(nonce);
 } // BuildUniqueKeyPrefix：用进程号与纳秒时间构造低冲突测试 Key 前缀
 
+std::string CredentialKey(const std::string& code_id) {
+    return "code:credential:" + code_id;
+} // CredentialKey：生成测试断言和精确清理使用的验证码凭证 Key
+
+std::string CurrentIssueKey(const std::string& phone) {
+    return "code:current:" + phone;
+} // CurrentIssueKey：生成测试手机号的当前签发指针 Key
+
+std::string CooldownKey(const std::string& phone) {
+    return "code:cooldown:" + phone;
+} // CooldownKey：生成测试手机号的发送冷却 Key
+
 class RedisUserStateTest : public ::testing::Test {
 protected:
     void SetUp() override {
@@ -79,6 +93,8 @@ protected:
             _user_id = _key_prefix + "_user";
             _code_id = _key_prefix + "_code";
             _expiring_code_id = _key_prefix + "_expiring_code";
+            _alternate_code_id = _key_prefix + "_alternate_code";
+            _phone = "1" + std::to_string(3000000000LL + CurrentProcessId());
             CleanupKeys();
         } catch (const std::exception& exception) {
             FAIL() << "初始化 Redis 集成测试失败: " << exception.what();
@@ -110,10 +126,22 @@ protected:
             _client->del(_user_id);
         }
         if (!_code_id.empty()) {
-            _client->del(_code_id);
+            _client->del(CredentialKey(_code_id));
         }
         if (!_expiring_code_id.empty()) {
-            _client->del(_expiring_code_id);
+            _client->del(CredentialKey(_expiring_code_id));
+        }
+        if (!_alternate_code_id.empty()) {
+            _client->del(CredentialKey(_alternate_code_id));
+        }
+        if (!_phone.empty()) {
+            _client->del(CurrentIssueKey(_phone));
+            _client->del(CooldownKey(_phone));
+            _client->del(CurrentIssueKey(_phone + "_sent"));
+            _client->del(CooldownKey(_phone + "_sent"));
+            _client->del(CurrentIssueKey(_phone + "_failed"));
+            _client->del(CooldownKey(_phone + "_failed"));
+            _client->del(CredentialKey(_code_id + "_failed"));
         }
     } // CleanupKeys：逐个删除 Fixture 拥有的会话、状态与验证码 Key
 
@@ -124,6 +152,8 @@ protected:
     std::string _user_id;
     std::string _code_id;
     std::string _expiring_code_id;
+    std::string _alternate_code_id;
+    std::string _phone;
 };
 
 TEST_F(RedisUserStateTest, FactoryRejectsInvalidInputAndIsolatesConnectionFailure) {
@@ -234,7 +264,7 @@ TEST_F(RedisUserStateTest, VerificationCodeExpiresAndCanBeRemoved) {
     EXPECT_FALSE(codes.Save("", "1234"));
     EXPECT_FALSE(codes.Save(_code_id, ""));
     ASSERT_TRUE(codes.Save(_code_id, "1234"));
-    const long long default_ttl = _client->ttl(_code_id);
+    const long long default_ttl = _client->ttl(CredentialKey(_code_id));
     EXPECT_GE(default_ttl, 295);
     EXPECT_LE(default_ttl, 300);
 
@@ -255,12 +285,183 @@ TEST_F(RedisUserStateTest, VerificationCodeExpiresAndCanBeRemoved) {
         _expiring_code_id, "9012", std::chrono::milliseconds{250}));
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds{2};
     while (std::chrono::steady_clock::now() < deadline &&
-           _client->exists(_expiring_code_id) != 0) {
+           _client->exists(CredentialKey(_expiring_code_id)) != 0) {
         std::this_thread::sleep_for(std::chrono::milliseconds{25});
     }
-    EXPECT_EQ(_client->exists(_expiring_code_id), 0);
+    EXPECT_EQ(_client->exists(CredentialKey(_expiring_code_id)), 0);
     EXPECT_FALSE(codes.FindCode(_expiring_code_id).has_value());
 } // VerificationCodeExpiresAndCanBeRemoved：验证默认 TTL、覆盖、幂等删除和短 TTL 自动过期
+
+TEST_F(RedisUserStateTest, AtomicIssueEnforcesCooldownAndSupersedesOldCredential) {
+    im::redis::VerificationCodeStore codes(_client);
+    ASSERT_TRUE(codes.Save(_code_id, "legacy"));
+    EXPECT_EQ(
+        codes.BeginIssue(
+            _phone,
+            _code_id,
+            "digest-1",
+            std::chrono::seconds{5},
+            std::chrono::milliseconds{80}),
+        im::redis::VerificationIssueResult::id_collision);
+    EXPECT_EQ(_client->exists(CooldownKey(_phone)), 0);
+    ASSERT_TRUE(codes.Remove(_code_id));
+    ASSERT_EQ(
+        codes.BeginIssue(
+            _phone,
+            _code_id,
+            "digest-1",
+            std::chrono::seconds{5},
+            std::chrono::milliseconds{80}),
+        im::redis::VerificationIssueResult::created);
+    EXPECT_EQ(
+        codes.BeginIssue(
+            _phone,
+            _alternate_code_id,
+            "digest-2",
+            std::chrono::seconds{5},
+            std::chrono::milliseconds{80}),
+        im::redis::VerificationIssueResult::cooldown);
+
+    std::this_thread::sleep_for(std::chrono::milliseconds{120});
+    ASSERT_EQ(
+        codes.BeginIssue(
+            _phone,
+            _alternate_code_id,
+            "digest-2",
+            std::chrono::seconds{5},
+            std::chrono::milliseconds{80}),
+        im::redis::VerificationIssueResult::created);
+    EXPECT_EQ(
+        codes.Activate(_phone, _code_id),
+        im::redis::VerificationActivationResult::superseded);
+    EXPECT_EQ(_client->exists(CredentialKey(_code_id)), 0);
+    EXPECT_EQ(
+        codes.Activate(_phone, _alternate_code_id),
+        im::redis::VerificationActivationResult::activated);
+} // AtomicIssueEnforcesCooldownAndSupersedesOldCredential：验证手机号冷却与新签发使旧凭证立即失效
+
+TEST_F(RedisUserStateTest, PendingCredentialRequiresActivationAndCanBeConditionallyCancelled) {
+    im::redis::VerificationCodeStore codes(_client);
+    ASSERT_EQ(
+        codes.BeginIssue(_phone, _code_id, "digest-1"),
+        im::redis::VerificationIssueResult::created);
+    EXPECT_EQ(
+        codes.Consume(_phone, _code_id, "digest-1"),
+        im::redis::VerificationConsumeResult::missing);
+    EXPECT_TRUE(codes.CancelPending(_phone, _code_id));
+    EXPECT_NE(_client->exists(CooldownKey(_phone)), 0);
+    EXPECT_EQ(_client->exists(CredentialKey(_code_id)), 0);
+
+    im::redis::VerificationCodeStore unavailable(nullptr);
+    EXPECT_EQ(
+        unavailable.Activate(_phone, _code_id),
+        im::redis::VerificationActivationResult::storage_error);
+    EXPECT_EQ(
+        unavailable.Consume(_phone, _code_id, "digest-1"),
+        im::redis::VerificationConsumeResult::storage_error);
+
+#ifdef IM_USER_LOGIN_REDIS_AVAILABLE
+    std::string delivered_phone;
+    std::string delivered_code;
+    auto store = std::make_shared<im::redis::VerificationCodeStore>(_client);
+    auto successful_sender = std::make_shared<im::user::MockSmsSender>(
+        [&](const std::string& phone, const std::string& code) {
+            delivered_phone = phone;
+            delivered_code = code;
+            return true;
+        });
+    im::user::RedisPhoneVerification verification(
+        store,
+        successful_sender,
+        [&]() { return _alternate_code_id; },
+        []() { return std::string("2468"); });
+    std::string issued_code_id;
+    ASSERT_EQ(
+        verification.RequestCode(_phone + "_sent", &issued_code_id),
+        im::user::RequestPhoneCodeResult::issued);
+    EXPECT_EQ(issued_code_id, _alternate_code_id);
+    EXPECT_EQ(delivered_phone, _phone + "_sent");
+    EXPECT_EQ(delivered_code, "2468");
+    EXPECT_EQ(
+        verification.Consume(_phone + "_sent", issued_code_id, delivered_code),
+        im::user::ConsumePhoneCodeResult::consumed);
+
+    auto failing_sender = std::make_shared<im::user::MockSmsSender>(
+        [](const std::string&, const std::string&) { return false; });
+    im::user::RedisPhoneVerification failed_verification(
+        store,
+        failing_sender,
+        [&]() { return _code_id + "_failed"; },
+        []() { return std::string("1357"); });
+    std::string failed_code_id;
+    EXPECT_EQ(
+        failed_verification.RequestCode(_phone + "_failed", &failed_code_id),
+        im::user::RequestPhoneCodeResult::delivery_error);
+    EXPECT_TRUE(failed_code_id.empty());
+#endif
+} // PendingCredentialRequiresActivationAndCanBeConditionallyCancelled：验证 pending 不可消费、失败清理保留冷却与故障分型
+
+TEST_F(RedisUserStateTest, WrongAttemptsExpireCredentialWithoutRefreshingOriginalTtl) {
+    im::redis::VerificationCodeStore codes(_client);
+    ASSERT_EQ(
+        codes.BeginIssue(
+            _phone,
+            _code_id,
+            "digest-1",
+            std::chrono::seconds{3},
+            std::chrono::milliseconds{80}),
+        im::redis::VerificationIssueResult::created);
+    ASSERT_EQ(
+        codes.Activate(_phone, _code_id),
+        im::redis::VerificationActivationResult::activated);
+    const auto initial_ttl = _client->pttl(CredentialKey(_code_id));
+    std::this_thread::sleep_for(std::chrono::milliseconds{60});
+
+    for (int attempt = 0; attempt < 4; ++attempt) {
+        EXPECT_EQ(
+            codes.Consume(_phone, _code_id, "digest-x"),
+            im::redis::VerificationConsumeResult::mismatch);
+    }
+    const auto later_ttl = _client->pttl(CredentialKey(_code_id));
+    EXPECT_LT(later_ttl, initial_ttl);
+    EXPECT_EQ(
+        codes.Consume(_phone, _code_id, "digest-x"),
+        im::redis::VerificationConsumeResult::mismatch);
+    EXPECT_EQ(
+        codes.Consume(_phone, _code_id, "digest-1"),
+        im::redis::VerificationConsumeResult::missing);
+} // WrongAttemptsExpireCredentialWithoutRefreshingOriginalTtl：验证五次错码失效且错误计数不续期
+
+TEST_F(RedisUserStateTest, AtomicConsumeAllowsOnlyOneConcurrentCredentialWinner) {
+    im::redis::VerificationCodeStore codes(_client);
+    ASSERT_EQ(
+        codes.BeginIssue(_phone, _code_id, "digest-1"),
+        im::redis::VerificationIssueResult::created);
+    ASSERT_EQ(
+        codes.Activate(_phone, _code_id),
+        im::redis::VerificationActivationResult::activated);
+
+    std::array<im::redis::VerificationConsumeResult, 2U> results{
+        im::redis::VerificationConsumeResult::storage_error,
+        im::redis::VerificationConsumeResult::storage_error};
+    std::thread first([&]() {
+        results[0] = codes.Consume(_phone, _code_id, "digest-1");
+    });
+    std::thread second([&]() {
+        results[1] = codes.Consume(_phone, _code_id, "digest-1");
+    });
+    first.join();
+    second.join();
+
+    const int consumed_count =
+        (results[0] == im::redis::VerificationConsumeResult::consumed ? 1 : 0) +
+        (results[1] == im::redis::VerificationConsumeResult::consumed ? 1 : 0);
+    const int missing_count =
+        (results[0] == im::redis::VerificationConsumeResult::missing ? 1 : 0) +
+        (results[1] == im::redis::VerificationConsumeResult::missing ? 1 : 0);
+    EXPECT_EQ(consumed_count, 1);
+    EXPECT_EQ(missing_count, 1);
+} // AtomicConsumeAllowsOnlyOneConcurrentCredentialWinner：验证两个并发消费者只有一个能原子取得凭证
 
 #ifdef IM_USER_LOGIN_REDIS_AVAILABLE
 TEST_F(RedisUserStateTest, AtomicClaimAllowsOnlyOneConcurrentLogin) {

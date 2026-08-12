@@ -287,6 +287,8 @@ Lua 脚本执行后若网络在响应返回前中断，调用方可能得到 `st
 
 用户已确认 `1A + 2A`。本阶段在 148 项稳定基线上新增 16 项，正式目标冻结为 CTest **164/164**：4 项真实 Redis 验证码生命周期测试、10 项手机号 RPC 测试、2 项真实 MySQL 手机号唯一性与字段并发测试。按当前 CMake 标签组织，`brpc` 目标为 **69 项**，`redis` 目标为 **9 项**。
 
+当前实现与 16 项测试已经落入 `feature/user-phone`：静态计数为 163 个 GTest 加 1 个 bootstrap；Windows 已完成五组 C++17 核心语法与差异门禁，完整 brpc、ODB/MySQL、Redis 与 Elasticsearch 结果仍以 Ubuntu 22.04 正式验收为准。
+
 四项 Redis 测试覆盖：
 
 - 原子签发同时建立 pending、current issuance 与 60 秒手机号冷却，`code_id` 碰撞不占用冷却；

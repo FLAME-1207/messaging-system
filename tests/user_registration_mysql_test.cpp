@@ -418,4 +418,108 @@ TEST_F(UserRegistrationMysqlTest, ConcurrentAvatarAndDescriptionPreserveBothUpda
     EXPECT_EQ(final_profile.description, "头像并发签名");
 } // ConcurrentAvatarAndDescriptionPreserveBothUpdates：验证头像和签名乐观并发更新不会互相覆盖
 
+TEST_F(UserRegistrationMysqlTest, PhoneUniqueIndexResolvesConcurrentRegistration) {
+    auto first_repository = MakeRepository();
+    auto second_repository = MakeRepository();
+    std::array<im::user::CreateUserResult, 2U> results{
+        im::user::CreateUserResult::storage_error,
+        im::user::CreateUserResult::storage_error};
+    std::array<im::user::UserProfileRecord, 2U> profiles;
+
+    std::thread first([&]() {
+        results[0] = first_repository->CreateUserByPhone(
+            "phone-race-user-1", "13800138000", &profiles[0]);
+    });
+    std::thread second([&]() {
+        results[1] = second_repository->CreateUserByPhone(
+            "phone-race-user-2", "13800138000", &profiles[1]);
+    });
+    first.join();
+    second.join();
+
+    const int created_count =
+        (results[0] == im::user::CreateUserResult::created ? 1 : 0) +
+        (results[1] == im::user::CreateUserResult::created ? 1 : 0);
+    const int conflict_count =
+        (results[0] == im::user::CreateUserResult::already_exists ? 1 : 0) +
+        (results[1] == im::user::CreateUserResult::already_exists ? 1 : 0);
+    EXPECT_EQ(created_count, 1);
+    EXPECT_EQ(conflict_count, 1);
+
+    im::user::UserProfileRecord stored_profile;
+    ASSERT_EQ(
+        MakeRepository()->FindProfileByPhone("13800138000", &stored_profile),
+        im::user::UserProfileLookupResult::found);
+    EXPECT_EQ(stored_profile.nickname, stored_profile.user_id);
+    EXPECT_EQ(stored_profile.phone, "13800138000");
+} // PhoneUniqueIndexResolvesConcurrentRegistration：验证并发手机号注册由 MySQL 唯一索引产生单一赢家
+
+TEST_F(UserRegistrationMysqlTest, PhoneUpdatePreservesConcurrentFieldsAndMapsConflict) {
+    auto first_repository = MakeRepository();
+    auto second_repository = MakeRepository();
+    im::user::UserProfileRecord created_profile;
+    ASSERT_EQ(
+        first_repository->CreateUserByPhone(
+            "phone-update-user", "13800138000", &created_profile),
+        im::user::CreateUserResult::created);
+    ASSERT_EQ(
+        first_repository->CreateUser(
+            "phone-conflict-user", "phone_conflict", "encoded-password"),
+        im::user::CreateUserResult::created);
+    im::user::UserProfileRecord conflict_profile;
+    ASSERT_EQ(
+        first_repository->UpdatePhone(
+            "phone-conflict-user", "13700137000", &conflict_profile),
+        im::user::UserProfileUpdateResult::updated);
+
+    std::atomic<int> ready{0};
+    std::atomic<bool> start{false};
+    im::user::UserProfileUpdateResult phone_result{};
+    im::user::UserProfileUpdateResult description_result{};
+    im::user::UserProfileRecord phone_profile;
+    im::user::UserProfileRecord description_profile;
+    std::thread phone_thread([&]() {
+        ready.fetch_add(1);
+        while (!start.load()) {
+            std::this_thread::yield();
+        }
+        phone_result = first_repository->UpdatePhone(
+            "phone-update-user", "13900139000", &phone_profile);
+    });
+    std::thread description_thread([&]() {
+        ready.fetch_add(1);
+        while (!start.load()) {
+            std::this_thread::yield();
+        }
+        description_result = second_repository->UpdateDescription(
+            "phone-update-user", "手机号并发签名", &description_profile);
+    });
+    while (ready.load() != 2) {
+        std::this_thread::yield();
+    }
+    start.store(true);
+    phone_thread.join();
+    description_thread.join();
+
+    EXPECT_EQ(phone_result, im::user::UserProfileUpdateResult::updated);
+    EXPECT_EQ(description_result, im::user::UserProfileUpdateResult::updated);
+    im::user::UserProfileRecord final_profile;
+    ASSERT_EQ(
+        MakeRepository()->FindProfileById("phone-update-user", &final_profile),
+        im::user::UserProfileLookupResult::found);
+    EXPECT_EQ(final_profile.phone, "13900139000");
+    EXPECT_EQ(final_profile.description, "手机号并发签名");
+
+    im::user::UserProfileRecord idempotent_profile;
+    EXPECT_EQ(
+        first_repository->UpdatePhone(
+            "phone-update-user", "13900139000", &idempotent_profile),
+        im::user::UserProfileUpdateResult::updated);
+    im::user::UserProfileRecord rejected_profile;
+    EXPECT_EQ(
+        first_repository->UpdatePhone(
+            "phone-update-user", "13700137000", &rejected_profile),
+        im::user::UserProfileUpdateResult::already_exists);
+} // PhoneUpdatePreservesConcurrentFieldsAndMapsConflict：验证字段级换绑保留并发资料、同号幂等并识别目标冲突
+
 } // namespace
