@@ -23,6 +23,7 @@ Ubuntu 22.04 已完成全部阶段 1 协议、阶段 2 公共模块、阶段 3 �
 - [注册后用户索引同步说明](docs/user-registration-es-sync.md)：老师 ES 写入/查询调用点、跨系统半成功风险与一致性方案。
 - [用户登录与 Redis 接线说明](docs/user-service-login.md)：课程登录链路、PBKDF2 校验、Session/Status 故障边界与并发方案。
 - [用户资料查询与修改课程核对](docs/user-profile.md)：可信身份、单个/批量查询、字段级修改与 MySQL/ES 一致性边界。
+- [用户头像查询与修改课程核对](docs/user-avatar.md)：文件服务上传下载、`avatar_id` 权威关系、跨服务失败与旧文件治理边界。
 
 ## 课程架构
 
