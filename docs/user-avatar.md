@@ -124,6 +124,8 @@ GetUserInfo / GetMultiUserInfo
 
 用户已确认 `1A + 2A`。实现分支冻结为在 140 项稳定基线上新增 8 项，正式目标 CTest 148/148：5 项头像 RPC、1 项真实 MySQL 字段并发、1 项无可用文件节点时安全失败、1 项真实 Etcd/Channel/文件服务二进制往返。
 
+Ubuntu 22.04 已完成正式验收：CTest 148/148、0 失败、总耗时 31.26 秒、脚本退出码 0；`brpc` 标签 57 项，MySQL、Elasticsearch/IK、临时 Redis 与头像文件服务发现均强制实测。
+
 实现覆盖：
 
 - 含零字节头像上传成功，MySQL 只保存 `file_id`，ES 收到同一 ID；
