@@ -76,7 +76,7 @@
 - [x] 实现模拟短信抽象、手机号仓储接口、四个手机号 RPC、B1 登录复用与 ES 尽力同步
 - [x] 新增 4 项真实 Redis、10 项手机号 RPC、2 项真实 MySQL 测试
 - [x] 完成本地 C++17 语法、静态计数、CMake/脚本审查与 `git diff --check` 门禁
-- [ ] 提交并推送 `feature/user-phone`，确认不包含 `myrealize.md`
+- [x] 提交并推送 `feature/user-phone@3cb056f`，确认不包含 `myrealize.md`
 - [ ] Ubuntu 22.04 完成 CTest 164/164，MySQL、Redis、ES 集成测试不得 Skip
 - [ ] 记录验收结果并在核对提交关系后 fast-forward 合并到 `master`
 
@@ -100,6 +100,7 @@
 
 ### 2026-08-12 - Codex - 手机号业务闭环实现与本地门禁
 
+- 实现节点：`feature/user-phone@3cb056f`，已推送至 Gitee 同名分支
 - Redis：新增 `code:` 命名空间与 Lua 原子签发、pending 激活、条件清理、5 次错码计数、当前签发校验和一次性消费
 - 用户服务：新增可注入短信发送器、OpenSSL CSPRNG 验证码适配器、手机号仓储接口和四个正式 RPC；注册/换绑以 MySQL 为权威，登录复用 B1，ES 失败仅待补偿
 - 测试：新增 4 项真实 Redis、10 项真实 brpc 手机号 RPC、2 项真实 MySQL；静态计数为 163 个 GTest 加 1 个 bootstrap，正式目标 164/164
