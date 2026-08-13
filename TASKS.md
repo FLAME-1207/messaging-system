@@ -167,6 +167,7 @@
 - 测试：静态计数为 172 项 GTest + 1 项 bootstrap，目标 CTest 173/173；6 项转发测试全部经过真实 brpc Server/Channel，另有 2 项 MySQL 和 1 项 RabbitMQ
 - 本地门禁：CMake 基础配置成功，Bash `-n`、静态计数和 `git diff --check` 通过；Windows 链接仍受已知中文工作区静态库路径乱码限制，完整 brpc/ODB/RabbitMQ 以 Ubuntu 22.04 为准
 - Linux 环境预检：RabbitMQ 4.3.4 已启动并通过 ping，AMQP-CPP 为 4.3.27；课程参考版本 3.9.13 与服务器实际版本的差异已登记，完整 CTest 173/173 仍待执行
+- 首次 Linux 验收为 172/173；唯一失败由 RabbitMQ 4.3.4 默认禁止 `transient_nonexcl_queues` 引起，生产发布器和集成测试已按固定共享队列语义改为 durable，等待复验
 - 保留文件：`myrealize.md` 未读取、未修改、未暂存
 
 ## 最近完成任务：用户头像查询与修改（1A + 2A）

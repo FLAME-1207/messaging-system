@@ -40,7 +40,7 @@ AmqpMessagePublisher::AmqpMessagePublisher(
             IM_LOG_ERROR("RabbitMQ Channel 异步错误: {}", error_message);
         });
         _channel->declareExchange(_exchange_name, AMQP::direct);
-        _channel->declareQueue(queue_name);
+        _channel->declareQueue(queue_name, AMQP::durable);
         _channel->bindQueue(_exchange_name, queue_name, _routing_key);
         _loop_thread = std::thread([this]() { ev_run(_loop, 0); });
     } catch (...) {
@@ -52,7 +52,7 @@ AmqpMessagePublisher::AmqpMessagePublisher(
         _loop = nullptr;
         throw;
     }
-} // AmqpMessagePublisher：创建独立 libev 循环并按课程默认属性声明交换机、队列和绑定
+} // AmqpMessagePublisher：创建独立 libev 循环并声明 RabbitMQ 4.x 兼容的持久队列与绑定
 
 AmqpMessagePublisher::~AmqpMessagePublisher() {
     {

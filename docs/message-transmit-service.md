@@ -188,6 +188,8 @@ pkg-config --modversion amqpcpp
 
 `feature/message-transmit` 已完成 ODB 会话成员、用户资料 brpc 读取、可替换发布器、AMQP-CPP/libev 生产适配器、转发 RPC 和正式服务装配。RabbitMQ URI 默认不写入配置文件，可通过未入库的 `IM_RABBITMQ_URI` 提供。2026-08-13 已只读确认 RabbitMQ 4.3.4 处于 active、ping 成功，AMQP-CPP 为 4.3.27；课程 3.9.13 与当前服务器版本的差异已登记，兼容性结论等待 CTest 173/173。
 
+首次 Linux 运行达到 172/173，唯一失败是 RabbitMQ 4.3.4 默认拒绝课程式“非持久、非独占”命名队列，错误为 `transient_nonexcl_queues is deprecated`。固定共享队列不能使用绑定单连接的 exclusive 语义，因此生产发布器和真实消费者测试均改为声明 durable queue；不通过 Broker 配置重新放开已弃用功能。该变更只调整队列生命周期属性，不改变已确认的 2B 本地发布成功语义，修复后等待 Linux 复验。
+
 本地已通过 CMake 基础配置、Bash 语法、173 项 CTest 静态计数与 `git diff --check`。Windows 完整链接仍命中项目既有的中文工作区静态库路径乱码限制；正式 brpc/ODB/RabbitMQ 编译与 CTest 173/173 留待 Ubuntu 22.04 验收。
 
 ## 11. 固定提交来源
@@ -200,5 +202,6 @@ pkg-config --modversion amqpcpp
 - [老师消息存储消费入口](https://gitee.com/bitedu-tech/cpp-chatsystem/blob/0238559/code/server/message/source/message_server.hpp)
 - [老师消息转发协议](https://gitee.com/bitedu-tech/cpp-chatsystem/blob/0238559/code/server/proto/transmite.proto)
 - [老师公共消息结构](https://gitee.com/bitedu-tech/cpp-chatsystem/blob/0238559/code/server/proto/base.proto)
+- [RabbitMQ 官方队列持久性与 4.3 弃用说明](https://www.rabbitmq.com/docs/queues)
 - [当前已验收的消息转发协议说明](transmite-protocol.md)
 - [当前已验收的消息存储协议说明](message-protocol.md)

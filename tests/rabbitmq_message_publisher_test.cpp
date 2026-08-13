@@ -45,7 +45,7 @@ public:
                 SetFailure(message);
             });
             _channel->declareExchange(_exchange_name, AMQP::direct);
-            _channel->declareQueue(_queue_name);
+            _channel->declareQueue(_queue_name, AMQP::durable);
             _channel->bindQueue(
                 _exchange_name, _queue_name, _routing_key);
             _channel->purgeQueue(_queue_name);
@@ -75,7 +75,7 @@ public:
             _loop = nullptr;
             throw;
         }
-    } // TestRabbitConsumer：创建真实 RabbitMQ 消费者并清空固定测试队列
+    } // TestRabbitConsumer：创建真实 RabbitMQ 消费者并以持久属性声明、清空固定测试队列
 
     ~TestRabbitConsumer() {
         if (_loop != nullptr) {
