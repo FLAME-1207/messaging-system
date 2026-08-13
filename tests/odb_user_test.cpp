@@ -1,4 +1,5 @@
 #include "im/odb/database_factory.h"
+#include "im/chat/chat_session_member_table.h"
 #include "im/user/user.hxx"
 #include "im/user/user_table.h"
 
@@ -14,6 +15,8 @@
 #include <cstdlib>
 #include <memory>
 #include <string>
+#include <unordered_set>
+#include <vector>
 
 namespace {
 
@@ -159,6 +162,63 @@ TEST_F(OdbMysqlTest, UniqueConstraintAndMissingQuery) {
         table.TrySelectByNickname("no-such-nick", nullptr),
         im::user::UserLookupResult::storage_error);
 } // UniqueConstraintAndMissingQuery：验证唯一约束异常被隔离为 false 且缺失查询返回空指针
+
+TEST_F(OdbMysqlTest, ChatSessionMembersRoundtripAndEmptyBoundary) {
+    im::chat::ChatSessionMemberTable table(_db);
+    EXPECT_TRUE(table.Insert(
+        im::chat::ChatSessionMember("chat-1", "user-1")));
+    EXPECT_TRUE(table.Insert(
+        im::chat::ChatSessionMember("chat-1", "user-2")));
+    EXPECT_TRUE(table.Insert(
+        im::chat::ChatSessionMember("chat-2", "user-3")));
+
+    std::vector<std::string> members;
+    EXPECT_EQ(
+        table.TrySelectMembers("chat-1", &members),
+        im::chat::MemberLookupResult::loaded);
+    ASSERT_EQ(members.size(), 2U);
+    const std::unordered_set<std::string> member_set(
+        members.begin(), members.end());
+    EXPECT_EQ(
+        member_set,
+        (std::unordered_set<std::string>{"user-1", "user-2"}));
+
+    EXPECT_EQ(
+        table.TrySelectMembers("missing-chat", &members),
+        im::chat::MemberLookupResult::loaded);
+    EXPECT_TRUE(members.empty());
+} // ChatSessionMembersRoundtripAndEmptyBoundary：验证真实 MySQL 会话成员持久化、会话隔离与空结果
+
+TEST_F(OdbMysqlTest, ChatSessionMemberRejectsInvalidInputAndReportsStorageFailure) {
+    im::chat::ChatSessionMemberTable table(_db);
+    EXPECT_FALSE(table.Insert(im::chat::ChatSessionMember("", "user-1")));
+    EXPECT_FALSE(table.Insert(im::chat::ChatSessionMember("chat-1", "")));
+
+    std::vector<std::string> members{"stale"};
+    EXPECT_EQ(
+        table.TrySelectMembers("", &members),
+        im::chat::MemberLookupResult::storage_error);
+    EXPECT_TRUE(members.empty());
+    EXPECT_EQ(
+        table.TrySelectMembers("chat-1", nullptr),
+        im::chat::MemberLookupResult::storage_error);
+
+    im::chat::ChatSessionMemberTable unavailable(nullptr);
+    EXPECT_EQ(
+        unavailable.TrySelectMembers("chat-1", &members),
+        im::chat::MemberLookupResult::storage_error);
+
+    {
+        ::odb::transaction trans(_db->begin());
+        _db->execute("DROP TABLE `chat_session_member`");
+        trans.commit();
+    }
+    members = {"stale"};
+    EXPECT_EQ(
+        table.TrySelectMembers("chat-1", &members),
+        im::chat::MemberLookupResult::storage_error);
+    EXPECT_TRUE(members.empty());
+} // ChatSessionMemberRejectsInvalidInputAndReportsStorageFailure：验证非法关系不入库且真实表故障与空参数明确分型
 
 } // namespace
 

@@ -9,6 +9,7 @@ readonly IM_EXPECTED_ES_VERSION="7.17.21"
 readonly IM_EXPECTED_REDIS_VERSION="6.0.16"
 readonly IM_EXPECTED_HIREDIS_VERSION="0.14.1"
 readonly IM_EXPECTED_REDIS_PLUS_PLUS_VERSION="1.3.15"
+readonly IM_EXPECTED_RABBITMQ_VERSION="3.9.13"
 readonly IM_ETCD_ENDPOINT="${IM_ETCD_ENDPOINT:-http://127.0.0.1:2379}"
 readonly IM_ETCD_PORT="${IM_ETCD_PORT:-2379}"
 readonly IM_REDIS_TEST_HOST="127.0.0.1"
@@ -20,6 +21,7 @@ readonly IM_BRPC_ROOT="${IM_PROJECT_BRPC_ROOT:-${IM_REPOSITORY_ROOT}/../im-brpc-
 readonly IM_BRPC_SOURCE_DIR="${IM_BRPC_ROOT}/../.."
 readonly IM_ES_DEPENDENCY_ROOT="${IM_PROJECT_ES_ROOT:-/opt/im-deps/es}"
 readonly IM_REDIS_DEPENDENCY_ROOT="${IM_PROJECT_REDIS_ROOT:-/opt/im-deps/redis}"
+readonly IM_RABBITMQ_DEPENDENCY_ROOT="${IM_PROJECT_RABBITMQ_ROOT:-/usr/local}"
 readonly IM_BUILD_DIR="${IM_REPOSITORY_ROOT}/build/brpc-linux"
 readonly IM_BUILD_JOBS="${IM_BUILD_JOBS:-1}"
 
@@ -34,7 +36,7 @@ require_command() {
         fail "缺少命令 ${command_name}，请先安装项目构建依赖。"
 } # require_command：确认项目 brpc 验证所需命令已经安装
 
-for required_command in git cmake ctest ninja protoc pkg-config awk curl grep redis-server redis-cli mktemp readlink ldd tail; do
+for required_command in git cmake ctest ninja protoc pkg-config awk curl grep redis-server redis-cli rabbitmqctl systemctl mktemp readlink ldd tail; do
     require_command "${required_command}"
 done
 
@@ -55,6 +57,8 @@ done
     fail "未设置 IM_ES_HOST；请先启动 Elasticsearch 7.17.21 并导出例如 http://127.0.0.1:9200/。"
 [[ -n "${IM_MYSQL_HOST:-}" && -n "${IM_MYSQL_USER:-}" && -n "${IM_MYSQL_PSWD:-}" ]] ||
     fail "未设置 IM_MYSQL_HOST/IM_MYSQL_USER/IM_MYSQL_PSWD；真实注册与 ODB 测试不得跳过。"
+[[ -n "${IM_RABBITMQ_URI:-}" ]] ||
+    fail "未设置 IM_RABBITMQ_URI；真实 RabbitMQ 投递测试不得跳过。"
 
 es_info="$(curl --connect-timeout 3 --max-time 10 -fsS "${IM_ES_HOST%/}/")" ||
     fail "无法访问 Elasticsearch：${IM_ES_HOST%/}/"
@@ -134,6 +138,32 @@ linked_hiredis_dir="$(dirname "$(readlink -f "${linked_hiredis}")")"
    "${linked_hiredis_dir}" == "${expected_hiredis_dir%/}/"* ]] ||
     fail "redis-plus-plus 链接的 hiredis 位于 ${linked_hiredis_dir}，但 pkg-config 选中 ${expected_hiredis_dir}。"
 echo "[信息] Redis Server/CLI=${redis_server_version}，hiredis=${hiredis_version}，redis-plus-plus=${redis_plus_plus_version}"
+
+[[ "$(systemctl is-active rabbitmq-server 2>/dev/null || true)" == "active" ]] ||
+    fail "rabbitmq-server 未运行，请先启动课程 RabbitMQ 服务。"
+rabbitmq_version="$(rabbitmqctl version 2>/dev/null | tail -n 1)"
+[[ "${rabbitmq_version}" == "${IM_EXPECTED_RABBITMQ_VERSION}" ]] ||
+    fail "RabbitMQ=${rabbitmq_version:-未知}，课程固定版本应为 ${IM_EXPECTED_RABBITMQ_VERSION}。"
+amqp_cpp_version="$(pkg-config --modversion amqpcpp 2>/dev/null || true)"
+[[ -n "${amqp_cpp_version}" ]] ||
+    fail "pkg-config 未找到 AMQP-CPP，请检查 ${IM_RABBITMQ_DEPENDENCY_ROOT}/lib/pkgconfig/amqpcpp.pc。"
+[[ -f "${IM_RABBITMQ_DEPENDENCY_ROOT}/include/amqpcpp.h" ]] ||
+    fail "未在 ${IM_RABBITMQ_DEPENDENCY_ROOT}/include 找到 amqpcpp.h。"
+rabbitmq_cpp_library=""
+for candidate in \
+    "${IM_RABBITMQ_DEPENDENCY_ROOT}/lib/libamqpcpp.so" \
+    "${IM_RABBITMQ_DEPENDENCY_ROOT}/lib64/libamqpcpp.so"; do
+    [[ -e "${candidate}" ]] && rabbitmq_cpp_library="${candidate}" && break
+done
+[[ -e "${rabbitmq_cpp_library}" ]] ||
+    fail "未在 ${IM_RABBITMQ_DEPENDENCY_ROOT}/lib 或 lib64 找到 AMQP-CPP 共享库。"
+rabbitmq_cpp_ldd="$(ldd "${rabbitmq_cpp_library}" 2>&1)" ||
+    fail "无法解析 AMQP-CPP 共享库依赖。"
+grep -q 'not found' <<<"${rabbitmq_cpp_ldd}" &&
+    fail "AMQP-CPP 存在未找到的动态库依赖。"
+rabbitmq_runtime_library_path="${IM_RABBITMQ_DEPENDENCY_ROOT}/lib:${IM_RABBITMQ_DEPENDENCY_ROOT}/lib64"
+export LD_LIBRARY_PATH="${rabbitmq_runtime_library_path}:${LD_LIBRARY_PATH}"
+echo "[信息] RabbitMQ=${rabbitmq_version}，AMQP-CPP=${amqp_cpp_version}"
 
 etcd_port_open() {
     (exec 3<>"/dev/tcp/127.0.0.1/${IM_ETCD_PORT}") 2>/dev/null
@@ -230,8 +260,10 @@ cmake -S "${IM_REPOSITORY_ROOT}" -B "${IM_BUILD_DIR}" -G Ninja \
     -DIM_ENABLE_ETCD=ON \
     -DIM_ENABLE_ES=ON \
     -DIM_ENABLE_REDIS=ON \
+    -DIM_ENABLE_RABBITMQ=ON \
     -DIM_ES_ROOT="${IM_ES_DEPENDENCY_ROOT}" \
     -DIM_REDIS_ROOT="${IM_REDIS_DEPENDENCY_ROOT}" \
+    -DIM_RABBITMQ_ROOT="${IM_RABBITMQ_DEPENDENCY_ROOT}" \
     -DIM_BRPC_ROOT="${IM_BRPC_ROOT}"
 
 cmake --build "${IM_BUILD_DIR}" --parallel "${IM_BUILD_JOBS}"
@@ -241,17 +273,30 @@ redis_test_count="$(ctest --test-dir "${IM_BUILD_DIR}" -N -L redis |
     awk '/Total Tests:/ {print $3}')"
 brpc_test_count="$(ctest --test-dir "${IM_BUILD_DIR}" -N -L brpc |
     awk '/Total Tests:/ {print $3}')"
+odb_test_count="$(ctest --test-dir "${IM_BUILD_DIR}" -N -L odb |
+    awk '/Total Tests:/ {print $3}')"
+rabbitmq_test_count="$(ctest --test-dir "${IM_BUILD_DIR}" -N -L rabbitmq |
+    awk '/Total Tests:/ {print $3}')"
+transmit_test_count="$(ctest --test-dir "${IM_BUILD_DIR}" -N \
+    -R '^(MessageTransmitRpcTest\.|OdbMysqlTest\.ChatSessionMember|RabbitMessagePublisherIntegrationTest\.)' |
+    awk '/Total Tests:/ {print $3}')"
 registration_test_count="$(ctest --test-dir "${IM_BUILD_DIR}" -N \
     -R '^(PasswordHasherTest\.|UserRegistrationRpcTest\.|UserLoginRpcTest\.|UserProfileRpcTest\.|UserAvatarRpcTest\.|PhoneCodeRpcTest\.|PhoneRegistrationRpcTest\.|PhoneLoginRpcTest\.|PhoneRebindRpcTest\.|UserRegistrationMysqlTest\.|UserAvatarFileAdapterTest\.|UserAvatarFileIntegrationTest\.)' |
     awk '/Total Tests:/ {print $3}')"
-[[ "${all_test_count}" == "164" ]] ||
-    fail "CTest 注册数量=${all_test_count:-未知}，预期 164。"
+[[ "${all_test_count}" == "173" ]] ||
+    fail "CTest 注册数量=${all_test_count:-未知}，预期 173。"
 [[ "${redis_test_count}" == "9" ]] ||
     fail "Redis 测试数量=${redis_test_count:-未知}，预期 9。"
-[[ "${brpc_test_count}" == "69" ]] ||
-    fail "brpc 测试数量=${brpc_test_count:-未知}，预期 69。"
+[[ "${brpc_test_count}" == "75" ]] ||
+    fail "brpc 测试数量=${brpc_test_count:-未知}，预期 75。"
+[[ "${odb_test_count}" == "6" ]] ||
+    fail "ODB/MySQL 测试数量=${odb_test_count:-未知}，预期 6。"
+[[ "${rabbitmq_test_count}" == "1" ]] ||
+    fail "RabbitMQ 测试数量=${rabbitmq_test_count:-未知}，预期 1。"
+[[ "${transmit_test_count}" == "9" ]] ||
+    fail "消息转发闭环测试数量=${transmit_test_count:-未知}，预期 9。"
 [[ "${registration_test_count}" == "48" ]] ||
     fail "真实注册、登录、资料、头像、手机号、索引同步与密码安全测试数量=${registration_test_count:-未知}，预期 48。"
 ctest --test-dir "${IM_BUILD_DIR}" --output-on-failure
 
-echo "[通过] 项目 CMake 已接入 brpc ${IM_BRPC_VERSION}、Etcd、ODB/MySQL 真实注册/登录/资料/头像/手机号、Elasticsearch 用户索引同步及 Redis B1 与验证码原子状态层；MySQL、Elasticsearch/IK、临时 Redis 和头像文件服务发现集成已强制实测。"
+echo "[通过] 项目 CMake 已接入 brpc ${IM_BRPC_VERSION}、Etcd、ODB/MySQL、Elasticsearch、Redis 与 RabbitMQ/AMQP-CPP；CTest 173/173 覆盖消息转发 1B + 2B、真实 MySQL 会话成员和真实 RabbitMQ 投递。"

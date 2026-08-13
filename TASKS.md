@@ -6,8 +6,8 @@
 
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
-| 用户 | 阅读消息转发调用链说明并确认 `1A/1B`、`2A/2B` | 在对话中确认；暂不修改当前任务文件 | 待确认 |
-| Codex | 只读核对课程消息转发、RabbitMQ 与当前工程能力 | `docs/message-transmit-service.md`、`TASKS.md`、`README.md` | 核对完成，待用户选择 |
+| 用户 | 审阅 `1B + 2B` 消息转发实现与后续 Linux 结果 | 在对话中确认；暂不修改当前任务文件 | 已确认关键语义 |
+| Codex | 实现课程最小消息转发闭环 | `common/odb/`、`common/rabbitmq/`、`services/transmit/`、`tests/`、相关 CMake/脚本与文档 | `feature/message-transmit` 开发中 |
 | 另一个 AI | 暂未分配；不得修改当前任务文件 | 暂不修改 | 待分配 |
 
 ## 当前项目位置
@@ -118,17 +118,25 @@
 - 阶段结论：模拟短信与手机号控制权凭证、注册、B1 登录复用、可信换绑、MySQL 唯一性和 ES 尽力同步闭环通过正式 Linux 门槛；真实短信 SDK、网关路由和 Qt 接入仍在范围外
 - 保留文件：`myrealize.md` 未读取、未修改、未暂存
 
-## 当前唯一任务：消息转发服务课程调用链核对
+## 当前唯一任务：消息转发服务（1B + 2B）
 
-目标：在进入 RabbitMQ 与消息转发实现前，只读核对老师固定提交 `0238559` 的消息发送入口、会话成员查询、发送者资料补全、完整消息构造、RabbitMQ 发布及失败返回顺序；对照当前 `transmite.proto`、用户/好友服务协议、文件引用和既有公共组件，不提前编码 RabbitMQ、网关或 Qt。
+目标：在已验收的用户资料、Etcd/Channel、ODB/MySQL 和服务骨架基础上，实现已确认的 1B + 2B 课程最小消息转发闭环：信任网关注入用户 ID，不做成员授权；AMQP-CPP 本地 `publish()` 返回 true 即 RPC 成功，不等待 Publisher Confirm。本轮不实现 RabbitMQ consumer、消息存储、网关或 Qt。
 
 当前推进状态：
 
 - [x] 读取老师消息转发服务、网关发送消息路由及 RabbitMQ 发布调用链
 - [x] 对照当前协议与公共组件，列出已有能力、缺口和跨服务失败边界
 - [x] 输出 `docs/message-transmit-service.md`，登记课程事实、失败语义与两项选择
-- [ ] 用户确认会话成员授权与 RabbitMQ 成功边界后，冻结首个实现和测试数量
+- [x] 用户确认 `1B + 2B`，创建 `feature/message-transmit`，冻结新增 9 项，正式目标 CTest 173/173
 - [x] 为已完成的用户注册/登录/资料/头像/手机号闭环登记对应 Qt 接入任务，待网关逐路由开放后实施
+- [x] 实现 ODB 会话成员表、查询故障分型与生产仓储适配器
+- [x] 实现可替换 `MessagePublisher`、AMQP-CPP/libev 2B 发布器与正式服务装配
+- [x] 实现用户资料 brpc 读取、转发 RPC 请求校验、完整消息和目标去重
+- [x] 新增 6 项消息转发 RPC、2 项真实 MySQL 与 1 项真实 RabbitMQ 测试
+- [x] 完成本地 CMake/静态计数、Bash 语法、`git diff --check` 与暂存范围门禁
+- [ ] 提交并推送 `feature/message-transmit`，确认不包含 `myrealize.md`
+- [ ] Ubuntu 22.04 完成 CTest 173/173，真实 RabbitMQ/MySQL 测试均未 Skip
+- [ ] 记录验收结果；核对提交关系后 fast-forward 合并到 `master`
 
 ### 2026-08-13 - Codex - 消息转发服务课程调用链核对
 
@@ -138,6 +146,25 @@
 - 当前能力：协议、用户资料、Etcd/Channel、ODB 工厂和服务骨架已验收；会话成员仓储、RabbitMQ 抽象/CMake、转发服务与业务测试均不存在
 - 待用户确认：1A 服务内强制成员校验或 1B 课程最小行为；2A Broker Confirm 后成功或 2B 本地 publish 后成功
 - 范围外：RabbitMQ consumer、消息存储业务、网关 HTTP/WebSocket、Qt 和真实端到端联调
+- 保留文件：`myrealize.md` 未读取、未修改、未暂存
+
+### 2026-08-13 - 用户/Codex - 1B + 2B 选择与测试冻结
+
+- 分支：从 `master@048cdc7` 创建 `feature/message-transmit`
+- 1B：保持课程最小身份边界，转发服务信任网关注入的 `user_id`，不额外验证发送者是否属于目标会话；该越权风险明确保留，不声称已完成成员授权
+- 2B：保持课程本地发布语义，AMQP-CPP `publish()` 本地接受后即返回成功，不启用 Publisher Confirm；成功不表示 Broker 已确认或消息已持久化
+- 仍保留的工程修正：请求正文校验、MySQL 查询故障分型、可替换依赖、测试可注入 ID/时钟，以及目标列表去重
+- 测试冻结：新增 1 项真实 RabbitMQ 投递、6 项消息转发 RPC、2 项真实 MySQL；正式目标 CTest 173/173
+- 范围外：成员授权、Publisher Confirm、RabbitMQ consumer、消息存储、网关、Qt、Outbox 与消费幂等
+- 保留文件：`myrealize.md` 未读取、未修改、未暂存
+
+### 2026-08-13 - Codex - 1B + 2B 消息转发实现与本地门禁
+
+- 会话成员：在 ODB 映射中新增 `chat_session_member`，查询明确区分空列表与存储故障，并提供现有数据库建表脚本
+- RabbitMQ：新增可替换发布接口与 AMQP-CPP/libev 实现；brpc 线程只排队，实际 `publish()` 串行到独立事件线程，返回值仍是 2B 本地接受语义
+- 转发服务：通过用户服务补全发送者，由服务端生成消息 ID/时间，校验正文、查询并去重成员、发布完整 `MessageInfo`；按 1B 不检查发送者成员资格
+- 测试：静态计数为 172 项 GTest + 1 项 bootstrap，目标 CTest 173/173；6 项转发测试全部经过真实 brpc Server/Channel，另有 2 项 MySQL 和 1 项 RabbitMQ
+- 本地门禁：CMake 基础配置成功，Bash `-n`、静态计数和 `git diff --check` 通过；Windows 链接仍受已知中文工作区静态库路径乱码限制，完整 brpc/ODB/RabbitMQ 以 Ubuntu 22.04 为准
 - 保留文件：`myrealize.md` 未读取、未修改、未暂存
 
 ## 最近完成任务：用户头像查询与修改（1A + 2A）

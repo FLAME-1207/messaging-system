@@ -111,3 +111,39 @@ private:
 };
 
 } // namespace im::user
+
+namespace im::chat {
+
+// ChatSessionMember：聊天会话与用户的成员关系持久化实体
+#pragma db object table("chat_session_member")
+class ChatSessionMember {
+public:
+    ChatSessionMember() = default; // ChatSessionMember：为 ODB 加载会话成员实体提供默认构造
+
+    ChatSessionMember(std::string chat_session_id, std::string user_id)
+        : _chat_session_id(std::move(chat_session_id)),
+          _user_id(std::move(user_id)) {
+    } // ChatSessionMember：使用会话 ID 与用户 ID 构造成员关系实体
+
+    std::string chat_session_id() const {
+        return _chat_session_id;
+    } // chat_session_id：返回成员关系所属的聊天会话 ID
+
+    std::string user_id() const {
+        return _user_id;
+    } // user_id：返回成员关系中的用户 ID
+
+private:
+    friend class ::odb::access;
+
+    #pragma db id auto
+    unsigned long _id = 0;
+
+    #pragma db type("varchar(64)") index
+    std::string _chat_session_id;
+
+    #pragma db type("varchar(64)")
+    std::string _user_id;
+};
+
+} // namespace im::chat

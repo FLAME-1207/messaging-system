@@ -108,41 +108,41 @@ Protobuf 能解析不等于消息可以发送，正式服务需要独立校验�
 | 用户服务 `GetUserInfo` | 已通过 Linux 164/164 | 按可信用户 ID 补全资料和头像 |
 | Etcd 与 `ServiceManager` | 已验收 | 发现并选择用户服务节点 |
 | `im::id::Uuid()` | 已验收但仅进程内唯一 | 可作课程参考，不能直接声称跨实例全局唯一 |
-| ODB/MySQL 工厂 | 已验收 | 可承载会话成员仓储，但当前没有会话成员实体/表 |
+| ODB/MySQL 工厂 | 已验收 | 稳定基线无会话成员表；功能分支已新增实体、分型查询与建表脚本 |
 | 统一服务骨架 | 已验收 | 可复用 brpc 启停、注册发现和配置模式 |
-| RabbitMQ/AMQP-CPP | 服务器做过准备，仓库未接入 | 版本、运行状态、CMake 和真实测试均待确认 |
+| RabbitMQ/AMQP-CPP | 功能分支已接入 CMake 与 2B 发布器 | 服务器实际版本与真实投递仍待 Linux 验收 |
 | 网关与 Qt | 只有协议/路线说明 | 本阶段不实现 |
 
-当前仓库没有 `services/transmit/`、会话成员仓储、RabbitMQ 客户端抽象、AMQP-CPP CMake 开关或消息转发业务测试。
+核对时的稳定 `master@048cdc7` 还没有 `services/transmit/`、会话成员仓储、RabbitMQ 客户端抽象、AMQP-CPP CMake 开关或消息转发业务测试；这些正在 `feature/message-transmit` 按已确认语义实现。
 
 ## 5. 推荐的最小实现边界
 
-用户确认下面两项选择后，再从稳定 `master` 创建独立功能分支。建议拆出可替换接口，避免业务测试依赖真实外部进程：
+用户已确认 `1B + 2B`，实现位于独立 `feature/message-transmit` 分支。业务依赖拆为可替换接口，避免 RPC 单元测试依赖真实外部进程：
 
-- `MessagePublisher`：发布序列化后的 `MessageInfo`，返回 confirmed / rejected / timeout / unavailable；
-- `ChatSessionMemberRepository`：区分成员列表、会话不存在、发送者不属于会话和 storage error；
+- `MessagePublisher`：按已选 2B 发布序列化后的 `MessageInfo`，只区分本地 accepted / rejected；
+- `ChatSessionMemberRepository`：按已选 1B 返回成员列表并区分 storage error，不承担发送者成员授权；
 - `UserProfileReader`：通过 brpc 用户服务获取发送者资料；
 - `MessageIdGenerator` 与 `Clock`：生产实现生成跨实例低碰撞 ID 和 Unix 秒，测试可固定；
-- `MsgTransmitServiceImpl`：校验请求、鉴权后的用户 ID 与成员关系，组织消息、发布并返回目标列表；
+- `MsgTransmitServiceImpl`：校验请求与网关注入的用户 ID，组织消息、发布并返回目标列表；不额外校验发送者成员关系；
 - `services/transmit/main.cpp`：只负责装配配置、RabbitMQ、MySQL、用户服务发现和 brpc Server。
+- `scripts/sql/create_chat_session_member.sql`：为已有数据库创建与 ODB 映射对应的课程会话成员表。
 
-第一轮不实现 RabbitMQ consumer、消息存储、网关和 Qt；`target_id_list` 保持课程兼容，返回去重后的全部成员并包含发送者，由未来网关跳过发送者。
+第一轮不实现 RabbitMQ consumer、消息存储、网关和 Qt；`target_id_list` 保持课程兼容，返回去重后的全部成员并包含发送者（若数据库中存在），由未来网关跳过发送者。
 
-## 6. 推荐失败语义
+## 6. 已选择的失败语义
 
 | 场景 | 是否发布 | RPC 结果 |
 |---|---:|---|
 | 缺失字段、正文类型与 oneof 不一致 | 否 | 参数错误 |
 | 用户服务无节点、RPC/业务失败或资料缺项 | 否 | 用户资料暂不可用 |
-| 会话不存在 | 否 | 会话不存在 |
-| 发送者不是成员 | 否 | 无权在该会话发送 |
+| 会话不存在或无成员 | 是 | 按 1B 作为空目标列表发布成功 |
+| 发送者不是成员 | 是 | 按 1B 发布成功；明确保留越权风险 |
 | MySQL 查询失败 | 否 | 会话服务暂不可用 |
-| Broker 拒绝、连接失败 | 否或未接受 | 消息服务暂不可用 |
-| Confirm 超时/响应丢失 | 结果不确定 | 发送结果未知；不得换新 ID 自动重发 |
-| Broker Confirm 成功 | 已接受 | 返回完整消息与目标列表；不承诺已持久化 |
+| AMQP-CPP 本地 `publish()` 返回 false | 否 | 消息队列发布失败 |
+| 本地 `publish()` 返回 true 后 Broker/路由故障 | 客户端已本地接受 | 按 2B 仍返回成功；不承诺 Broker 确认、路由、消费或持久化 |
 | 目标用户离线 | 已接受 | 不属于转发 RPC 失败；未来网关跳过即时通知 |
 
-## 7. 两项待确认选择
+## 7. 两项选择说明（已确认）
 
 ### 问题 1：转发服务是否再次校验会话成员关系？
 
@@ -156,18 +156,19 @@ Protobuf 能解析不等于消息可以发送，正式服务需要独立校验�
 
 两种选择都不解决消费者最终持久化失败；该问题属于下一阶段消息存储服务与后续幂等/Outbox 增强。
 
-## 8. 拟冻结的高价值测试
+## 8. 已冻结的高价值测试
 
-确认选项后再给出精确 CTest 数量。首轮只保留以下测试组：
+用户已确认 `1B + 2B`。本阶段在 164 项稳定基线上新增 9 项，正式目标冻结为 CTest **173/173**：1 项真实 RabbitMQ 投递测试、6 项消息转发 RPC 测试、2 项真实 MySQL 会话成员测试。
 
-1. RabbitMQ 发布：真实 Broker Confirm 成功，以及 rejected/timeout/unavailable 分型；
-2. 成功 RPC：固定 ID/时钟，用户资料、去重成员、完整 `MessageInfo` 和发布内容一致；
-3. 鉴权与成员：缺失可信用户、会话不存在、非成员和 MySQL 故障都不得发布；
-4. 依赖失败：用户服务失败、正文非法、Broker 失败与确认结果不确定；
-5. 真实 MySQL：复合唯一约束、成员读取与并发重复插入；
-6. 回归：Ubuntu 22.04 完整测试不得 Skip RabbitMQ、MySQL、用户服务 RPC 或 Etcd 集成。
+1. RabbitMQ：真实 Broker 下本地 publish 接受且消息可从测试队列取得；不把该结果写成 Publisher Confirm；
+2. RPC 成功：固定 ID/时钟，发送者资料、成员去重、完整 `MessageInfo` 和发布内容一致；
+3. 1B 边界：发送者不在成员列表时仍按课程语义发布成功；空成员列表也允许发布；
+4. 请求边界：缺失可信用户、会话 ID、正文或类型/oneof 不一致时不得发布；
+5. 依赖失败：用户资料读取、成员查询或本地 publish 失败均返回失败；
+6. 真实 MySQL：按会话读取成员并保留 1B 所需的普通成员数据语义，以及查询故障分型；
+7. 回归：Ubuntu 22.04 完整测试不得 Skip RabbitMQ、MySQL、用户服务 RPC 或 Etcd 集成。
 
-进入实现前，Linux 还需只读回传：
+Linux 正式验收前还需只读回传：
 
 ```bash
 rabbitmqctl version
@@ -175,7 +176,20 @@ systemctl is-active rabbitmq-server
 pkg-config --modversion amqpcpp
 ```
 
-## 9. 固定提交来源
+## 9. 已确认语义
+
+- **1B（已选择）**：只信任网关注入的用户 ID，不在转发服务校验其是否属于会话。网关 Session 鉴权仍是必要前置，但它只证明身份，不证明会话权限。该选择保留已登录用户凭已知会话 ID 越权发送的风险，后续可作为独立安全增强升级到 1A。
+- **2B（已选择）**：AMQP-CPP 本地 `publish()` 返回 true 即认为本次转发成功，不等待 Broker Confirm。因此成功只表示客户端库本地接受发布调用，不表示 Broker 确认、消息已路由、消费者收到或持久化完成。
+
+共同实现边界为：保留协议不变；由网关注入可信 `user_id`；服务端生成 ID 与 Unix 秒时间；校验正文结构；用户资料和成员查询失败不得发布；目标列表去重；本地 publish 失败则 RPC 失败。RabbitMQ consumer、Publisher Confirm、成员授权、Outbox 和消费幂等不进入本次实现。
+
+## 10. 当前实现状态
+
+`feature/message-transmit` 已完成 ODB 会话成员、用户资料 brpc 读取、可替换发布器、AMQP-CPP/libev 生产适配器、转发 RPC 和正式服务装配。RabbitMQ URI 默认不写入配置文件，可通过未入库的 `IM_RABBITMQ_URI` 提供。
+
+本地已通过 CMake 基础配置、Bash 语法、173 项 CTest 静态计数与 `git diff --check`。Windows 完整链接仍命中项目既有的中文工作区静态库路径乱码限制；正式 brpc/ODB/RabbitMQ 编译与 CTest 173/173 留待 Ubuntu 22.04 验收。
+
+## 11. 固定提交来源
 
 - [老师消息转发实现](https://gitee.com/bitedu-tech/cpp-chatsystem/blob/0238559/code/server/transmite/source/transmite_server.hpp)
 - [老师消息转发入口](https://gitee.com/bitedu-tech/cpp-chatsystem/blob/0238559/code/server/transmite/source/transmite_server.cc)

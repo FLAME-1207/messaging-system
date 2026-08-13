@@ -17,12 +17,18 @@ option(IM_ENABLE_BRPC "Build brpc RPC integration targets" OFF)
 option(IM_ENABLE_ETCD "Build Etcd service discovery targets" OFF)
 option(IM_ENABLE_ES "Build Elasticsearch user index targets" OFF)
 option(IM_ENABLE_REDIS "Build Redis temporary-state targets" OFF)
+option(IM_ENABLE_RABBITMQ "Build RabbitMQ publishing targets" OFF)
 set(IM_BRPC_ROOT "" CACHE PATH "Path to the brpc build output directory")
 set(IM_ES_ROOT "" CACHE PATH "Pinned elasticlient and CPR installation prefix")
 set(IM_REDIS_ROOT "" CACHE PATH "Pinned redis-plus-plus installation prefix")
+set(IM_RABBITMQ_ROOT "" CACHE PATH "Pinned AMQP-CPP installation prefix")
 
 if(IM_ENABLE_BRPC AND NOT IM_ENABLE_PROTOBUF)
     message(FATAL_ERROR "IM_ENABLE_BRPC requires IM_ENABLE_PROTOBUF=ON")
+endif()
+
+if(IM_ENABLE_RABBITMQ AND (NOT IM_ENABLE_BRPC OR NOT IM_ENABLE_ETCD))
+    message(FATAL_ERROR "IM_ENABLE_RABBITMQ requires IM_ENABLE_BRPC=ON and IM_ENABLE_ETCD=ON")
 endif()
 
 if(IM_ENABLE_BRPC AND NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")
@@ -165,6 +171,34 @@ if(IM_ENABLE_REDIS)
     add_subdirectory(common/redis)
 endif()
 
+if(IM_ENABLE_RABBITMQ)
+    if(NOT IM_ODB_AVAILABLE)
+        message(FATAL_ERROR "IM_ENABLE_RABBITMQ requires the ODB/MySQL target")
+    endif()
+    if(NOT IM_RABBITMQ_ROOT)
+        message(FATAL_ERROR
+            "IM_ENABLE_RABBITMQ requires IM_RABBITMQ_ROOT to select the prepared AMQP-CPP installation")
+    endif()
+
+    find_package(Threads REQUIRED)
+    find_package(OpenSSL REQUIRED)
+    find_path(IM_AMQP_CPP_INCLUDE_DIR
+        NAMES amqpcpp.h
+        PATHS "${IM_RABBITMQ_ROOT}/include"
+        NO_DEFAULT_PATH)
+    find_library(IM_AMQP_CPP_LIBRARY
+        NAMES amqpcpp
+        PATHS "${IM_RABBITMQ_ROOT}/lib" "${IM_RABBITMQ_ROOT}/lib64"
+        NO_DEFAULT_PATH)
+    find_library(IM_LIBEV_LIBRARY NAMES ev)
+    if(NOT IM_AMQP_CPP_INCLUDE_DIR OR NOT IM_AMQP_CPP_LIBRARY OR NOT IM_LIBEV_LIBRARY)
+        message(FATAL_ERROR
+            "IM_ENABLE_RABBITMQ requires AMQP-CPP under IM_RABBITMQ_ROOT and the system libev library")
+    endif()
+endif()
+
+add_subdirectory(common/rabbitmq)
+
 if(IM_ENABLE_PROTOBUF)
     find_package(Protobuf REQUIRED)
     add_subdirectory(proto)
@@ -184,6 +218,7 @@ endif()
 
 if(IM_ENABLE_BRPC AND IM_ENABLE_ETCD)
     add_subdirectory(common/service)
+    add_subdirectory(services/transmit)
     add_subdirectory(common/speech)
     add_subdirectory(common/storage)
     add_subdirectory(services/speech)

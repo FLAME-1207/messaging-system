@@ -240,6 +240,27 @@ if(IM_ENABLE_BRPC AND IM_ENABLE_ETCD)
             PROPERTIES LABELS "brpc;rpc;etcd;file;user;avatar"
         )
     endif()
+
+    if(TARGET im_message_transmit_service)
+        add_executable(im_message_transmit_rpc_tests
+            message_transmit_rpc_test.cpp
+        )
+
+        target_link_libraries(im_message_transmit_rpc_tests
+            PRIVATE
+                im::message_transmit_service
+                brpc::brpc
+                GTest::gtest_main
+        )
+
+        target_compile_options(
+            im_message_transmit_rpc_tests PRIVATE -Wall -Wextra -Wpedantic)
+
+        gtest_discover_tests(im_message_transmit_rpc_tests
+            DISCOVERY_MODE PRE_TEST
+            PROPERTIES LABELS "brpc;rpc;transmit"
+        )
+    endif()
 endif()
 
 if(IM_ODB_AVAILABLE)
@@ -259,6 +280,35 @@ if(IM_ODB_AVAILABLE)
     gtest_discover_tests(im_odb_tests
         DISCOVERY_MODE PRE_TEST
         PROPERTIES LABELS "odb;mysql"
+    )
+endif()
+
+if(TARGET im_rabbitmq)
+    add_executable(im_rabbitmq_tests
+        rabbitmq_message_publisher_test.cpp
+    )
+
+    target_include_directories(im_rabbitmq_tests
+        PRIVATE "${IM_AMQP_CPP_INCLUDE_DIR}")
+
+    target_link_libraries(im_rabbitmq_tests
+        PRIVATE
+            im::rabbitmq
+            im::base_proto
+            "${IM_AMQP_CPP_LIBRARY}"
+            "${IM_LIBEV_LIBRARY}"
+            OpenSSL::SSL
+            OpenSSL::Crypto
+            Threads::Threads
+            GTest::gtest_main
+    )
+
+    target_compile_options(
+        im_rabbitmq_tests PRIVATE -Wall -Wextra -Wpedantic)
+
+    gtest_discover_tests(im_rabbitmq_tests
+        DISCOVERY_MODE PRE_TEST
+        PROPERTIES LABELS "rabbitmq"
     )
 endif()
 
