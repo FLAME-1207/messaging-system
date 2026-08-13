@@ -72,17 +72,17 @@ Qt 客户端通过 HTTP 向网关发起请求，通过 WebSocket 接收通知；
 
 ## 6. 当前仓库的真实位置
 
-当前已完成基础设施、三个独立数据层和 ODB/MySQL 真实用户注册：
+当前已完成基础设施、三个独立数据层和用户服务全部 11 个 RPC：
 
 - CMake、GTest、spdlog、gflags 基础封装；
 - Protobuf 生成和序列化测试；
 - brpc 1.16.0 与 Protobuf 3.12.4 的官方 Echo 验证；
 - 项目内 brpc 成功、失败和超时测试；
-- `UserRegister` 的昵称/密码校验、ODB/MySQL 持久化、PBKDF2 密码表示、数据库唯一索引和真实 RPC/MySQL 测试。
+- 用户名/手机号注册与登录、资料查询修改、头像和手机号换绑，以及对应 ODB/MySQL、Redis、Elasticsearch、文件服务适配与真实集成测试。
 
-`InMemoryUserRepository` 现在只作为快速 RPC 测试替身；正式用户服务已经组装 `DatabaseFactory -> UserTable -> OdbUserRepository`，并接入注册后 Elasticsearch 同步、Redis B1 登录、资料元数据与头像文件适配器，但手机号、网关和 Qt 仍未接入。因此当前状态应称为：
+`InMemoryUserRepository` 现在只作为快速 RPC 测试替身；正式用户服务已经组装 `DatabaseFactory -> UserTable -> OdbUserRepository`，并接入 Elasticsearch 尽力同步、Redis B1 登录与验证码原子状态层、资料元数据、头像文件适配器和可替换模拟短信，但网关、真实短信 SDK 和 Qt 仍未接入。因此当前状态应称为：
 
-> ODB/MySQL 真实注册、Elasticsearch 尽力同步、B1 + A 登录/会话、1A + 2A 资料元数据与头像均已闭环；头像在 Ubuntu 22.04 通过 CTest 148/148，下一步核对手机号链路。
+> 用户服务 11 个 RPC 已形成最小业务闭环；手机号链路在 Ubuntu 22.04 通过 CTest 164/164，下一步核对消息转发服务调用链。
 
 ## 7. 从当前状态继续执行的顺序
 
@@ -104,7 +104,7 @@ Qt 客户端通过 HTTP 向网关发起请求，通过 WebSocket 接收通知；
 3. 再扩充 `user.proto`，不在同一任务中实现全部用户业务；
 4. 依次整理 file、speech、transmite、message、friend、notify、gateway 协议。
 
-第一项 `base.proto` 已合并到 `master@bc1afe6`。用户、文件、语音、消息转发、消息存储、好友和通知协议已分别完成 Linux 验收与合并；通知协议代码 `4b3f884` 通过 Linux CTest 80/80 后随验收记录 fast-forward 合并到 `master@d897e2e`。网关整理随 `master@3c0ab70` 收尾，Qt 公共协议生成入口随 `master@678a1ad` 收尾，UUID/ID 生成模块随 `master@a7e325f` 收尾（CTest 83/83），Etcd 注册发现模块随 `master@a248049` 收尾（CTest 86/86），brpc Channel 管理模块随 `master@5994da4` 收尾（CTest 89/89），统一服务骨架随 `master@667ed71` 收尾（CTest 93/93），可替换语音识别模拟服务随 `master@114e32b` 收尾（CTest 98/98），文件存储服务随 `master@4ebeac3` 收尾（CTest 103/103），ODB/MySQL 用户数据层随 `master@42d4139` 收尾（CTest 107/107），Elasticsearch 客户端与用户索引随 `master@8bef145` 收尾（CTest 111/111），Redis 临时状态数据层通过 CTest 115/115 收尾，ODB/MySQL 真实注册通过 CTest 124/124 收尾，注册后 Elasticsearch 尽力同步通过 CTest 126/126 收尾，B1 + A 用户登录通过 CTest 133/133 收尾，1A + 2A 用户资料元数据通过 CTest 140/140 收尾，1A + 2A 用户头像通过 CTest 148/148 收尾。阶段 2 公共模块、阶段 3 低依赖服务与阶段 4 当前注册、登录、资料元数据和头像链路均已闭环。
+第一项 `base.proto` 已合并到 `master@bc1afe6`。用户、文件、语音、消息转发、消息存储、好友和通知协议已分别完成 Linux 验收与合并；通知协议代码 `4b3f884` 通过 Linux CTest 80/80 后随验收记录 fast-forward 合并到 `master@d897e2e`。网关整理随 `master@3c0ab70` 收尾，Qt 公共协议生成入口随 `master@678a1ad` 收尾，UUID/ID 生成模块随 `master@a7e325f` 收尾（CTest 83/83），Etcd 注册发现模块随 `master@a248049` 收尾（CTest 86/86），brpc Channel 管理模块随 `master@5994da4` 收尾（CTest 89/89），统一服务骨架随 `master@667ed71` 收尾（CTest 93/93），可替换语音识别模拟服务随 `master@114e32b` 收尾（CTest 98/98），文件存储服务随 `master@4ebeac3` 收尾（CTest 103/103），ODB/MySQL 用户数据层随 `master@42d4139` 收尾（CTest 107/107），Elasticsearch 客户端与用户索引随 `master@8bef145` 收尾（CTest 111/111），Redis 临时状态数据层通过 CTest 115/115 收尾，ODB/MySQL 真实注册通过 CTest 124/124 收尾，注册后 Elasticsearch 尽力同步通过 CTest 126/126 收尾，B1 + A 用户登录通过 CTest 133/133 收尾，1A + 2A 用户资料元数据通过 CTest 140/140 收尾，1A + 2A 用户头像通过 CTest 148/148 收尾，1A + 2A 手机号链路通过 CTest 164/164 收尾。阶段 2 公共模块、阶段 3 低依赖服务与阶段 4 用户服务 11 个 RPC 均已闭环。
 
 ### C. 按使用点建立公共模块
 
@@ -135,8 +135,8 @@ Qt 客户端通过 HTTP 向网关发起请求，通过 WebSocket 接收通知；
 
 ## 8. 当前唯一任务
 
-阶段 2 公共模块、阶段 3 低依赖服务、阶段 4 三项独立数据层、ODB/MySQL 真实注册、注册后 ES 同步、B1 + A 登录、资料元数据与头像已全部闭环，最近 Linux 稳定基线为 148/148。当前唯一允许推进的任务是：
+阶段 2 公共模块、阶段 3 低依赖服务、阶段 4 三项独立数据层以及用户服务 11 个 RPC 已全部闭环，最近 Linux 稳定基线为 164/164。当前唯一允许推进的任务是：
 
-> 阶段 4 手机号链路：只读核对验证码发送、手机号注册、手机号登录和手机号换绑，以及 Redis Code、MySQL 唯一性和可信身份边界。
+> 阶段 5 消息转发服务：只读核对消息发送入口、会话成员查询、发送者资料补全、完整消息构造、RabbitMQ 发布和失败返回边界。
 
-本任务不提前接入真实短信密钥、好友搜索、网关鉴权或 Qt 页面；头像删除/垃圾回收、Session/Status TTL + 网关心跳续约与 B Transactional Outbox 都保留为项目基本完成后的可靠性优化。
+本任务不提前编码 RabbitMQ、好友服务、网关或 Qt 页面；已完成用户闭环的 Qt 接入任务先登记，待网关逐路由开放后实施。真实短信 SDK、头像删除/垃圾回收、Session/Status TTL + 网关心跳续约与 B Transactional Outbox 都保留为后续任务。
