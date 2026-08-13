@@ -166,6 +166,7 @@
 - 转发服务：通过用户服务补全发送者，由服务端生成消息 ID/时间，校验正文、查询并去重成员、发布完整 `MessageInfo`；按 1B 不检查发送者成员资格
 - 测试：静态计数为 172 项 GTest + 1 项 bootstrap，目标 CTest 173/173；6 项转发测试全部经过真实 brpc Server/Channel，另有 2 项 MySQL 和 1 项 RabbitMQ
 - 本地门禁：CMake 基础配置成功，Bash `-n`、静态计数和 `git diff --check` 通过；Windows 链接仍受已知中文工作区静态库路径乱码限制，完整 brpc/ODB/RabbitMQ 以 Ubuntu 22.04 为准
+- Linux 环境预检：RabbitMQ 4.3.4 已启动并通过 ping，AMQP-CPP 为 4.3.27；课程参考版本 3.9.13 与服务器实际版本的差异已登记，完整 CTest 173/173 仍待执行
 - 保留文件：`myrealize.md` 未读取、未修改、未暂存
 
 ## 最近完成任务：用户头像查询与修改（1A + 2A）

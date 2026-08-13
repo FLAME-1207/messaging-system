@@ -48,15 +48,16 @@
 
 ## 当前额外安装状态
 
-- RabbitMQ 服务端已经在服务器上进行过手动安装准备，但准确版本与服务状态尚未回传；当前路线不要求启动它。
-- AMQP-CPP 已从源码安装到 `/usr/local/include/amqpcpp`、`/usr/local/lib` 和对应 CMake/pkg-config 目录；准确提交或版本尚待记录。
-- 这两项只是环境准备，不表示 RabbitMQ 已接入 CMake、业务代码或测试。
+- RabbitMQ 服务端实际为 `4.3.4`；2026-08-13 已确认 `rabbitmq-server` 为 `active` 且 `rabbitmqctl ping` 成功。它不同于课程仓库的 `3.9.13`，原因是当前 Ubuntu 服务器使用已安装的新版本；最终兼容性仍以本阶段 CTest 173/173 的真实投递结果为准。
+- AMQP-CPP 已从源码安装到 `/usr/local/include/amqpcpp`、`/usr/local/lib` 和对应 CMake/pkg-config 目录，`pkg-config` 回传版本为 `4.3.27`。
+- `feature/message-transmit` 已接入 RabbitMQ/AMQP-CPP 的 CMake、发布实现和真实 Broker 测试；正式 Linux 验收尚未完成。
 - ODB/MySQL 与 Elasticsearch 7.17.21 + IK 已为正式验收安装并通过回归；Elasticsearch 验收结束后可停止服务节省内存。Redis 课程服务端固定 6.0.16，项目因课程未固定 C++ 客户端而单独选择 Ubuntu hiredis 0.14.1 与 redis-plus-plus 1.3.15；待 Linux 安装后回传实际版本与 CTest 115/115。cpp-httplib 和 websocketpp 仍未进入安装阶段。
 
-进入 RabbitMQ 阶段前先执行并记录：
+RabbitMQ 4.x 的管理命令在当前服务器要求 root 权限。进入正式验收前先刷新只读管理命令的 `sudo` 凭据并执行：
 
 ```bash
-rabbitmqctl version
+sudo -v
+sudo rabbitmqctl version
 systemctl is-active rabbitmq-server
 pkg-config --modversion amqpcpp
 ```
@@ -82,7 +83,7 @@ pkg-config --modversion amqpcpp
 
 ## 仍待确认
 
-- RabbitMQ 服务端的实际版本、当前运行状态，以及 AMQP-CPP 的准确提交或版本。
+- RabbitMQ 4.3.4 与 AMQP-CPP 4.3.27 在课程调用链上的完整 CTest 173/173 兼容性结果。
 - Redis 6.0.16、hiredis 0.14.1 与 redis-plus-plus 1.3.15 在 Ubuntu 服务器的实际安装与 115/115 验收结果。
 - 正式进入 websocketpp 等阶段时，课程文档对应的可复现版本。
 

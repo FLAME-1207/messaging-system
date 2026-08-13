@@ -110,7 +110,7 @@ Protobuf 能解析不等于消息可以发送，正式服务需要独立校验�
 | `im::id::Uuid()` | 已验收但仅进程内唯一 | 可作课程参考，不能直接声称跨实例全局唯一 |
 | ODB/MySQL 工厂 | 已验收 | 稳定基线无会话成员表；功能分支已新增实体、分型查询与建表脚本 |
 | 统一服务骨架 | 已验收 | 可复用 brpc 启停、注册发现和配置模式 |
-| RabbitMQ/AMQP-CPP | 功能分支已接入 CMake 与 2B 发布器 | 服务器实际版本与真实投递仍待 Linux 验收 |
+| RabbitMQ/AMQP-CPP | 功能分支已接入 CMake 与 2B 发布器；服务器为 RabbitMQ 4.3.4、AMQP-CPP 4.3.27 | 服务已启动并通过 ping，真实投递仍待 Linux 验收 |
 | 网关与 Qt | 只有协议/路线说明 | 本阶段不实现 |
 
 核对时的稳定 `master@048cdc7` 还没有 `services/transmit/`、会话成员仓储、RabbitMQ 客户端抽象、AMQP-CPP CMake 开关或消息转发业务测试；这些正在 `feature/message-transmit` 按已确认语义实现。
@@ -171,7 +171,8 @@ Protobuf 能解析不等于消息可以发送，正式服务需要独立校验�
 Linux 正式验收前还需只读回传：
 
 ```bash
-rabbitmqctl version
+sudo -v
+sudo rabbitmqctl version
 systemctl is-active rabbitmq-server
 pkg-config --modversion amqpcpp
 ```
@@ -185,7 +186,7 @@ pkg-config --modversion amqpcpp
 
 ## 10. 当前实现状态
 
-`feature/message-transmit` 已完成 ODB 会话成员、用户资料 brpc 读取、可替换发布器、AMQP-CPP/libev 生产适配器、转发 RPC 和正式服务装配。RabbitMQ URI 默认不写入配置文件，可通过未入库的 `IM_RABBITMQ_URI` 提供。
+`feature/message-transmit` 已完成 ODB 会话成员、用户资料 brpc 读取、可替换发布器、AMQP-CPP/libev 生产适配器、转发 RPC 和正式服务装配。RabbitMQ URI 默认不写入配置文件，可通过未入库的 `IM_RABBITMQ_URI` 提供。2026-08-13 已只读确认 RabbitMQ 4.3.4 处于 active、ping 成功，AMQP-CPP 为 4.3.27；课程 3.9.13 与当前服务器版本的差异已登记，兼容性结论等待 CTest 173/173。
 
 本地已通过 CMake 基础配置、Bash 语法、173 项 CTest 静态计数与 `git diff --check`。Windows 完整链接仍命中项目既有的中文工作区静态库路径乱码限制；正式 brpc/ODB/RabbitMQ 编译与 CTest 173/173 留待 Ubuntu 22.04 验收。
 

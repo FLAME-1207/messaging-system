@@ -9,7 +9,8 @@ readonly IM_EXPECTED_ES_VERSION="7.17.21"
 readonly IM_EXPECTED_REDIS_VERSION="6.0.16"
 readonly IM_EXPECTED_HIREDIS_VERSION="0.14.1"
 readonly IM_EXPECTED_REDIS_PLUS_PLUS_VERSION="1.3.15"
-readonly IM_EXPECTED_RABBITMQ_VERSION="3.9.13"
+readonly IM_EXPECTED_RABBITMQ_VERSION="4.3.4"
+readonly IM_EXPECTED_AMQP_CPP_VERSION="4.3.27"
 readonly IM_ETCD_ENDPOINT="${IM_ETCD_ENDPOINT:-http://127.0.0.1:2379}"
 readonly IM_ETCD_PORT="${IM_ETCD_PORT:-2379}"
 readonly IM_REDIS_TEST_HOST="127.0.0.1"
@@ -141,12 +142,17 @@ echo "[信息] Redis Server/CLI=${redis_server_version}，hiredis=${hiredis_vers
 
 [[ "$(systemctl is-active rabbitmq-server 2>/dev/null || true)" == "active" ]] ||
     fail "rabbitmq-server 未运行，请先启动课程 RabbitMQ 服务。"
-rabbitmq_version="$(rabbitmqctl version 2>/dev/null | tail -n 1)"
+rabbitmq_version="$(rabbitmqctl version 2>/dev/null | tail -n 1 || true)"
+if [[ -z "${rabbitmq_version}" ]] && command -v sudo >/dev/null 2>&1; then
+    rabbitmq_version="$(sudo -n rabbitmqctl version 2>/dev/null | tail -n 1 || true)"
+fi
+[[ -n "${rabbitmq_version}" ]] ||
+    fail "无法读取 RabbitMQ 版本；RabbitMQ 4.x 管理命令需要权限，请先单独执行 sudo -v 后重试。"
 [[ "${rabbitmq_version}" == "${IM_EXPECTED_RABBITMQ_VERSION}" ]] ||
-    fail "RabbitMQ=${rabbitmq_version:-未知}，课程固定版本应为 ${IM_EXPECTED_RABBITMQ_VERSION}。"
+    fail "RabbitMQ=${rabbitmq_version}，当前 Ubuntu 验收环境固定版本应为 ${IM_EXPECTED_RABBITMQ_VERSION}（课程参考版本为 3.9.13）。"
 amqp_cpp_version="$(pkg-config --modversion amqpcpp 2>/dev/null || true)"
-[[ -n "${amqp_cpp_version}" ]] ||
-    fail "pkg-config 未找到 AMQP-CPP，请检查 ${IM_RABBITMQ_DEPENDENCY_ROOT}/lib/pkgconfig/amqpcpp.pc。"
+[[ "${amqp_cpp_version}" == "${IM_EXPECTED_AMQP_CPP_VERSION}" ]] ||
+    fail "AMQP-CPP=${amqp_cpp_version:-未知}，当前 Ubuntu 验收环境固定版本应为 ${IM_EXPECTED_AMQP_CPP_VERSION}；请检查 ${IM_RABBITMQ_DEPENDENCY_ROOT}/lib/pkgconfig/amqpcpp.pc。"
 [[ -f "${IM_RABBITMQ_DEPENDENCY_ROOT}/include/amqpcpp.h" ]] ||
     fail "未在 ${IM_RABBITMQ_DEPENDENCY_ROOT}/include 找到 amqpcpp.h。"
 rabbitmq_cpp_library=""
