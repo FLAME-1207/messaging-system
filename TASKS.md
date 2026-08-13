@@ -134,7 +134,7 @@
 - [x] 实现用户资料 brpc 读取、转发 RPC 请求校验、完整消息和目标去重
 - [x] 新增 6 项消息转发 RPC、2 项真实 MySQL 与 1 项真实 RabbitMQ 测试
 - [x] 完成本地 CMake/静态计数、Bash 语法、`git diff --check` 与暂存范围门禁
-- [ ] 提交并推送 `feature/message-transmit`，确认不包含 `myrealize.md`
+- [x] 提交并推送 `feature/message-transmit@0b7130a`，确认不包含 `myrealize.md`
 - [ ] Ubuntu 22.04 完成 CTest 173/173，真实 RabbitMQ/MySQL 测试均未 Skip
 - [ ] 记录验收结果；核对提交关系后 fast-forward 合并到 `master`
 
@@ -160,6 +160,7 @@
 
 ### 2026-08-13 - Codex - 1B + 2B 消息转发实现与本地门禁
 
+- 实现节点：`feature/message-transmit@0b7130a`，已推送至 Gitee 同名分支
 - 会话成员：在 ODB 映射中新增 `chat_session_member`，查询明确区分空列表与存储故障，并提供现有数据库建表脚本
 - RabbitMQ：新增可替换发布接口与 AMQP-CPP/libev 实现；brpc 线程只排队，实际 `publish()` 串行到独立事件线程，返回值仍是 2B 本地接受语义
 - 转发服务：通过用户服务补全发送者，由服务端生成消息 ID/时间，校验正文、查询并去重成员、发布完整 `MessageInfo`；按 1B 不检查发送者成员资格
