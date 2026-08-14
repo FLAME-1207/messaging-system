@@ -5,6 +5,7 @@
 #include "im/message/message_storage_service_impl.h"
 #include "im/rpc/channel.h"
 #include "im/storage/local_file_storage.h"
+#include "user.pb.h"
 
 #include <brpc/channel.h>
 #include <brpc/closure_guard.h>
