@@ -26,6 +26,7 @@ Ubuntu 22.04 已完成全部阶段 1 协议、阶段 2 公共模块、阶段 3 �
 - [用户头像查询与修改课程核对](docs/user-avatar.md)：文件服务上传下载、`avatar_id` 权威关系、跨服务失败与旧文件治理边界。
 - [手机号验证码、注册、登录与换绑课程核对](docs/user-phone.md)：模拟短信、验证码原子消费、手机号唯一性、可信换绑身份与失败补偿边界。
 - [消息转发服务课程调用链核对](docs/message-transmit-service.md)：发送者资料、会话成员授权、完整消息组织、RabbitMQ 确认语义与失败边界。
+- [消息存储服务课程调用链核对](docs/message-storage-service.md)：RabbitMQ 消费 ACK、消息持久化、三条查询、成员授权与跨存储补偿边界。
 
 ## 课程架构
 
