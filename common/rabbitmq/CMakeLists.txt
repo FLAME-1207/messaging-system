@@ -5,6 +5,7 @@ target_include_directories(im_rabbitmq_api
 
 if(IM_ENABLE_RABBITMQ)
     add_library(im_rabbitmq STATIC
+        src/amqp_message_consumer.cpp
         src/amqp_message_publisher.cpp
     )
 

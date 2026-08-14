@@ -261,10 +261,33 @@ if(IM_ENABLE_BRPC AND IM_ENABLE_ETCD)
             PROPERTIES LABELS "brpc;rpc;transmit"
         )
     endif()
+
+    if(TARGET im_message_storage_service)
+        add_executable(im_message_storage_tests
+            message_storage_service_test.cpp
+        )
+
+        target_link_libraries(im_message_storage_tests
+            PRIVATE
+                im::message_storage_service
+                im::file_service
+                im::storage
+                brpc::brpc
+                GTest::gtest_main
+        )
+
+        target_compile_options(
+            im_message_storage_tests PRIVATE -Wall -Wextra -Wpedantic)
+
+        gtest_discover_tests(im_message_storage_tests
+            DISCOVERY_MODE PRE_TEST
+            PROPERTIES LABELS "brpc;rpc;message;file;user")
+    endif()
 endif()
 
 if(IM_ODB_AVAILABLE)
     add_executable(im_odb_tests
+        odb_message_test.cpp
         odb_user_test.cpp
     )
 
@@ -285,6 +308,7 @@ endif()
 
 if(TARGET im_rabbitmq)
     add_executable(im_rabbitmq_tests
+        rabbitmq_message_consumer_test.cpp
         rabbitmq_message_publisher_test.cpp
     )
 
@@ -314,6 +338,7 @@ endif()
 
 if(TARGET im_es)
     add_executable(im_es_tests
+        es_message_index_test.cpp
         es_user_index_test.cpp
     )
 

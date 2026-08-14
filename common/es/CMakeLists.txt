@@ -1,5 +1,6 @@
 add_library(im_es STATIC
     src/es_client_factory.cpp
+    src/message_index.cpp
     src/user_index.cpp
 )
 
