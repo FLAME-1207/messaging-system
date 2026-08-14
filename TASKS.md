@@ -6,15 +6,15 @@
 
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
-| 用户 | 审阅 `1B + 2B` 消息转发实现与后续 Linux 结果 | 在对话中确认；暂不修改当前任务文件 | 已确认关键语义 |
-| Codex | 实现课程最小消息转发闭环 | `common/odb/`、`common/rabbitmq/`、`services/transmit/`、`tests/`、相关 CMake/脚本与文档 | `feature/message-transmit` 开发中 |
+| 用户 | 审阅消息转发验收结果与后续消息存储说明 | 在对话中确认；暂不修改当前任务文件 | 消息转发验收完成 |
+| Codex | 只读核对消息存储服务课程调用链 | 后续仅修改 `docs/message-storage-service.md`、`TASKS.md` 与路线入口 | 待进入下一步 |
 | 另一个 AI | 暂未分配；不得修改当前任务文件 | 暂不修改 | 待分配 |
 
 ## 当前项目位置
 
 老师最终仓库包含网关、用户、好友、文件、语音、消息转发和消息存储 7 个服务。当前项目还没有进入这些服务的完整联调阶段，真实位置是：
 
-> 基础构建与 RPC 能力已验证，`base.proto`、用户、文件、语音、消息转发、消息存储、好友 RPC、WebSocket 通知协议、网关整理和 Qt 生成入口均已完成闭环；UUID/ID（CTest 83/83）、Etcd 注册发现（CTest 86/86）、brpc Channel 管理（CTest 89/89）、统一服务骨架（CTest 93/93）、可替换语音识别模拟服务（CTest 98/98）、文件存储服务（CTest 103/103）、ODB/MySQL 用户数据层（CTest 107/107）、Elasticsearch 用户索引（CTest 111/111）、Redis 临时状态数据层（CTest 115/115）、ODB/MySQL 真实注册（CTest 124/124）、注册后 ES 尽力同步（CTest 126/126）、B1 + A 用户登录（CTest 133/133）、1A + 2A 用户资料元数据（CTest 140/140）、1A + 2A 用户头像（CTest 148/148）与 1A + 2A 手机号链路（CTest 164/164）已通过 Linux 验收。下一唯一任务是消息转发服务的课程调用链只读核对。
+> 基础构建与 RPC 能力已验证，`base.proto`、用户、文件、语音、消息转发、消息存储、好友 RPC、WebSocket 通知协议、网关整理和 Qt 生成入口均已完成闭环；UUID/ID（CTest 83/83）、Etcd 注册发现（CTest 86/86）、brpc Channel 管理（CTest 89/89）、统一服务骨架（CTest 93/93）、可替换语音识别模拟服务（CTest 98/98）、文件存储服务（CTest 103/103）、三项独立数据层、用户服务 11 个 RPC（CTest 164/164）与 1B + 2B 消息转发服务（CTest 173/173）已通过 Linux 验收。下一唯一任务是消息存储服务的课程调用链只读核对。
 
 已经完成：
 
@@ -57,10 +57,11 @@
 - [x] B1 原子在线抢占与 A 无 TTL 用户登录通过 CTest 133/133（Redis 标签 5 项）
 - [x] 1A + 2A 用户头像查询与修改通过 CTest 148/148（brpc 标签 57 项）
 - [x] 1A + 2A 手机号验证码、注册、登录与换绑通过 CTest 164/164（brpc 69 项、Redis 9 项）
+- [x] 1B + 2B 消息转发服务通过 CTest 173/173（brpc 75 项、ODB 6 项、RabbitMQ 1 项）
 
 尚未完成：
 
-- [ ] 好友、消息转发与消息存储等业务服务
+- [ ] 好友与消息存储等业务服务
 - [ ] 课程 7 个服务的业务闭环、网关、Qt 联调和 Docker 部署
 
 ## 最近完成任务：手机号验证码、注册、登录与换绑（1A + 2A）
@@ -118,7 +119,7 @@
 - 阶段结论：模拟短信与手机号控制权凭证、注册、B1 登录复用、可信换绑、MySQL 唯一性和 ES 尽力同步闭环通过正式 Linux 门槛；真实短信 SDK、网关路由和 Qt 接入仍在范围外
 - 保留文件：`myrealize.md` 未读取、未修改、未暂存
 
-## 当前唯一任务：消息转发服务（1B + 2B）
+## 最近完成任务：消息转发服务（1B + 2B）
 
 目标：在已验收的用户资料、Etcd/Channel、ODB/MySQL 和服务骨架基础上，实现已确认的 1B + 2B 课程最小消息转发闭环：信任网关注入用户 ID，不做成员授权；AMQP-CPP 本地 `publish()` 返回 true 即 RPC 成功，不等待 Publisher Confirm。本轮不实现 RabbitMQ consumer、消息存储、网关或 Qt。
 
@@ -135,8 +136,8 @@
 - [x] 新增 6 项消息转发 RPC、2 项真实 MySQL 与 1 项真实 RabbitMQ 测试
 - [x] 完成本地 CMake/静态计数、Bash 语法、`git diff --check` 与暂存范围门禁
 - [x] 提交并推送 `feature/message-transmit@0b7130a`，确认不包含 `myrealize.md`
-- [ ] Ubuntu 22.04 完成 CTest 173/173，真实 RabbitMQ/MySQL 测试均未 Skip
-- [ ] 记录验收结果；核对提交关系后 fast-forward 合并到 `master`
+- [x] Ubuntu 22.04 完成 CTest 173/173，真实 RabbitMQ/MySQL 测试均未 Skip
+- [x] 记录验收结果；验收记录提交后核对提交关系并 fast-forward 合并到 `master`
 
 ### 2026-08-13 - Codex - 消息转发服务课程调用链核对
 
@@ -167,8 +168,29 @@
 - 测试：静态计数为 172 项 GTest + 1 项 bootstrap，目标 CTest 173/173；6 项转发测试全部经过真实 brpc Server/Channel，另有 2 项 MySQL 和 1 项 RabbitMQ
 - 本地门禁：CMake 基础配置成功，Bash `-n`、静态计数和 `git diff --check` 通过；Windows 链接仍受已知中文工作区静态库路径乱码限制，完整 brpc/ODB/RabbitMQ 以 Ubuntu 22.04 为准
 - Linux 环境预检：RabbitMQ 4.3.4 已启动并通过 ping，AMQP-CPP 为 4.3.27；课程参考版本 3.9.13 与服务器实际版本的差异已登记，完整 CTest 173/173 仍待执行
-- 首次 Linux 验收为 172/173；唯一失败由 RabbitMQ 4.3.4 默认禁止 `transient_nonexcl_queues` 引起，生产发布器和集成测试已按固定共享队列语义改为 durable，等待复验
+- 首次 Linux 验收为 172/173；唯一失败由 RabbitMQ 4.3.4 默认禁止 `transient_nonexcl_queues` 引起，生产发布器和集成测试按固定共享队列语义改为 durable 后已复验通过
 - 保留文件：`myrealize.md` 未读取、未修改、未暂存
+
+### 2026-08-14 - 用户/Codex - 1B + 2B 消息转发 Linux 验收
+
+- 验收分支：`feature/message-transmit@45e8fa0`，实现节点为 `0b7130a`，RabbitMQ 4.3 兼容修复节点为 `45e8fa0`
+- 验证命令：设置 `IM_ES_HOST`、`IM_MYSQL_*` 与 `IM_RABBITMQ_URI`，刷新 `sudo` 凭据后执行 `IM_BUILD_JOBS=1 bash scripts/linux/verify_project_brpc.sh`、`echo $?`
+- 验收结果：CTest 173/173，0 失败，总耗时 38.26 秒，退出码 0
+- 标签结果：`brpc` 75 项、`config` 8 项、`es` 4 项、`etcd` 3 项、`odb` 6 项、`rabbitmq` 1 项、`redis` 9 项；真实 MySQL 会话成员与真实 RabbitMQ 投递均由脚本强制实测
+- 修复闭环：首轮 172/173 暴露 RabbitMQ 4.3.4 禁止非持久非独占命名队列，固定共享队列改为 durable 后复验全通过，未打开 Broker 弃用兼容开关
+- 阶段结论：1B 信任网关注入身份、2B 本地 publish 成功语义、完整消息组织、成员去重、ODB 查询故障分型与 RabbitMQ 投递通过正式 Linux 门槛；成员授权、Publisher Confirm、消费者、消息存储、网关和 Qt 仍在范围外
+- 保留文件：`myrealize.md` 未读取、未修改、未暂存
+
+## 当前唯一任务：消息存储服务课程调用链核对
+
+目标：只读核对老师固定提交 `0238559` 的 RabbitMQ 消费、消息落库/索引/文件依赖、最近消息、历史消息和关键字搜索调用链；对照当前 `message.proto`、已验收转发发布器、ODB/MySQL、Elasticsearch、文件与用户服务能力，不提前编码消费者、网关或 Qt。
+
+当前推进状态：
+
+- [ ] 读取老师消息存储服务、RabbitMQ 消费与三条查询 RPC 调用链
+- [ ] 对照当前协议和公共组件，列出已有能力、缺口、ACK/失败补偿与跨存储一致性边界
+- [ ] 输出精简课程核对说明，登记实现选择与首个可验收测试范围
+- [ ] 用户确认关键语义后再创建独立功能分支并冻结测试数量
 
 ## 最近完成任务：用户头像查询与修改（1A + 2A）
 
@@ -488,9 +510,9 @@
 
 ### 阶段 5：消息转发服务
 
-- [ ] 会话成员查询、发送者信息补全和完整消息构造
-- [ ] RabbitMQ/AMQP-CPP 发布封装
-- [ ] 发布成功、Broker 不可用、Publisher Confirm 失败和边界测试
+- [x] 会话成员查询、发送者信息补全和完整消息构造（1B）
+- [x] RabbitMQ/AMQP-CPP 发布封装（2B）
+- [x] 本地发布成功/失败、依赖故障和请求边界测试；Publisher Confirm 保留为后续增强
 
 ### 阶段 6：消息存储服务
 

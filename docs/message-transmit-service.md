@@ -110,7 +110,7 @@ Protobuf 能解析不等于消息可以发送，正式服务需要独立校验�
 | `im::id::Uuid()` | 已验收但仅进程内唯一 | 可作课程参考，不能直接声称跨实例全局唯一 |
 | ODB/MySQL 工厂 | 已验收 | 稳定基线无会话成员表；功能分支已新增实体、分型查询与建表脚本 |
 | 统一服务骨架 | 已验收 | 可复用 brpc 启停、注册发现和配置模式 |
-| RabbitMQ/AMQP-CPP | 功能分支已接入 CMake 与 2B 发布器；服务器为 RabbitMQ 4.3.4、AMQP-CPP 4.3.27 | 服务已启动并通过 ping，真实投递仍待 Linux 验收 |
+| RabbitMQ/AMQP-CPP | 已接入 CMake 与 2B 发布器；服务器为 RabbitMQ 4.3.4、AMQP-CPP 4.3.27 | 服务启动、ping 与真实投递均已通过 Linux 验收 |
 | 网关与 Qt | 只有协议/路线说明 | 本阶段不实现 |
 
 核对时的稳定 `master@048cdc7` 还没有 `services/transmit/`、会话成员仓储、RabbitMQ 客户端抽象、AMQP-CPP CMake 开关或消息转发业务测试；这些正在 `feature/message-transmit` 按已确认语义实现。
@@ -158,7 +158,7 @@ Protobuf 能解析不等于消息可以发送，正式服务需要独立校验�
 
 ## 8. 已冻结的高价值测试
 
-用户已确认 `1B + 2B`。本阶段在 164 项稳定基线上新增 9 项，正式目标冻结为 CTest **173/173**：1 项真实 RabbitMQ 投递测试、6 项消息转发 RPC 测试、2 项真实 MySQL 会话成员测试。
+用户已确认 `1B + 2B`。本阶段在 164 项稳定基线上新增 9 项，正式目标为 CTest **173/173**：1 项真实 RabbitMQ 投递测试、6 项消息转发 RPC 测试、2 项真实 MySQL 会话成员测试；2026-08-14 已在 Ubuntu 22.04 全部通过。
 
 1. RabbitMQ：真实 Broker 下本地 publish 接受且消息可从测试队列取得；不把该结果写成 Publisher Confirm；
 2. RPC 成功：固定 ID/时钟，发送者资料、成员去重、完整 `MessageInfo` 和发布内容一致；
@@ -168,7 +168,7 @@ Protobuf 能解析不等于消息可以发送，正式服务需要独立校验�
 6. 真实 MySQL：按会话读取成员并保留 1B 所需的普通成员数据语义，以及查询故障分型；
 7. 回归：Ubuntu 22.04 完整测试不得 Skip RabbitMQ、MySQL、用户服务 RPC 或 Etcd 集成。
 
-Linux 正式验收前还需只读回传：
+Linux 正式验收使用以下环境核对：
 
 ```bash
 sudo -v
@@ -186,11 +186,11 @@ pkg-config --modversion amqpcpp
 
 ## 10. 当前实现状态
 
-`feature/message-transmit` 已完成 ODB 会话成员、用户资料 brpc 读取、可替换发布器、AMQP-CPP/libev 生产适配器、转发 RPC 和正式服务装配。RabbitMQ URI 默认不写入配置文件，可通过未入库的 `IM_RABBITMQ_URI` 提供。2026-08-13 已只读确认 RabbitMQ 4.3.4 处于 active、ping 成功，AMQP-CPP 为 4.3.27；课程 3.9.13 与当前服务器版本的差异已登记，兼容性结论等待 CTest 173/173。
+`feature/message-transmit` 已完成 ODB 会话成员、用户资料 brpc 读取、可替换发布器、AMQP-CPP/libev 生产适配器、转发 RPC 和正式服务装配。RabbitMQ URI 默认不写入配置文件，可通过未入库的 `IM_RABBITMQ_URI` 提供。服务器使用 RabbitMQ 4.3.4 与 AMQP-CPP 4.3.27；课程 3.9.13 与当前服务器版本的差异已登记并通过 CTest 173/173 兼容性验证。
 
-首次 Linux 运行达到 172/173，唯一失败是 RabbitMQ 4.3.4 默认拒绝课程式“非持久、非独占”命名队列，错误为 `transient_nonexcl_queues is deprecated`。固定共享队列不能使用绑定单连接的 exclusive 语义，因此生产发布器和真实消费者测试均改为声明 durable queue；不通过 Broker 配置重新放开已弃用功能。该变更只调整队列生命周期属性，不改变已确认的 2B 本地发布成功语义，修复后等待 Linux 复验。
+首次 Linux 运行达到 172/173，唯一失败是 RabbitMQ 4.3.4 默认拒绝课程式“非持久、非独占”命名队列，错误为 `transient_nonexcl_queues is deprecated`。固定共享队列不能使用绑定单连接的 exclusive 语义，因此生产发布器和真实消费者测试均改为声明 durable queue；不通过 Broker 配置重新放开已弃用功能。该变更只调整队列生命周期属性，不改变已确认的 2B 本地发布成功语义。
 
-本地已通过 CMake 基础配置、Bash 语法、173 项 CTest 静态计数与 `git diff --check`。Windows 完整链接仍命中项目既有的中文工作区静态库路径乱码限制；正式 brpc/ODB/RabbitMQ 编译与 CTest 173/173 留待 Ubuntu 22.04 验收。
+2026-08-14 在 Ubuntu 22.04 完成正式验收：CTest **173/173**、0 失败、总耗时 **38.26 秒**、退出码 **0**；`brpc` 75 项、`config` 8 项、`es` 4 项、`etcd` 3 项、`odb` 6 项、`rabbitmq` 1 项、`redis` 9 项，真实 MySQL 会话成员和真实 RabbitMQ 投递均未 Skip。
 
 ## 11. 固定提交来源
 
