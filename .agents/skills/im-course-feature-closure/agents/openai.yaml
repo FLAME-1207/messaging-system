@@ -1,0 +1,4 @@
+interface:
+  display_name: "IM 课程功能闭环"
+  short_description: "按课程基线完成 C++ 微服务功能核对、实现、验收与交接"
+  default_prompt: "使用 $im-course-feature-closure 完成当前课程功能的小步闭环。"
