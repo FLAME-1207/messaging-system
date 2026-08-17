@@ -226,6 +226,7 @@ if(IM_ENABLE_BRPC AND IM_ENABLE_ETCD)
 endif()
 
 if(IM_ENABLE_BRPC AND IM_ENABLE_ETCD AND IM_ENABLE_ES)
+    add_subdirectory(services/friend)
     add_subdirectory(services/message)
 endif()
 

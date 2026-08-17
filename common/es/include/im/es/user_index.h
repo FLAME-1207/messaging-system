@@ -13,6 +13,11 @@ class Client;
 
 namespace im::es {
 
+enum class UserIndexSearchResult {
+    loaded,
+    storage_error,
+};
+
 class UserIndex {
 public:
     explicit UserIndex(
@@ -31,6 +36,11 @@ public:
     std::vector<im::user::User> Search(
         const std::string& key,
         const std::vector<std::string>& excluded_user_ids);
+
+    UserIndexSearchResult TrySearch(
+        const std::string& key,
+        const std::vector<std::string>& excluded_user_ids,
+        std::vector<im::user::User>* users);
 
 private:
     std::shared_ptr<::elasticlient::Client> _client;

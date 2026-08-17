@@ -88,28 +88,34 @@ std::string BuildUserDocumentBody(
     return SerializeJson(document);
 } // BuildUserDocumentBody：构造与课程用户索引五个字段一致的文档正文
 
-std::vector<im::user::User> ParseUsers(const std::string& response_text) {
+bool ParseUsers(
+    const std::string& response_text,
+    std::vector<im::user::User>* users) {
+    if (users == nullptr) {
+        return false;
+    }
+    users->clear();
     Json::Value response;
     std::string error_message;
     if (!ParseJson(response_text, &response, &error_message)) {
         IM_LOG_ERROR("解析 Elasticsearch 用户搜索响应失败: {}", error_message);
-        return {};
+        return false;
     }
 
     const Json::Value& hits = response["hits"]["hits"];
     if (!hits.isArray()) {
         IM_LOG_ERROR("Elasticsearch 用户搜索响应缺少 hits.hits 数组");
-        return {};
+        return false;
     }
 
-    std::vector<im::user::User> users;
-    users.reserve(hits.size());
+    users->reserve(hits.size());
     for (const auto& hit : hits) {
         const Json::Value& source = hit["_source"];
         const std::string user_id = StringFieldOrEmpty(source, "user_id");
         if (!source.isObject() || user_id.empty()) {
-            IM_LOG_WARN("忽略缺少合法 _source.user_id 的 Elasticsearch 用户命中项");
-            continue;
+            IM_LOG_ERROR("Elasticsearch 用户命中项缺少合法 _source.user_id");
+            users->clear();
+            return false;
         }
 
         im::user::User user;
@@ -118,10 +124,10 @@ std::vector<im::user::User> ParseUsers(const std::string& response_text) {
         user.nickname(StringFieldOrEmpty(source, "nickname"));
         user.description(StringFieldOrEmpty(source, "description"));
         user.avatar_id(StringFieldOrEmpty(source, "avatar_id"));
-        users.push_back(std::move(user));
+        users->push_back(std::move(user));
     }
-    return users;
-} // ParseUsers：把 Elasticsearch hits.hits 安全转换为项目用户实体列表
+    return true;
+} // ParseUsers：把 Elasticsearch hits.hits 转换为用户实体并区分解析故障
 
 } // namespace
 
@@ -284,8 +290,21 @@ bool UserIndex::AppendData(
 std::vector<im::user::User> UserIndex::Search(
     const std::string& key,
     const std::vector<std::string>& excluded_user_ids) {
+    std::vector<im::user::User> users;
+    static_cast<void>(TrySearch(key, excluded_user_ids, &users));
+    return users;
+} // Search：保持旧接口并把搜索故障兼容折叠为空结果
+
+UserIndexSearchResult UserIndex::TrySearch(
+    const std::string& key,
+    const std::vector<std::string>& excluded_user_ids,
+    std::vector<im::user::User>* users) {
+    if (users == nullptr) {
+        return UserIndexSearchResult::storage_error;
+    }
+    users->clear();
     if (_client == nullptr || _index_name.empty() || key.empty()) {
-        return {};
+        return UserIndexSearchResult::storage_error;
     }
 
     try {
@@ -295,8 +314,8 @@ std::vector<im::user::User> UserIndex::Search(
             kDocumentType,
             detail::BuildUserSearchBody(key, excluded_user_ids));
         if (response.status_code == 404) {
-            IM_LOG_WARN("Elasticsearch 用户索引 {} 不存在，按空结果处理", _index_name);
-            return {};
+            IM_LOG_ERROR("Elasticsearch 用户索引 {} 不存在", _index_name);
+            return UserIndexSearchResult::storage_error;
         }
         if (!IsSuccessfulStatus(response.status_code)) {
             IM_LOG_ERROR(
@@ -304,16 +323,19 @@ std::vector<im::user::User> UserIndex::Search(
                 _index_name,
                 response.status_code,
                 response.text);
-            return {};
+            return UserIndexSearchResult::storage_error;
         }
-        return ParseUsers(response.text);
+        return ParseUsers(response.text, users)
+            ? UserIndexSearchResult::loaded
+            : UserIndexSearchResult::storage_error;
     } catch (const std::exception& exception) {
         IM_LOG_ERROR(
             "搜索 Elasticsearch 用户索引 {} 异常: {}",
             _index_name,
             exception.what());
-        return {};
+        users->clear();
+        return UserIndexSearchResult::storage_error;
     }
-} // Search：按手机号、用户 ID 或昵称搜索用户并排除指定用户集合
+} // TrySearch：按手机号、用户 ID 或昵称分型搜索并区分空结果与索引故障
 
 } // namespace im::es

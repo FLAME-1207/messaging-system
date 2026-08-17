@@ -248,6 +248,35 @@ TEST_F(EsUserIndexIntegrationTest, MissingIndexAndEmptyResultReturnEmpty) {
     EXPECT_TRUE(index.Search("", {}).empty());
 } // MissingIndexAndEmptyResultReturnEmpty：验证缺失索引、空索引和空关键字均返回空结果
 
+TEST_F(EsUserIndexIntegrationTest, TypedSearchDistinguishesMissingIndexAndEmptyResult) {
+    im::es::UserIndex index(_client, _index_name);
+    std::vector<im::user::User> users;
+    EXPECT_EQ(
+        index.TrySearch("no-such-user", {}, &users),
+        im::es::UserIndexSearchResult::storage_error);
+    EXPECT_TRUE(users.empty());
+    ASSERT_TRUE(index.CreateIndex());
+    EXPECT_EQ(
+        index.TrySearch("no-such-user", {}, &users),
+        im::es::UserIndexSearchResult::loaded);
+    EXPECT_TRUE(users.empty());
+} // TypedSearchDistinguishesMissingIndexAndEmptyResult：验证好友搜索可区分索引缺失和真实空结果
+
+TEST(EsUserIndexTypedSearchTest, InvalidDependenciesAreStorageErrors) {
+    im::es::UserIndex missing_client(nullptr, "user-index");
+    std::vector<im::user::User> users;
+    EXPECT_EQ(
+        missing_client.TrySearch("key", {}, &users),
+        im::es::UserIndexSearchResult::storage_error);
+    EXPECT_EQ(
+        missing_client.TrySearch("key", {}, nullptr),
+        im::es::UserIndexSearchResult::storage_error);
+    im::es::UserIndex empty_name(nullptr, "");
+    EXPECT_EQ(
+        empty_name.TrySearch("key", {}, &users),
+        im::es::UserIndexSearchResult::storage_error);
+} // InvalidDependenciesAreStorageErrors：验证空客户端、空索引和空输出指针统一分型为存储故障
+
 } // namespace
 
 int main(int argc, char** argv) {

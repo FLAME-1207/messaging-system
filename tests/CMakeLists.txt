@@ -283,10 +283,31 @@ if(IM_ENABLE_BRPC AND IM_ENABLE_ETCD)
             DISCOVERY_MODE PRE_TEST
             PROPERTIES LABELS "brpc;rpc;message;file;user")
     endif()
+
+    if(TARGET im_friend_service)
+        add_executable(im_friend_service_tests
+            friend_service_test.cpp
+        )
+
+        target_link_libraries(im_friend_service_tests
+            PRIVATE
+                im::friend_service
+                brpc::brpc
+                GTest::gtest_main
+        )
+
+        target_compile_options(
+            im_friend_service_tests PRIVATE -Wall -Wextra -Wpedantic)
+
+        gtest_discover_tests(im_friend_service_tests
+            DISCOVERY_MODE PRE_TEST
+            PROPERTIES LABELS "brpc;rpc;friend;user;message")
+    endif()
 endif()
 
 if(IM_ODB_AVAILABLE)
     add_executable(im_odb_tests
+        odb_friend_test.cpp
         odb_message_test.cpp
         odb_user_test.cpp
     )
