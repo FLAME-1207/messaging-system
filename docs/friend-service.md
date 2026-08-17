@@ -74,7 +74,7 @@ Qt -> 网关
 | MySQL/ODB 基础设施 | 数据库工厂、事务和真实集成测试已稳定 | 功能分支新增关系、申请、会话实体和 1B 分步仓储，成员继续复用现有实体 |
 | Etcd/Channel | 用户、消息等服务发现模式已验收 | 可复用为好友服务的两个内部 brpc 适配器 |
 | RabbitMQ | 转发与存储阶段已验收 | 好友服务不直接依赖 RabbitMQ |
-| 服务目录 | 功能分支新增 `services/friend/` | 9 个 RPC、生产适配器和服务装配已落盘，等待 Linux 正式验证 |
+| 服务目录 | 功能分支新增 `services/friend/` | 9 个 RPC、生产适配器和服务装配已落盘，并通过 Linux 正式验证 |
 
 ## 4. 课程风险与工程修正
 
@@ -200,8 +200,14 @@ MySQL 是好友、申请、会话和成员的权威数据。用户资料与最�
 
 ## 11. 功能分支实现状态
 
-- 实现提交：`feature/friend-service@7d974bc`，已推送远端功能分支；
+- 实现提交：`7d974bc feat(friend): 实现1B与2B好友服务`；正式验收节点：`feature/friend-service@88ce917`；
 - 实现范围：关系/申请/会话 ODB 映射与 1B 分步仓储、ES 用户搜索分型、用户与最近消息 brpc 适配器、9 个好友 RPC、服务装配和 SQL；
-- 测试范围：新增 24 项，静态计数为 RPC 16、生产适配器 2、真实 ODB/MySQL 4、Elasticsearch 2；
+- 测试范围：新增 24 项，包括 RPC 16、生产适配器 2、真实 ODB/MySQL 4、Elasticsearch 2；
 - 本地检查：敏感信息扫描、测试数量和文件存在性检查、`git diff --check`、精确暂存范围均通过；
-- 正式状态：Windows 当前没有 CMake/brpc/ODB 工具链，因此尚未编译；必须以 Ubuntu 22.04 的完整构建与 CTest 216/216 为验收结论。
+- 首轮 Linux 构建：164 个构建步骤全部完成、CTest 注册 216 项；旧验收脚本仍期待消息存储基线 192，因数量门禁退出，不属于编译或业务测试失败；
+- 门禁修复：`88ce917 fix(test): 更新好友服务验收门禁` 将总数更新为 216，并增加好友 24 项独立计数；
+- 正式命令：设置 `IM_ES_HOST`、`IM_MYSQL_*`、`IM_RABBITMQ_URI` 并刷新 `sudo` 凭据后，执行 `IM_BUILD_JOBS=1 bash scripts/linux/verify_project_brpc.sh`；
+- Ubuntu 22.04 结果：CTest 216/216，0 失败，总耗时 67.17 秒，退出码 0；
+- 标签结果：`brpc` 104 项、`config` 8 项、`es` 9 项、`etcd` 3 项、`odb` 13 项、`rabbitmq` 3 项、`redis` 9 项；
+- 依赖门禁：brpc 1.16.0、Protobuf 3.12.4、Elasticsearch/IK 7.17.21、Redis 6.0.16、hiredis 0.14.1、redis-plus-plus 1.3.15、RabbitMQ 4.3.4、AMQP-CPP 4.3.27 均由同一验收脚本检查；
+- 阶段结论：真实 MySQL/ES、用户/最近消息 brpc 适配器和既有 RabbitMQ/Redis/Etcd 回归均无意外 Skip；1B + 2B 好友管理服务正式闭环，1A + 2A 继续保留在 `improve.md`。
