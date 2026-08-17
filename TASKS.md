@@ -6,8 +6,8 @@
 
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
-| 用户 | 已完成好友服务 Linux 正式验收；后续确认何时进入网关核对 | 在对话中确认；暂不修改当前任务文件 | 好友验收完成 |
-| Codex | 记录好友服务验收并执行 fast-forward 合并；之后等待网关只读核对启动 | `README.md`、`TASKS.md`、`docs/friend-service.md`、路线与交接文档 | 好友闭环收尾中 |
+| 用户 | 已完成好友服务 Linux 正式验收；后续确认何时进入网关核对 | 在对话中确认；暂不修改当前任务文件 | 等待下一步 |
+| Codex | 好友服务已完成验收、记录与 fast-forward 合并；等待网关只读核对启动 | 暂不修改；启动下一任务后再登记范围 | 等待下一步 |
 | 另一个 AI | 暂未分配；不得修改当前任务文件 | 暂不修改 | 待分配 |
 
 ## 当前项目位置
@@ -282,7 +282,7 @@
 - [x] 新增 16 项 RPC、4 项真实 MySQL/ODB、2 项 ES、2 项生产适配器测试
 - [x] 完成 24 项测试静态计数、敏感信息扫描、`git diff --check`、精确提交并推送 `feature/friend-service@7d974bc`
 - [x] Ubuntu 22.04 完成 CTest 216/216，真实依赖测试无意外 Skip
-- [x] 记录验收结果；本记录提交后 fast-forward 合并到 `master`
+- [x] 记录验收结果并 fast-forward 合并到 `master@88f592f`
 
 2026-08-17 只读核对记录：课程 9 个好友 RPC、网关 Session 身份覆盖与 WebSocket 通知、关系/申请/会话/成员 ODB 表，以及用户服务、ES 搜索和消息存储最近消息依赖均已对照。好友服务本身不直接依赖 RabbitMQ。
 
@@ -299,6 +299,7 @@
 - 标签结果：`brpc` 104 项、`config` 8 项、`es` 9 项、`etcd` 3 项、`odb` 13 项、`rabbitmq` 3 项、`redis` 9 项
 - 强制实测：真实 ODB/MySQL 好友表、Elasticsearch 用户搜索分型、用户/最近消息 brpc 适配器，以及既有 RabbitMQ/Redis/Etcd 回归均实际执行
 - 阶段结论：课程 1B 多事务与 2B 网关信任边界已按选择闭环；1A 原子/幂等与 2A 资源授权继续保留在 `improve.md`
+- 合并关系：`master@efb9f59` 与 `origin/master` 一致且均为功能分支祖先；验收记录提交后已 fast-forward 合并并推送到 `master@88f592f`
 - 下一唯一任务：网关服务课程调用链只读核对；不提前编码网关、Qt 或 Docker
 - 保留文件：`myrealize.md` 未读取、未修改、未暂存、未提交
 

@@ -74,7 +74,7 @@ C:\Users\FLAME\Documents\基于微服务的即时通讯系统
 | 最近课程协议代码节点 | `4b3f884 feat(proto): 实现实时通知notify协议` |
 | 最近完成实现 | 1B + 2B 好友管理、ODB/MySQL 关系/申请/会话、Elasticsearch 搜索及用户/最近消息组合 RPC；已完成 Linux 正式验收 |
 | 当前唯一任务 | 网关服务课程调用链只读核对 |
-| 当前分支 | 好友实现将在本验收记录提交后 fast-forward 合并到 `master`；以实际 Git 为准 |
+| 当前分支 | 好友实现及验收记录已 fast-forward 合并到 `master@88f592f`；以实际 Git 为准 |
 | 工作树 | 跟踪文件应保持干净；仍保留受保护的私人未跟踪文件 `myrealize.md` |
 | Linux 仓库 | `~/git/messaging-system` |
 | Linux 环境 | Ubuntu 22.04.5、GCC 11.4.0、CMake 3.22.1 |

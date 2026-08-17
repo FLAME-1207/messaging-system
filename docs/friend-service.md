@@ -210,4 +210,4 @@ MySQL 是好友、申请、会话和成员的权威数据。用户资料与最�
 - Ubuntu 22.04 结果：CTest 216/216，0 失败，总耗时 67.17 秒，退出码 0；
 - 标签结果：`brpc` 104 项、`config` 8 项、`es` 9 项、`etcd` 3 项、`odb` 13 项、`rabbitmq` 3 项、`redis` 9 项；
 - 依赖门禁：brpc 1.16.0、Protobuf 3.12.4、Elasticsearch/IK 7.17.21、Redis 6.0.16、hiredis 0.14.1、redis-plus-plus 1.3.15、RabbitMQ 4.3.4、AMQP-CPP 4.3.27 均由同一验收脚本检查；
-- 阶段结论：真实 MySQL/ES、用户/最近消息 brpc 适配器和既有 RabbitMQ/Redis/Etcd 回归均无意外 Skip；1B + 2B 好友管理服务正式闭环，1A + 2A 继续保留在 `improve.md`。
+- 阶段结论：真实 MySQL/ES、用户/最近消息 brpc 适配器和既有 RabbitMQ/Redis/Etcd 回归均无意外 Skip；1B + 2B 好友管理服务正式闭环，并随验收记录 fast-forward 合并到 `master@88f592f`；1A + 2A 继续保留在 `improve.md`。
