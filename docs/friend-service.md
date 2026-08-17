@@ -197,3 +197,11 @@ MySQL 是好友、申请、会话和成员的权威数据。用户资料与最�
 - [会话成员实体](https://gitee.com/bitedu-tech/cpp-chatsystem/blob/0238559/code/server/odb/chat_session_member.hxx)
 
 课程源码只用于个人学习核对；本项目后续只提交原创实现。
+
+## 11. 功能分支实现状态
+
+- 实现提交：`feature/friend-service@7d974bc`，已推送远端功能分支；
+- 实现范围：关系/申请/会话 ODB 映射与 1B 分步仓储、ES 用户搜索分型、用户与最近消息 brpc 适配器、9 个好友 RPC、服务装配和 SQL；
+- 测试范围：新增 24 项，静态计数为 RPC 16、生产适配器 2、真实 ODB/MySQL 4、Elasticsearch 2；
+- 本地检查：敏感信息扫描、测试数量和文件存在性检查、`git diff --check`、精确暂存范围均通过；
+- 正式状态：Windows 当前没有 CMake/brpc/ODB 工具链，因此尚未编译；必须以 Ubuntu 22.04 的完整构建与 CTest 216/216 为验收结论。
