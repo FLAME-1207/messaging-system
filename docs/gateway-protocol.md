@@ -85,7 +85,7 @@ Qt 端 `sendAuth()` 用 `QUuid` 生成唯一 `request_id`，`session_id` 取自�
 
 - `HTTP_URL = http://127.0.0.1:8000`、`WEBSOCKET_URL = ws://127.0.0.1:8001/ws`（注释"端口约定 8000/8001"，联调时改为网关实际 9000/9001）；
 - `sendHttpRequest(apiPath, body)` 统一封装 POST + `Content-Type: application/x-protobuf`；
-- `handleHttpResponse<T>()` 模板四层检查：`QNetworkReply::error()` → 反序列化 → `success()` → `errmsg()`；
+- `handleHttpResponse<T>()` 会检查 `QNetworkReply::error()` 和 `success()`，但只调用 `deserialize()` 而没有检查其返回结果；
 - `binaryMessageReceived` → `NotifyMessage::deserialize` → `handleWsResponse` 按 `notifyType()` 分五类分支，更新 `DataCenter` 缓存并发出信号刷新界面。
 
 ## 7. 课程偏差与后续注意事项
@@ -94,7 +94,7 @@ Qt 端 `sendAuth()` 用 `QUuid` 生成唯一 `request_id`，`session_id` 取自�
 - 服务端 `gateway.proto` 没有 `ClientAuthenticationRsp`，鉴权失败直接关连接；
 - Qt `handleWsResponse` 未检查 `deserialize()` 返回值，也未核对 `notifyType` 与 oneof 分支是否匹配；
 - 通知无送达确认、无离线补发、无重试，连接不存在即丢弃；
-- 同一用户多端登录时 `uid → connection` 是单映射，后连的会覆盖先连的；
+- 同一用户多连接时 `uid → connection` 是单映射，课程用 `insert`，所以后连不会覆盖先连；后连关闭反而可能误删先连映射和共享登录状态；
 - 服务端 Content-Type 拼写为 `application/x-protbuf`，属课程笔误。
 
 ## 8. 本次整理范围

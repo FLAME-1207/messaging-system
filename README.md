@@ -28,6 +28,7 @@ Ubuntu 22.04 已完成全部阶段 1 协议、阶段 2 公共模块、阶段 3 �
 - [消息转发服务课程调用链核对](docs/message-transmit-service.md)：发送者资料、会话成员授权、完整消息组织、RabbitMQ 确认语义与失败边界。
 - [消息存储服务课程调用链核对](docs/message-storage-service.md)：RabbitMQ 消费 ACK、消息持久化、三条查询、成员授权与跨存储补偿边界。
 - [好友管理服务课程调用链与实现验收](docs/friend-service.md)：课程 9 个 RPC、1B + 2B 实现、事件/事务/授权边界和 Linux 验收结果。
+- [网关服务课程调用链核对](docs/gateway-service.md)：28 条 HTTP 路由、Session 身份覆盖、六服务转发、WebSocket 连接所有权与五类通知边界。
 - [项目后期改进清单](improve.md)：已明确延期的消息可靠消费、查询成员授权及对应验收条件。
 
 ## 课程架构

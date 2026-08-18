@@ -6,8 +6,8 @@
 
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
-| 用户 | 已完成好友服务 Linux 正式验收；后续确认何时进入网关核对 | 在对话中确认；暂不修改当前任务文件 | 等待下一步 |
-| Codex | 好友服务已完成验收、记录与 fast-forward 合并；等待网关只读核对启动 | 暂不修改；启动下一任务后再登记范围 | 等待下一步 |
+| 用户 | 审阅网关课程核对并确认连接所有权与 HTTP 错误映射 | 在对话中确认；暂不修改当前任务文件 | 待确认 |
+| Codex | 已完成网关课程调用链只读核对并输出实现边界 | `docs/gateway-service.md`、`docs/gateway-protocol.md`、`README.md`、`TASKS.md` | 核对完成 |
 | 另一个 AI | 暂未分配；不得修改当前任务文件 | 暂不修改 | 待分配 |
 
 ## 当前项目位置
@@ -258,13 +258,24 @@
 
 当前推进状态：
 
-- [ ] 读取老师网关入口、28 条 HTTP 路由、Session 身份覆盖和服务发现链路
-- [ ] 核对登录连接、离线清理、消息/好友五类 WebSocket 通知与失败边界
-- [ ] 对照当前 `proto/`、Redis Session、Etcd/Channel 与六个已验收业务服务
-- [ ] 输出 `docs/gateway-service.md`，只登记课程事实、当前差距和待确认语义
+- [x] 读取老师网关入口、28 条 HTTP 路由、Session 身份覆盖和服务发现链路
+- [x] 核对登录连接、离线清理、消息/好友五类 WebSocket 通知与失败边界
+- [x] 对照当前 `proto/`、Redis Session、Etcd/Channel 与六个已验收业务服务
+- [x] 输出 `docs/gateway-service.md`，只登记课程事实、当前差距和待确认语义
 - [ ] 用户确认网关一致性、连接所有权与错误映射边界后，再创建独立功能分支并冻结测试数量
 
 本任务不接真实短信/语音 SDK，不实现 Qt 页面、Docker 部署、好友 1A + 2A、可靠消费/Outbox 或 Session TTL 心跳续约。
+
+### 2026-08-18 - Codex - 网关服务课程调用链核对
+
+- 权威来源：老师固定提交 `0238559` 的网关入口、28 条 HTTP 路由、连接管理、Redis/Channel 封装、服务端/Qt 网关协议与 Qt `NetClient`
+- 课程事实：5 条认证前公开路由直接转发，23 条保护路由以 Redis Session 覆盖可信 `user_id`；六个业务服务由 Etcd/Channel 发现并经同步 brpc 调用
+- WebSocket：课程首帧鉴权没有显式状态机或成功回包，60 秒 ping 不检查 pong；断线删除 Session/Status，五类通知只对当前有连接的目标尽力发送
+- 关键风险：课程连接表用 `insert` 导致同用户后连不覆盖且关闭时可误删先连状态；本地错误丢 `request_id`、Content-Type 拼写错误、RPC 无限超时，通知补充失败可能污染已成功业务响应
+- 当前能力：六个业务服务、Session/Status、Etcd/Channel、五类通知协议和 Qt 协议生成入口均已验收；网关服务、canonical 鉴权协议、HTTP/WS 依赖、连接注册表与 Qt 网络层尚不存在
+- 建议共同基线：23 条路由强制身份覆盖、Session 三态、有界 RPC、完整业务响应、通知失败不回滚、鉴权回包、可控线程退出和敏感日志约束
+- 待用户确认：1A 单连接代际所有权或 1B 同 Session 多连接；2A HTTP 200 + Protobuf 业务错误或 2B HTTP 状态码 + Protobuf 错误正文
+- 保留文件：`myrealize.md` 未读取、未修改、未暂存、未提交
 
 ## 最近完成任务：好友管理服务实现（1B + 2B）
 
