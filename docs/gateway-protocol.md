@@ -1,6 +1,6 @@
 # 网关协议整理学习说明
 
-> 权威基线：老师仓库固定提交 `0238559` 的服务端 `code/server/gateway/source/{gateway_server.hpp,gateway_server.cc,connection.hpp}`、`code/server/proto/gateway.proto`、`code/server/conf/gateway_server.conf` 与 Qt `code/client/ChatClient/network/NetClient.{h,cpp}`。本阶段只整理网关的 HTTP 路径、请求/响应正文和 WebSocket 通知协议，不实现网关服务（网关属于课程阶段 8）。
+> 权威基线：老师仓库固定提交 `0238559` 的服务端 `code/server/gateway/source/{gateway_server.hpp,gateway_server.cc,connection.hpp}`、`code/server/proto/gateway.proto`、`code/server/conf/gateway_server.conf` 与 Qt `code/client/ChatClient/network/NetClient.{h,cpp}`。本文保留阶段 1 的协议整理结论；阶段 8 已按 `docs/gateway-service.md` 进入 `1A + 2A` 网关实现。
 
 ## 1. 它在系统中的位置
 
@@ -67,7 +67,7 @@ response.set_content(rsp.SerializeAsString(), "application/x-protbuf")
 3. 网关每 60 秒 `ping` 一次保持连接；
 4. 断开时 `onClose` 清理：Redis 会话、Redis 在线状态、连接映射三项。
 
-Qt 端 `sendAuth()` 用 `QUuid` 生成唯一 `request_id`，`session_id` 取自登录成功后的 `DataCenter`。注意：**Qt 的 `gateway.proto` 额外定义了 `ClientAuthenticationRsp`，但服务端 `gateway.proto` 没有这个响应消息**——网关鉴权失败直接用错误信息关闭连接，不会返回该响应。
+Qt 端 `sendAuth()` 用 `QUuid` 生成唯一 `request_id`，`session_id` 取自登录成功后的 `DataCenter`。课程服务端协议原本缺少 `ClientAuthenticationRsp`；当前 canonical `proto/gateway.proto` 已与 Qt 字段号对齐，鉴权成功或失败都返回明确的二进制响应，失败后再关闭连接。
 
 ## 5. 五类通知的推送点（网关侧）
 

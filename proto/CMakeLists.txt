@@ -438,3 +438,48 @@ target_link_libraries(im_rpc_notify_proto
         im::base_proto
         protobuf::libprotobuf
 )
+
+set(IM_GATEWAY_PROTO
+    "${CMAKE_CURRENT_SOURCE_DIR}/gateway.proto"
+)
+
+set(IM_GATEWAY_PROTO_SOURCES
+    "${CMAKE_CURRENT_BINARY_DIR}/gateway.pb.cc"
+)
+
+set(IM_GATEWAY_PROTO_HEADERS
+    "${CMAKE_CURRENT_BINARY_DIR}/gateway.pb.h"
+)
+
+add_custom_command(
+    OUTPUT
+        ${IM_GATEWAY_PROTO_SOURCES}
+        ${IM_GATEWAY_PROTO_HEADERS}
+    COMMAND protobuf::protoc
+    ARGS
+        "--cpp_out=${CMAKE_CURRENT_BINARY_DIR}"
+        "--proto_path=${CMAKE_CURRENT_SOURCE_DIR}"
+        "${IM_GATEWAY_PROTO}"
+    DEPENDS
+        "${IM_GATEWAY_PROTO}"
+        protobuf::protoc
+    COMMENT "Generating C++ sources for gateway.proto"
+    VERBATIM
+)
+
+add_library(im_gateway_proto STATIC
+    ${IM_GATEWAY_PROTO_SOURCES}
+    ${IM_GATEWAY_PROTO_HEADERS}
+)
+
+add_library(im::gateway_proto ALIAS im_gateway_proto)
+
+target_include_directories(im_gateway_proto
+    PUBLIC
+        "${CMAKE_CURRENT_BINARY_DIR}"
+)
+
+target_link_libraries(im_gateway_proto
+    PUBLIC
+        protobuf::libprotobuf
+)

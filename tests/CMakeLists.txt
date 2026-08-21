@@ -23,11 +23,13 @@ gtest_discover_tests(im_unit_tests DISCOVERY_MODE PRE_TEST)
 if(TARGET im_base_proto AND TARGET im_rpc_echo_proto AND TARGET im_rpc_user_proto
    AND TARGET im_rpc_file_proto AND TARGET im_rpc_speech_proto
    AND TARGET im_rpc_transmite_proto AND TARGET im_rpc_message_proto
-   AND TARGET im_rpc_friend_proto AND TARGET im_rpc_notify_proto)
+   AND TARGET im_rpc_friend_proto AND TARGET im_rpc_notify_proto
+   AND TARGET im_gateway_proto)
     add_executable(im_proto_tests
         base_proto_test.cpp
         file_proto_contract_test.cpp
         friend_proto_contract_test.cpp
+        gateway_proto_contract_test.cpp
         message_proto_contract_test.cpp
         notify_proto_contract_test.cpp
         protobuf_echo_test.cpp
@@ -42,6 +44,7 @@ if(TARGET im_base_proto AND TARGET im_rpc_echo_proto AND TARGET im_rpc_user_prot
             im::rpc_echo_proto
             im::rpc_file_proto
             im::rpc_friend_proto
+            im::gateway_proto
             im::rpc_message_proto
             im::rpc_notify_proto
             im::rpc_speech_proto
@@ -57,6 +60,38 @@ if(TARGET im_base_proto AND TARGET im_rpc_echo_proto AND TARGET im_rpc_user_prot
     endif()
 
     gtest_discover_tests(im_proto_tests DISCOVERY_MODE PRE_TEST)
+endif()
+
+if(TARGET im_gateway_transport)
+    add_executable(im_gateway_tests
+        gateway_service_test.cpp
+    )
+
+    target_link_libraries(im_gateway_tests
+        PRIVATE
+            im::gateway_transport
+            im::gateway_core
+            im::gateway_proto
+            im::rpc_file_proto
+            im::rpc_friend_proto
+            im::rpc_message_proto
+            im::rpc_notify_proto
+            im::rpc_speech_proto
+            im::rpc_transmite_proto
+            im::rpc_user_proto
+            im::gateway_httplib
+            im::gateway_websocketpp
+            Boost::system
+            Threads::Threads
+            GTest::gtest_main
+    )
+
+    target_compile_options(
+        im_gateway_tests PRIVATE -Wall -Wextra -Wpedantic)
+
+    gtest_discover_tests(im_gateway_tests
+        DISCOVERY_MODE PRE_TEST
+        PROPERTIES LABELS "gateway;http;websocket;brpc;rpc")
 endif()
 
 if(IM_ENABLE_BRPC)

@@ -1,6 +1,6 @@
 # 网关服务课程调用链核对
 
-> 核对基线：老师仓库固定提交 `0238559`。本说明只记录课程事实、当前工程差距和首轮实现边界；在用户确认文末两项选择前，不创建网关功能分支，不安装 `cpp-httplib` / `websocketpp`，也不修改 C++、CMake、Qt 或测试。
+> 核对基线：老师仓库固定提交 `0238559`。用户已确认 `1A + 2A`，当前在 `feature/gateway-service` 实现首轮网关闭环；`2B` 只记录于 `improve.md`。
 
 ## 1. 网关在当前系统中的职责
 
@@ -144,12 +144,12 @@ ParseFromString(request.body)
 
 以下行为与文末选择无关，建议直接作为本项目网关基线：
 
-1. 固定 `cpp-httplib 0.16.0`，另行固定可复现的 websocketpp 版本；依赖只在 Linux 网关选项开启时要求存在。
+1. 固定 `cpp-httplib 0.16.0` 与 `websocketpp 0.8.2`；依赖只在 Linux 网关选项开启时要求存在。
 2. 在 canonical 协议中加入与 Qt 字段兼容的 `ClientAuthenticationReq/Rsp`；鉴权成功和失败都给出明确结果，失败后关闭连接。
 3. 28 条路由使用集中注册表和共用的解析、鉴权、选址、超时、响应辅助逻辑，避免复制 28 份易漂移代码。
 4. 5 条公开路由不查 Session；23 条保护路由必须覆盖 `user_id`，不得信任客户端值。
 5. Session 查询改成“命中 / 不存在 / 存储故障”三态；下游 brpc 超时做成配置项，禁止无限等待。
-6. 所有网关生成的响应保留可解析时的 `request_id`，统一使用 `application/x-protobuf`，并按路由限制正文大小。
+6. 所有网关生成的响应保留可解析时的 `request_id`，统一校验并返回 `application/x-protobuf`，首轮对 HTTP 正文设置 16 MiB 全局上限。
 7. 下游业务响应一旦成功便保持不变；通知是提交后的尽力副作用。通知资料补全或发送失败只记录并等待客户端重拉，不把已成功业务改报失败。
 8. 不清空 `ChatSessionCreateRsp.chat_session_info`；HTTP 返回完整结果，WebSocket 通知只是额外的实时更新。
 9. 单连接发送失败与其他用户隔离；服务停止时按顺序停止接收、关闭连接、回收 HTTP/WS 线程，不使用脱离线程。
@@ -163,6 +163,27 @@ ParseFromString(request.body)
 4. **服务装配**：Etcd 关注六个服务、Redis、HTTP/WS 监听、gflags 配置与优雅停止。
 5. **Qt 最小纵向联调**：先接用户名登录、鉴权 WebSocket 和个人资料，再接消息与好友通知；每开放一组服务器路由就同步验证真实 Qt 协议。
 6. **Linux 正式门禁**：干净构建、完整 CTest、真实 Redis/Etcd/六服务联调和 HTTP/WS 端到端；通过后才 fast-forward 合并。
+
+### 6.3 Linux 固定依赖准备
+
+本阶段固定 `cpp-httplib 0.16.0` 与 `websocketpp 0.8.2`，都只使用上游公开项目的头文件，不从课程仓库复制第三方目录。正式验证脚本默认检查：
+
+- `/opt/im-deps/gateway/cpp-httplib/include/httplib.h`
+- `/opt/im-deps/gateway/websocketpp/include/websocketpp/version.hpp`
+
+若安装在其他只读目录，分别导出 `IM_PROJECT_HTTP_ROOT` 与 `IM_PROJECT_WEBSOCKETPP_ROOT`。准备方式如下，目标目录应先由用户创建并授予当前账号写权限：
+
+```bash
+git clone --depth 1 --branch v0.16.0 https://github.com/yhirose/cpp-httplib.git /tmp/cpp-httplib-0.16.0
+git clone --depth 1 --branch 0.8.2 https://github.com/zaphoyd/websocketpp.git /tmp/websocketpp-0.8.2
+
+mkdir -p /opt/im-deps/gateway/cpp-httplib/include
+mkdir -p /opt/im-deps/gateway/websocketpp/include
+cp /tmp/cpp-httplib-0.16.0/httplib.h /opt/im-deps/gateway/cpp-httplib/include/
+cp -R /tmp/websocketpp-0.8.2/websocketpp /opt/im-deps/gateway/websocketpp/include/
+```
+
+不要提交两个上游源码目录，也不要把 `/tmp` 路径写入 CMake 缓存作为稳定依赖。安装后由 CMake 和验证脚本同时核对 cpp-httplib 版本宏与 websocketpp 版本常量。
 
 ## 7. 失败与一致性边界
 
@@ -183,15 +204,15 @@ ParseFromString(request.body)
 
 ### 选择 1：同一用户的 WebSocket 连接所有权
 
-- **1A（推荐，匹配当前 B1 单登录）**：一个用户只保留一个当前连接。新连接鉴权成功后原子替换并关闭旧连接；每条映射带所有权代次，旧连接的 `onClose` 不能删除新连接的 Session/Status。当前连接断开仍按课程语义注销。
+- **1A（已选择，匹配当前 B1 单登录）**：一个用户只保留一个当前连接。新连接鉴权成功后原子替换并关闭旧连接；每条映射带所有权代次，旧连接的 `onClose` 不能删除新连接的 Session/Status。当前连接断开仍按课程语义注销。
 - **1B**：同一 Session 允许多个连接并向全部连接扇出；最后一个连接关闭时才清理登录状态。它需要集合映射、逐连接发送隔离和更复杂的注销测试，也不等于真正的多设备多 Session 登录。
 
 ### 选择 2：网关 HTTP 错误映射
 
-- **2A（课程兼容）**：可生成业务响应时统一返回 HTTP 200，在对应 Protobuf 中设置 `success=false + errmsg`；Qt 处理简单，但监控和代理难以仅凭 HTTP 状态区分错误。
-- **2B（推荐）**：正文非法、未认证、网关依赖故障和下游超时分别使用合适的 4xx/5xx，同时仍返回对应 Protobuf 错误正文并保留 `request_id`；Qt 必须在非 2xx 时也解析 Protobuf 错误正文。
+- **2A（已选择，课程兼容）**：可生成业务响应时统一返回 HTTP 200，在对应 Protobuf 中设置 `success=false + errmsg`；Qt 处理简单，但监控和代理难以仅凭 HTTP 状态区分错误。
+- **2B（已延期到 `improve.md`）**：正文非法、未认证、网关依赖故障和下游超时分别使用合适的 4xx/5xx，同时仍返回对应 Protobuf 错误正文并保留 `request_id`；Qt 必须在非 2xx 时也解析 Protobuf 错误正文。
 
-两项确认后再创建独立功能分支、检查 Linux 依赖实际版本并冻结新增测试数量。
+2026-08-18 用户确认 `1A + 2A`。实现分支为 `feature/gateway-service`；首轮冻结新增 24 项测试：3 项网关协议、9 项 HTTP 路由/鉴权/RPC、7 项 WebSocket 所有权/鉴权/关闭、5 项通知与真实传输集成，正式目标 CTest 240/240。2B 只登记为项目后期改进，不在当前分支实现。
 
 ## 9. 固定来源
 

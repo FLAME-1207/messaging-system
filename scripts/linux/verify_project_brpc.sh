@@ -11,6 +11,8 @@ readonly IM_EXPECTED_HIREDIS_VERSION="0.14.1"
 readonly IM_EXPECTED_REDIS_PLUS_PLUS_VERSION="1.3.15"
 readonly IM_EXPECTED_RABBITMQ_VERSION="4.3.4"
 readonly IM_EXPECTED_AMQP_CPP_VERSION="4.3.27"
+readonly IM_EXPECTED_HTTPLIB_VERSION="0.16.0"
+readonly IM_EXPECTED_WEBSOCKETPP_VERSION="0.8.2"
 readonly IM_ETCD_ENDPOINT="${IM_ETCD_ENDPOINT:-http://127.0.0.1:2379}"
 readonly IM_ETCD_PORT="${IM_ETCD_PORT:-2379}"
 readonly IM_REDIS_TEST_HOST="127.0.0.1"
@@ -23,6 +25,8 @@ readonly IM_BRPC_SOURCE_DIR="${IM_BRPC_ROOT}/../.."
 readonly IM_ES_DEPENDENCY_ROOT="${IM_PROJECT_ES_ROOT:-/opt/im-deps/es}"
 readonly IM_REDIS_DEPENDENCY_ROOT="${IM_PROJECT_REDIS_ROOT:-/opt/im-deps/redis}"
 readonly IM_RABBITMQ_DEPENDENCY_ROOT="${IM_PROJECT_RABBITMQ_ROOT:-/usr/local}"
+readonly IM_HTTP_DEPENDENCY_ROOT="${IM_PROJECT_HTTP_ROOT:-/opt/im-deps/gateway/cpp-httplib}"
+readonly IM_WEBSOCKETPP_DEPENDENCY_ROOT="${IM_PROJECT_WEBSOCKETPP_ROOT:-/opt/im-deps/gateway/websocketpp}"
 readonly IM_BUILD_DIR="${IM_REPOSITORY_ROOT}/build/brpc-linux"
 readonly IM_BUILD_JOBS="${IM_BUILD_JOBS:-1}"
 
@@ -74,6 +78,20 @@ curl --connect-timeout 3 --max-time 10 -fsS -X POST "${IM_ES_HOST%/}/_analyze" \
     fail "未找到 brpc 头文件，请先运行 scripts/linux/verify_brpc_echo.sh。"
 [[ -f "${IM_BRPC_ROOT}/lib/libbrpc.a" ]] ||
     fail "未找到 libbrpc.a，请先运行 scripts/linux/verify_brpc_echo.sh。"
+
+httplib_header="${IM_HTTP_DEPENDENCY_ROOT}/include/httplib.h"
+[[ -f "${httplib_header}" ]] ||
+    fail "未找到 cpp-httplib 头文件：${httplib_header}；请先按 docs/gateway-service.md 安装固定依赖。"
+grep -Eq '^#define CPPHTTPLIB_VERSION "0\.16\.0"$' "${httplib_header}" ||
+    fail "cpp-httplib 版本不是固定的 ${IM_EXPECTED_HTTPLIB_VERSION}。"
+websocketpp_version_header="${IM_WEBSOCKETPP_DEPENDENCY_ROOT}/include/websocketpp/version.hpp"
+[[ -f "${websocketpp_version_header}" ]] ||
+    fail "未找到 websocketpp 版本头：${websocketpp_version_header}；请先按 docs/gateway-service.md 安装固定依赖。"
+grep -Eq 'static[[:space:]]+int[[:space:]]+const[[:space:]]+major_version[[:space:]]*=[[:space:]]*0;' "${websocketpp_version_header}" &&
+grep -Eq 'static[[:space:]]+int[[:space:]]+const[[:space:]]+minor_version[[:space:]]*=[[:space:]]*8;' "${websocketpp_version_header}" &&
+grep -Eq 'static[[:space:]]+int[[:space:]]+const[[:space:]]+patch_version[[:space:]]*=[[:space:]]*2;' "${websocketpp_version_header}" ||
+    fail "websocketpp 版本不是固定的 ${IM_EXPECTED_WEBSOCKETPP_VERSION}。"
+echo "[信息] cpp-httplib=${IM_EXPECTED_HTTPLIB_VERSION}，websocketpp=${IM_EXPECTED_WEBSOCKETPP_VERSION}"
 
 redis_server_version="$(redis-server --version | awk '{
     for (field_index = 1; field_index <= NF; ++field_index) {
@@ -267,9 +285,12 @@ cmake -S "${IM_REPOSITORY_ROOT}" -B "${IM_BUILD_DIR}" -G Ninja \
     -DIM_ENABLE_ES=ON \
     -DIM_ENABLE_REDIS=ON \
     -DIM_ENABLE_RABBITMQ=ON \
+    -DIM_ENABLE_GATEWAY=ON \
     -DIM_ES_ROOT="${IM_ES_DEPENDENCY_ROOT}" \
     -DIM_REDIS_ROOT="${IM_REDIS_DEPENDENCY_ROOT}" \
     -DIM_RABBITMQ_ROOT="${IM_RABBITMQ_DEPENDENCY_ROOT}" \
+    -DIM_HTTP_ROOT="${IM_HTTP_DEPENDENCY_ROOT}" \
+    -DIM_WEBSOCKETPP_ROOT="${IM_WEBSOCKETPP_DEPENDENCY_ROOT}" \
     -DIM_BRPC_ROOT="${IM_BRPC_ROOT}"
 
 cmake --build "${IM_BUILD_DIR}" --parallel "${IM_BUILD_JOBS}"
@@ -294,15 +315,17 @@ message_storage_test_count="$(ctest --test-dir "${IM_BUILD_DIR}" -N \
 friend_service_test_count="$(ctest --test-dir "${IM_BUILD_DIR}" -N \
     -R '^(FriendRpcTest\.|FriendProductionAdapterTest\.|OdbFriendMysqlTest\.|EsUserIndexIntegrationTest\.TypedSearchDistinguishesMissingIndexAndEmptyResult$|EsUserIndexTypedSearchTest\.)' |
     awk '/Total Tests:/ {print $3}')"
+gateway_test_count="$(ctest --test-dir "${IM_BUILD_DIR}" -N -L gateway |
+    awk '/Total Tests:/ {print $3}')"
 registration_test_count="$(ctest --test-dir "${IM_BUILD_DIR}" -N \
     -R '^(PasswordHasherTest\.|UserRegistrationRpcTest\.|UserLoginRpcTest\.|UserProfileRpcTest\.|UserAvatarRpcTest\.|PhoneCodeRpcTest\.|PhoneRegistrationRpcTest\.|PhoneLoginRpcTest\.|PhoneRebindRpcTest\.|UserRegistrationMysqlTest\.|UserAvatarFileAdapterTest\.|UserAvatarFileIntegrationTest\.)' |
     awk '/Total Tests:/ {print $3}')"
-[[ "${all_test_count}" == "216" ]] ||
-    fail "CTest 注册数量=${all_test_count:-未知}，预期 216。"
+[[ "${all_test_count}" == "240" ]] ||
+    fail "CTest 注册数量=${all_test_count:-未知}，预期 240。"
 [[ "${redis_test_count}" == "9" ]] ||
     fail "Redis 测试数量=${redis_test_count:-未知}，预期 9。"
-[[ "${brpc_test_count}" == "104" ]] ||
-    fail "brpc 测试数量=${brpc_test_count:-未知}，预期 104。"
+[[ "${brpc_test_count}" == "125" ]] ||
+    fail "brpc 测试数量=${brpc_test_count:-未知}，预期 125。"
 [[ "${odb_test_count}" == "13" ]] ||
     fail "ODB/MySQL 测试数量=${odb_test_count:-未知}，预期 13。"
 [[ "${rabbitmq_test_count}" == "3" ]] ||
@@ -315,8 +338,10 @@ registration_test_count="$(ctest --test-dir "${IM_BUILD_DIR}" -N \
     fail "消息存储 1B + 2B 闭环测试数量=${message_storage_test_count:-未知}，预期 19。"
 [[ "${friend_service_test_count}" == "24" ]] ||
     fail "好友服务 1B + 2B 闭环测试数量=${friend_service_test_count:-未知}，预期 24。"
+[[ "${gateway_test_count}" == "21" ]] ||
+    fail "网关 1A + 2A 闭环测试数量=${gateway_test_count:-未知}，预期 21。"
 [[ "${registration_test_count}" == "48" ]] ||
     fail "真实注册、登录、资料、头像、手机号、索引同步与密码安全测试数量=${registration_test_count:-未知}，预期 48。"
 ctest --test-dir "${IM_BUILD_DIR}" --output-on-failure
 
-echo "[通过] 项目 CMake 已接入 brpc ${IM_BRPC_VERSION}、Etcd、ODB/MySQL、Elasticsearch、Redis 与 RabbitMQ/AMQP-CPP；CTest 216/216 覆盖消息转发、消息存储与好友服务 1B + 2B，以及真实 MySQL/ES 和真实 RabbitMQ 投递消费。"
+echo "[通过] 项目 CMake 已接入 brpc ${IM_BRPC_VERSION}、Etcd、ODB/MySQL、Elasticsearch、Redis、RabbitMQ/AMQP-CPP、cpp-httplib 与 websocketpp；CTest 240/240 覆盖消息转发、消息存储、好友服务及网关 1A + 2A。"

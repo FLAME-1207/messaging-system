@@ -175,6 +175,9 @@ TEST_F(RedisUserStateTest, FactoryRejectsInvalidInputAndIsolatesConnectionFailur
 
     im::redis::SessionStore missing_client(nullptr);
     EXPECT_FALSE(missing_client.Save(_session_id, _user_id));
+    EXPECT_EQ(
+        missing_client.Lookup(_session_id).status,
+        im::redis::SessionLookupStatus::storage_error);
     EXPECT_FALSE(missing_client.FindUserId(_session_id).has_value());
     EXPECT_FALSE(missing_client.Remove(_session_id));
 
@@ -211,6 +214,9 @@ TEST_F(RedisUserStateTest, SessionRoundTripOverwriteRemoveAndMissing) {
 
     EXPECT_FALSE(sessions.Save("", _user_id));
     EXPECT_FALSE(sessions.Save(_session_id, ""));
+    EXPECT_EQ(
+        sessions.Lookup(_session_id).status,
+        im::redis::SessionLookupStatus::not_found);
     EXPECT_FALSE(sessions.FindUserId(_session_id).has_value());
     ASSERT_TRUE(sessions.Save(_session_id, _user_id));
     EXPECT_EQ(_client->ttl(_session_id), -1);
@@ -218,6 +224,9 @@ TEST_F(RedisUserStateTest, SessionRoundTripOverwriteRemoveAndMissing) {
     const auto first_user_id = sessions.FindUserId(_session_id);
     ASSERT_TRUE(first_user_id.has_value());
     EXPECT_EQ(*first_user_id, _user_id);
+    const auto first_lookup = sessions.Lookup(_session_id);
+    EXPECT_EQ(first_lookup.status, im::redis::SessionLookupStatus::found);
+    EXPECT_EQ(first_lookup.user_id, _user_id);
 
     const std::string replacement_user_id = _user_id + "_replacement";
     ASSERT_TRUE(sessions.Save(_session_id, replacement_user_id));
@@ -226,9 +235,12 @@ TEST_F(RedisUserStateTest, SessionRoundTripOverwriteRemoveAndMissing) {
     EXPECT_EQ(*replaced_user_id, replacement_user_id);
 
     EXPECT_TRUE(sessions.Remove(_session_id));
+    EXPECT_EQ(
+        sessions.Lookup(_session_id).status,
+        im::redis::SessionLookupStatus::not_found);
     EXPECT_FALSE(sessions.FindUserId(_session_id).has_value());
     EXPECT_TRUE(sessions.Remove(_session_id));
-} // SessionRoundTripOverwriteRemoveAndMissing：验证无 TTL 会话的保存、覆盖、查询和幂等删除闭环
+} // SessionRoundTripOverwriteRemoveAndMissing：验证无 TTL 会话的保存、覆盖、三态查询和幂等删除闭环
 
 TEST_F(RedisUserStateTest, OnlineStatusRoundTripAndIdempotence) {
     im::redis::OnlineStatusStore statuses(_client);

@@ -18,10 +18,13 @@ option(IM_ENABLE_ETCD "Build Etcd service discovery targets" OFF)
 option(IM_ENABLE_ES "Build Elasticsearch user index targets" OFF)
 option(IM_ENABLE_REDIS "Build Redis temporary-state targets" OFF)
 option(IM_ENABLE_RABBITMQ "Build RabbitMQ publishing targets" OFF)
+option(IM_ENABLE_GATEWAY "Build HTTP and WebSocket gateway targets" OFF)
 set(IM_BRPC_ROOT "" CACHE PATH "Path to the brpc build output directory")
 set(IM_ES_ROOT "" CACHE PATH "Pinned elasticlient and CPR installation prefix")
 set(IM_REDIS_ROOT "" CACHE PATH "Pinned redis-plus-plus installation prefix")
 set(IM_RABBITMQ_ROOT "" CACHE PATH "Pinned AMQP-CPP installation prefix")
+set(IM_HTTP_ROOT "" CACHE PATH "Pinned cpp-httplib 0.16.0 source or installation prefix")
+set(IM_WEBSOCKETPP_ROOT "" CACHE PATH "Pinned websocketpp 0.8.2 source or installation prefix")
 
 if(IM_ENABLE_BRPC AND NOT IM_ENABLE_PROTOBUF)
     message(FATAL_ERROR "IM_ENABLE_BRPC requires IM_ENABLE_PROTOBUF=ON")
@@ -29,6 +32,56 @@ endif()
 
 if(IM_ENABLE_RABBITMQ AND (NOT IM_ENABLE_BRPC OR NOT IM_ENABLE_ETCD))
     message(FATAL_ERROR "IM_ENABLE_RABBITMQ requires IM_ENABLE_BRPC=ON and IM_ENABLE_ETCD=ON")
+endif()
+
+if(IM_ENABLE_GATEWAY AND
+   (NOT IM_ENABLE_BRPC OR NOT IM_ENABLE_ETCD OR NOT IM_ENABLE_REDIS))
+    message(FATAL_ERROR
+        "IM_ENABLE_GATEWAY requires IM_ENABLE_BRPC=ON, IM_ENABLE_ETCD=ON and IM_ENABLE_REDIS=ON")
+endif()
+
+if(IM_ENABLE_GATEWAY)
+    if(NOT IM_HTTP_ROOT OR NOT IM_WEBSOCKETPP_ROOT)
+        message(FATAL_ERROR
+            "IM_ENABLE_GATEWAY requires pinned IM_HTTP_ROOT and IM_WEBSOCKETPP_ROOT")
+    endif()
+    find_package(Threads REQUIRED)
+    find_package(Boost 1.74 REQUIRED COMPONENTS system)
+    find_path(IM_HTTPLIB_INCLUDE_DIR
+        NAMES httplib.h
+        PATHS "${IM_HTTP_ROOT}/include" "${IM_HTTP_ROOT}"
+        NO_DEFAULT_PATH)
+    find_path(IM_WEBSOCKETPP_INCLUDE_DIR
+        NAMES websocketpp/version.hpp
+        PATHS "${IM_WEBSOCKETPP_ROOT}/include" "${IM_WEBSOCKETPP_ROOT}"
+        NO_DEFAULT_PATH)
+    if(NOT IM_HTTPLIB_INCLUDE_DIR OR NOT IM_WEBSOCKETPP_INCLUDE_DIR)
+        message(FATAL_ERROR
+            "Gateway dependencies must provide httplib.h and websocketpp/version.hpp under the pinned roots")
+    endif()
+    file(STRINGS "${IM_HTTPLIB_INCLUDE_DIR}/httplib.h" IM_HTTPLIB_VERSION_LINE
+        REGEX "^#define CPPHTTPLIB_VERSION ")
+    if(NOT IM_HTTPLIB_VERSION_LINE MATCHES "0\\.16\\.0")
+        message(FATAL_ERROR "cpp-httplib must be pinned to 0.16.0")
+    endif()
+    file(READ "${IM_WEBSOCKETPP_INCLUDE_DIR}/websocketpp/version.hpp"
+        IM_WEBSOCKETPP_VERSION_CONTENT)
+    if(NOT IM_WEBSOCKETPP_VERSION_CONTENT MATCHES
+       "major_version[ \t]*=[ \t]*0[ \t]*;" OR
+       NOT IM_WEBSOCKETPP_VERSION_CONTENT MATCHES
+       "minor_version[ \t]*=[ \t]*8[ \t]*;" OR
+       NOT IM_WEBSOCKETPP_VERSION_CONTENT MATCHES
+       "patch_version[ \t]*=[ \t]*2[ \t]*;")
+        message(FATAL_ERROR "websocketpp must be pinned to 0.8.2")
+    endif()
+    add_library(im_gateway_httplib INTERFACE)
+    add_library(im::gateway_httplib ALIAS im_gateway_httplib)
+    target_include_directories(
+        im_gateway_httplib INTERFACE "${IM_HTTPLIB_INCLUDE_DIR}")
+    add_library(im_gateway_websocketpp INTERFACE)
+    add_library(im::gateway_websocketpp ALIAS im_gateway_websocketpp)
+    target_include_directories(
+        im_gateway_websocketpp INTERFACE "${IM_WEBSOCKETPP_INCLUDE_DIR}")
 endif()
 
 if(IM_ENABLE_BRPC AND NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")
@@ -228,6 +281,10 @@ endif()
 if(IM_ENABLE_BRPC AND IM_ENABLE_ETCD AND IM_ENABLE_ES)
     add_subdirectory(services/friend)
     add_subdirectory(services/message)
+endif()
+
+if(IM_ENABLE_GATEWAY)
+    add_subdirectory(services/gateway)
 endif()
 
 add_subdirectory(apps/bootstrap)

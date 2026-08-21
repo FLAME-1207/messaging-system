@@ -1,0 +1,16 @@
+syntax = "proto3";
+
+package bite_im;
+
+// WebSocket 建立后由客户端发送的首个二进制鉴权消息。
+message ClientAuthenticationReq {
+    string request_id = 1;
+    string session_id = 2;
+}
+
+// 网关明确返回鉴权结果；失败响应发送后关闭连接。
+message ClientAuthenticationRsp {
+    string request_id = 1;
+    bool success = 2;
+    string errmsg = 3;
+}

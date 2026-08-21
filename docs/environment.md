@@ -41,7 +41,7 @@
 | Elasticsearch | 7.17.21 | 用户搜索、文字消息搜索 |
 | RabbitMQ | 3.9.13 | 消息转发与消息存储 |
 | cpp-httplib | 老师仓库内头文件版本 0.16.0 | 网关 HTTP 阶段 |
-| websocketpp | 课程源码配套版本，正式接入前固定提交或软件包版本 | 网关 WebSocket 阶段 |
+| websocketpp | 本项目网关固定 0.8.2 | 网关 WebSocket 阶段 |
 | ODB | 以老师文档和 Ubuntu 22.04 可复现工具链为准，接入前记录 compiler/runtime/MySQL 版本 | 正式用户持久化阶段 |
 
 不要随意把这些版本升级成最新版。若必须调整，先记录课程版本、实际版本、调整原因和兼容性验证结果。
@@ -50,8 +50,8 @@
 
 - RabbitMQ 服务端实际为 `4.3.4`；2026-08-13 已确认 `rabbitmq-server` 为 `active` 且 `rabbitmqctl ping` 成功。它不同于课程仓库的 `3.9.13`，原因是当前 Ubuntu 服务器使用已安装的新版本；最终兼容性仍以本阶段 CTest 173/173 的真实投递结果为准。
 - AMQP-CPP 已从源码安装到 `/usr/local/include/amqpcpp`、`/usr/local/lib` 和对应 CMake/pkg-config 目录，`pkg-config` 回传版本为 `4.3.27`。
-- `feature/message-transmit` 已接入 RabbitMQ/AMQP-CPP 的 CMake、发布实现和真实 Broker 测试；正式 Linux 验收尚未完成。
-- ODB/MySQL 与 Elasticsearch 7.17.21 + IK 已为正式验收安装并通过回归；Elasticsearch 验收结束后可停止服务节省内存。Redis 课程服务端固定 6.0.16，项目因课程未固定 C++ 客户端而单独选择 Ubuntu hiredis 0.14.1 与 redis-plus-plus 1.3.15；待 Linux 安装后回传实际版本与 CTest 115/115。cpp-httplib 和 websocketpp 仍未进入安装阶段。
+- RabbitMQ/AMQP-CPP 发布与消费链路已分别随消息转发和消息存储完成 Linux 173/173 与 192/192 验收。
+- ODB/MySQL 与 Elasticsearch 7.17.21 + IK 已为正式验收安装并通过回归；Elasticsearch 验收结束后可停止服务节省内存。Redis 课程服务端固定 6.0.16，项目使用 hiredis 0.14.1 与 redis-plus-plus 1.3.15，并已随用户、消息和好友阶段回归。网关阶段已固定 cpp-httplib 0.16.0 与 websocketpp 0.8.2，仍需在 Ubuntu 按 `docs/gateway-service.md` 准备头文件后执行 CTest 240/240。
 
 RabbitMQ 4.x 的管理命令在当前服务器要求 root 权限。进入正式验收前先刷新只读管理命令的 `sudo` 凭据并执行：
 
@@ -85,6 +85,6 @@ pkg-config --modversion amqpcpp
 
 - RabbitMQ 4.3.4 与 AMQP-CPP 4.3.27 在课程调用链上的完整 CTest 173/173 兼容性结果。
 - Redis 6.0.16、hiredis 0.14.1 与 redis-plus-plus 1.3.15 在 Ubuntu 服务器的实际安装与 115/115 验收结果。
-- 正式进入 websocketpp 等阶段时，课程文档对应的可复现版本。
+- cpp-httplib 0.16.0 与 websocketpp 0.8.2 在 Ubuntu 网关 CTest 240/240 中的正式兼容性结果。
 
 仓库禁止保存密码、Token、Access Key、短信签名密钥或服务器私钥。本地敏感配置统一放入被 Git 忽略的 `.env` 或 `config/local.*`；老师仓库中出现的示例密钥也不得复制。
