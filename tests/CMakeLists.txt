@@ -91,7 +91,7 @@ if(TARGET im_gateway_transport)
 
     gtest_discover_tests(im_gateway_tests
         DISCOVERY_MODE PRE_TEST
-        PROPERTIES LABELS "gateway;http;websocket;brpc;rpc")
+        PROPERTIES LABELS "gateway;http;websocket;rpc")
 endif()
 
 if(IM_ENABLE_BRPC)

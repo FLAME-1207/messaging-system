@@ -324,8 +324,8 @@ registration_test_count="$(ctest --test-dir "${IM_BUILD_DIR}" -N \
     fail "CTest 注册数量=${all_test_count:-未知}，预期 240。"
 [[ "${redis_test_count}" == "9" ]] ||
     fail "Redis 测试数量=${redis_test_count:-未知}，预期 9。"
-[[ "${brpc_test_count}" == "125" ]] ||
-    fail "brpc 测试数量=${brpc_test_count:-未知}，预期 125。"
+[[ "${brpc_test_count}" == "104" ]] ||
+    fail "brpc 测试数量=${brpc_test_count:-未知}，预期 104。"
 [[ "${odb_test_count}" == "13" ]] ||
     fail "ODB/MySQL 测试数量=${odb_test_count:-未知}，预期 13。"
 [[ "${rabbitmq_test_count}" == "3" ]] ||
