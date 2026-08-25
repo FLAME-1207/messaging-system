@@ -74,7 +74,7 @@ C:\Users\FLAME\Documents\基于微服务的即时通讯系统
 | 最近课程协议代码节点 | `4b3f884 feat(proto): 实现实时通知notify协议` |
 | 最近完成实现 | 1A + 2A 网关、28 条 HTTP 路由、Session 鉴权、六服务转发、单连接所有权与五类通知；已完成 Linux 正式验收 |
 | 当前唯一任务 | Qt 用户名登录、WebSocket 鉴权与个人资料最小纵向链路只读核对 |
-| 当前分支 | 网关实现与验收记录将 fast-forward 合并到 `master`；以实际 Git 为准 |
+| 当前分支 | 网关实现与验收记录已 fast-forward 合并到 `master@a827e04`；后续纯文档提交以实际 Git 为准 |
 | 工作树 | 跟踪文件应保持干净；仍保留受保护的私人未跟踪文件 `myrealize.md` |
 | Linux 仓库 | `~/git/messaging-system` |
 | Linux 环境 | Ubuntu 22.04.5、GCC 11.4.0、CMake 3.22.1 |
