@@ -1,6 +1,6 @@
 # 跨账号与新对话交接说明
 
-> 最近核对时间：2026-08-17。最近一次 Linux 稳定基线为 1B + 2B 好友管理服务（CTest 216/216，0 失败，总耗时 67.17 秒，退出码 0）；下一唯一任务是网关服务课程调用链的只读核对。可靠消费、好友 1A + 2A、真实短信 SDK、TTL + 网关心跳续约和 Outbox 保留为后续阶段。`myrealize.md` 仍是受保护的私人未跟踪文件。新对话必须以实际 `git status`、`git log` 和 `TASKS.md` 为准。
+> 最近核对时间：2026-08-25。最近一次 Linux 稳定基线为 1A + 2A 网关服务（CTest 240/240，0 失败，总耗时 95.96 秒，退出码 0）；下一唯一任务是 Qt 用户名登录、WebSocket 鉴权与个人资料最小纵向链路的只读核对。可靠消费、好友 1A + 2A、网关 2B、真实短信 SDK、TTL + 网关心跳续约和 Outbox 保留为后续阶段。`myrealize.md` 仍是受保护的私人未跟踪文件。新对话必须以实际 `git status`、`git log` 和 `TASKS.md` 为准。
 
 ## 1. 可直接粘贴到新对话的启动提示词
 
@@ -20,9 +20,9 @@ C:\Users\FLAME\Documents\基于微服务的即时通讯系统
    git status --short --branch
    git log -5 --oneline --decorate
 4. 检查 TASKS.md 中用户、Codex 和另一个 AI 的职责，确认没有文件范围冲突。
-5. 用简体中文向我报告：当前分支和 HEAD、跟踪文件是否干净、受保护的 `myrealize.md`、最近完成的好友管理 216 项 Linux 基线、尚未实现的业务边界和下一项唯一小任务。若提示词、文档和仓库事实不一致，以仓库为准并明确指出差异。
+5. 用简体中文向我报告：当前分支和 HEAD、跟踪文件是否干净、受保护的 `myrealize.md`、最近完成的网关 240 项 Linux 基线、尚未实现的业务边界和下一项唯一小任务。若提示词、文档和仓库事实不一致，以仓库为准并明确指出差异。
 6. 第一次回复到此停止：只能核对 Git、TASKS、真实进度和下一项任务；不要讲解新协议，不要修改文件、安装依赖、编码、切换/创建分支、暂存、提交或推送。
-7. 等我确认后再继续。不要重做已完成的协议、网关整理、`client/qt/` 生成入口、UUID、Etcd、Channel、服务骨架、语音模拟、文件服务、ODB/MySQL、Elasticsearch、Redis 独立数据层、用户服务 11 个 RPC、消息转发、消息存储或好友服务；当前只读核对网关服务，不提前编码网关或 Qt。
+7. 等我确认后再继续。不要重做已完成的协议、网关整理与实现、`client/qt/` 生成入口、UUID、Etcd、Channel、服务骨架、语音模拟、文件服务、ODB/MySQL、Elasticsearch、Redis 独立数据层、用户服务 11 个 RPC、消息转发、消息存储或好友服务；当前只读核对 Qt 首个纵向闭环，不提前编码 Qt 或 Docker。
 
 固定协作方式：
 
@@ -70,11 +70,11 @@ C:\Users\FLAME\Documents\基于微服务的即时通讯系统
 |---|---|
 | Windows 工作区 | `C:\Users\FLAME\Documents\基于微服务的即时通讯系统` |
 | Git 远程 | 私有 Gitee：`https://gitee.com/FLAME-1207/messaging-system.git` |
-| 最近 Linux 验收稳定节点 | 1B + 2B 好友管理服务（CTest 216/216，0 失败，总耗时 67.17 秒，退出码 0） |
+| 最近 Linux 验收稳定节点 | 1A + 2A 网关服务（CTest 240/240，0 失败，总耗时 95.96 秒，退出码 0） |
 | 最近课程协议代码节点 | `4b3f884 feat(proto): 实现实时通知notify协议` |
-| 最近完成实现 | 1B + 2B 好友管理、ODB/MySQL 关系/申请/会话、Elasticsearch 搜索及用户/最近消息组合 RPC；已完成 Linux 正式验收 |
-| 当前唯一任务 | 网关服务课程调用链只读核对 |
-| 当前分支 | 好友实现及验收记录已 fast-forward 合并到 `master@88f592f`；以实际 Git 为准 |
+| 最近完成实现 | 1A + 2A 网关、28 条 HTTP 路由、Session 鉴权、六服务转发、单连接所有权与五类通知；已完成 Linux 正式验收 |
+| 当前唯一任务 | Qt 用户名登录、WebSocket 鉴权与个人资料最小纵向链路只读核对 |
+| 当前分支 | 网关实现与验收记录将 fast-forward 合并到 `master`；以实际 Git 为准 |
 | 工作树 | 跟踪文件应保持干净；仍保留受保护的私人未跟踪文件 `myrealize.md` |
 | Linux 仓库 | `~/git/messaging-system` |
 | Linux 环境 | Ubuntu 22.04.5、GCC 11.4.0、CMake 3.22.1 |
@@ -118,8 +118,9 @@ C:\Users\FLAME\Documents\基于微服务的即时通讯系统
 | 1B + 2B 消息转发服务 | `0b7130a` + `45e8fa0` RabbitMQ 4.3 兼容修复 | 本次验收记录 | CTest 173/173，0 失败，总耗时 38.26 秒，退出码 0；brpc 75 项、ODB 6 项、RabbitMQ 1 项 |
 | 1B + 2B 消息存储服务 | `15773b2` + `32e9620` 测试包含修复 | 本次验收记录 | CTest 192/192，0 失败，总耗时 46.77 秒，退出码 0；brpc 86 项、ES 7 项、ODB 9 项、RabbitMQ 3 项 |
 | 1B + 2B 好友管理服务 | `7d974bc` + `88ce917` 验收门禁修复 | 本次验收记录 | CTest 216/216，0 失败，总耗时 67.17 秒，退出码 0；brpc 104 项、ES 9 项、ODB 13 项 |
+| 1A + 2A 网关服务 | `7930970` + `028103c` 标签门禁修复 | 本次验收记录 | CTest 240/240，0 失败，总耗时 95.96 秒，退出码 0；gateway 21 项、brpc 104 项 |
 
-当前 216 项测试包括基础/配置、Protobuf/Echo、真实 brpc、ODB/MySQL 用户/消息/好友关系申请会话、消息转发与存储、好友管理、RabbitMQ 真实投递和消费、密码安全、ES 用户与文字消息索引、Redis B1 与验证码原子生命周期、协议契约、UUID、Etcd、Channel、服务骨架、语音模拟和文件服务；最新正式回归中的 `brpc` 标签 104 项、`config` 8 项、`es` 9 项、`etcd` 3 项、`odb` 13 项、`rabbitmq` 3 项、`redis` 9 项。
+当前 240 项测试包括基础/配置、Protobuf/Echo、真实 brpc、ODB/MySQL 用户/消息/好友关系申请会话、消息转发与存储、好友管理、网关 HTTP/WebSocket、RabbitMQ 真实投递和消费、密码安全、ES 用户与文字消息索引、Redis B1 与验证码原子生命周期、协议契约、UUID、Etcd、Channel、服务骨架、语音模拟和文件服务；最新正式回归中的 `brpc` 标签 104 项、`config` 8 项、`es` 9 项、`etcd` 3 项、`gateway` 21 项、`odb` 13 项、`rabbitmq` 3 项、`redis` 9 项。
 
 正式 Linux 验证命令是：
 
@@ -148,15 +149,15 @@ echo $?
 
 必须避免的误判：
 
-- `user.proto` 声明的 11 个 RPC 已全部在用户服务实现并通过 Linux 验收；公网网关路由和 Qt 页面仍未实现，不能把内部 brpc RPC 闭环等同于完整客户端联调。
+- `user.proto` 声明的 11 个 RPC 和公网网关路由已通过 Linux 验收；Qt 页面仍未实现，不能把服务器闭环等同于完整客户端联调。
 - 正式用户服务已经使用 ODB/MySQL 持久化并保存/校验 PBKDF2 密码表示；`InMemoryUserRepository` 只保留为快速 RPC 测试替身。注册后 Elasticsearch 同步、B1 登录、资料、头像与模拟短信手机号链路均已验收；真实短信 SDK 与密钥仍未接入。
 - `file.proto` 的 4 个 RPC 已生成并测试，后续已实现 `LocalFileStorage` 与文件服务闭环；当前仍是本地文件存储，不含对象存储、用户权限或云 SDK。
 - `speech.proto` 的 1 个 RPC 已生成并测试，后续已实现可替换的模拟 ASR 服务；仍未接真实 SDK、外部平台或真实密钥。
-- `transmite.proto` 的 1 个 RPC 已由正式消息转发服务实现并通过 Linux 验收，包含成员查询、完整消息构造、RabbitMQ 发布和 Etcd 注册；网关 HTTP/WebSocket 推送仍未实现，1B 也明确没有发送者成员授权。
-- `message.proto` 的 3 个 RPC 已由正式消息存储服务实现并通过 Linux 验收，包含 RabbitMQ 1B 消费、MySQL/Elasticsearch/文件持久化及最近、历史、搜索查询；2B 不做成员授权，网关仍未接入。
-- `friend.proto` 的 9 个 RPC 已由正式好友服务实现并通过 Linux 验收，包含关系/申请/会话持久化、用户搜索及用户/最近消息组合；1B 保留多事务部分成功，2B 不做服务级资源授权，在线通知仍等待网关。
+- `transmite.proto` 的 1 个 RPC 已由正式消息转发服务实现并通过 Linux 验收，包含成员查询、完整消息构造、RabbitMQ 发布和 Etcd 注册；网关 HTTP/WebSocket 已接入，1B 仍明确没有发送者成员授权。
+- `message.proto` 的 3 个 RPC 已由正式消息存储服务实现并通过 Linux 验收，包含 RabbitMQ 1B 消费、MySQL/Elasticsearch/文件持久化及最近、历史、搜索查询；2B 不做成员授权，网关路由已接入。
+- `friend.proto` 的 9 个 RPC 已由正式好友服务实现并通过 Linux 验收，包含关系/申请/会话持久化、用户搜索及用户/最近消息组合；1B 保留多事务部分成功，2B 不做服务级资源授权，在线通知已由网关尽力推送。
 - `notify.proto` 已完成协议、CMake 和 3 项契约测试，并在 Ubuntu 22.04 通过 CTest 80/80 正式验收（代码节点 `4b3f884`）；它是 WebSocket 通知信封，不是 brpc RPC 服务。
-- ODB/MySQL、Elasticsearch 与 Redis 三项独立数据层均已通过 Linux 验收；RabbitMQ/AMQP-CPP 已接入消息转发发布和消息存储消费链并完成真实投递/消费测试，cpp-httplib 与 websocketpp 尚未接入。
+- ODB/MySQL、Elasticsearch 与 Redis 三项独立数据层均已通过 Linux 验收；RabbitMQ/AMQP-CPP 已接入消息转发发布和消息存储消费链并完成真实投递/消费测试；cpp-httplib 与 websocketpp 已接入网关并通过完整回归。
 - Qt 是正式交付的一部分；当前已建立 `client/qt/` 公共协议生成入口，但尚未建立可运行的应用、界面和网络调用骨架。
 
 主要代码入口：
@@ -164,7 +165,7 @@ echo $?
 - `proto/base.proto`、`proto/rpc/{user,file,speech,transmite,message,friend,notify}.proto`：已通过 Linux 的公共与内部协议契约；
 - `services/user/`：已验收的注册、登录、资料、头像与手机号实现；`services/transmit/`、`services/message/` 与 `services/friend/`：已验收的消息转发、存储和好友实现；`services/speech/` 与 `services/file/`：已验收的低依赖服务；
 - `common/logging/`、`common/config/`、`common/id/`、`common/etcd/`、`common/channel/`、`common/service/`、`common/odb/`、`common/es/`、`common/redis/`、`common/rabbitmq/`：已接入并验收的公共与数据模块；
-- `tests/`：当前 Linux 稳定基线为 CTest 216/216；
+- `tests/`：当前 Linux 稳定基线为 CTest 240/240；
 - `scripts/linux/verify_project_brpc.sh`：正式 Linux 验收入口。
 
 ## 6. 已建立的关键技术理解
@@ -191,12 +192,12 @@ echo $?
 | Redis | B1 登录与手机号验证码原子状态层已通过 Ubuntu 164/164 验收 | 登录会话、在线状态、验证码和网关鉴权 |
 | Elasticsearch | 用户/消息索引、好友搜索分型已通过 Linux 7.17.21 + IK 验收 | 已用于好友用户搜索和文字消息搜索 |
 | RabbitMQ + AMQP-CPP | RabbitMQ 4.3.4、AMQP-CPP 4.3.27 已接入消息发布与消费并通过真实投递/消费测试 | 可靠确认、重试、死信与 Outbox 留待后期改进 |
-| cpp-httplib | 仅学习，未接入 | 网关 HTTP POST 入口 |
-| websocketpp | 仅学习，未接入 | 网关向在线 Qt 客户端主动推送 |
+| cpp-httplib | 已接入网关并通过 Ubuntu 240/240 验收 | 网关 HTTP POST 入口 |
+| websocketpp | 已接入网关并通过 Ubuntu 240/240 验收 | 网关向在线 Qt 客户端主动推送 |
 | Qt 6 | 已建立公共协议生成入口，尚未建立可运行应用、界面和网络调用骨架 | Windows 桌面客户端和最终演示 |
 | 短信 DMS / 语音 ASR | 可替换模拟实现已接入；不接入真实密钥 | 核心链路稳定后再评估真实 SDK |
 
-六个业务子服务已经验收；当前先只读核对网关 HTTP、Redis Session、brpc 转发和 WebSocket 通知链，不直接开始编码，不并行接真实短信密钥、Qt 或 Docker。好友 1A + 2A、头像垃圾回收、TTL + 网关心跳续约与 Transactional Outbox 保留为项目后期可靠性优化。
+七个服务器服务已经验收；当前先只读核对 Qt 用户名登录、WebSocket 鉴权和个人资料链，不直接开始编码，不并行接真实短信密钥或 Docker。好友 1A + 2A、网关 2B、头像垃圾回收、TTL + 网关心跳续约与 Transactional Outbox 保留为项目后期可靠性优化。
 
 已经学习过、后续按使用点复习的常见接口与区别：
 
@@ -247,9 +248,9 @@ ODB/MySQL、Elasticsearch 与 Redis 三项独立数据层和六个业务子服�
 3. 核对五类 WebSocket 通知的推送目标、在线/离线与失败边界，形成最小原创说明；
 4. 用户确认连接所有权、一致性与错误映射语义后再冻结实现和测试范围，不提前编码 Qt 或 Docker。
 
-真实短信/语音 SDK 和 HTTP/WebSocket 继续等待对应业务阶段，不与当前任务并行接入。Elasticsearch 理解题没有用户答案，继续保持未勾选，不能替用户补写。
+真实短信/语音 SDK 继续等待对应业务阶段，不与当前 Qt 核对并行接入。网关 HTTP/WebSocket 已完成服务器侧验收，但尚未经过真实 Qt 客户端纵向联调。Elasticsearch 理解题没有用户答案，继续保持未勾选，不能替用户补写。
 
-老师固定提交 `0238559` 的好友服务调用链已完成核对；进入网关阶段仍需重新读取网关入口和原始协议，不能凭文件名或记忆补写字段。
+老师固定提交 `0238559` 的好友和网关调用链均已完成核对；进入 Qt 阶段仍需重新读取课程客户端 `NetClient`、登录页面和当前公共协议生成入口，不能凭文件名或记忆补写字段。
 
 ## 11. 恢复工作检查清单
 
@@ -259,12 +260,12 @@ ODB/MySQL、Elasticsearch 与 Redis 三项独立数据层和六个业务子服�
 - [ ] 已运行 `git status --short --branch`；
 - [ ] 已运行 `git log -5 --oneline --decorate`；
 - [ ] 已确认 `master` 与 `origin/master` 的真实关系；
-- [x] 已确认稳定基线记录为 1B + 2B 好友管理服务（CTest 216/216），并以实际 Git 结果校正；
+- [x] 已确认稳定基线记录为 1A + 2A 网关服务（CTest 240/240），并以实际 Git 结果校正；
 - [ ] 已读取 `TASKS.md` 的唯一任务和多 AI 所有权；
 - [ ] 已确认 `myrealize.md` 是受保护的私人未跟踪文件，不读取、不修改、不暂存；
 - [ ] 已区分“协议完成”“业务实现完成”“组件已接入”三种状态；
-- [x] 已确认当前 Linux 完整回归基线为 216/216，六个业务子服务已闭环；
-- [x] 已确认当前唯一任务为网关服务课程核对，不提前编码网关、Qt 或 Docker；
+- [x] 已确认当前 Linux 完整回归基线为 240/240，七个服务器服务已闭环；
+- [x] 已确认当前唯一任务为 Qt 首个最小纵向链路核对，不提前编码 Qt 或 Docker；
 - [ ] 已确认 Linux 正式验证目录、构建并发全局最多为 2，ES/低内存验收使用 1；
 - [ ] 已说明当前小任务、明确不做项和验收标准；
 - [ ] 已确认 Redis 理解题由用户回答，未替用户伪造答案，且实现未超出独立数据层边界。

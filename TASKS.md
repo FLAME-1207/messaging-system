@@ -6,15 +6,15 @@
 
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
-| 用户 | 已确认网关 1A + 2A；后续在 Ubuntu 22.04 执行正式验收 | 在对话中确认；暂不修改当前任务文件 | 语义已确认 |
-| Codex | 实现网关 1A 单连接所有权、2A HTTP 错误、28 条路由与五类通知 | `services/gateway/`、`proto/`、`common/redis/`、`tests/`、CMake/脚本及网关文档 | 实现中 |
+| 用户 | 已在 Ubuntu 22.04 完成网关 CTest 240/240 正式验收 | 回传正式测试结果；暂不修改当前任务文件 | 验收完成 |
+| Codex | 记录网关验收并完成 fast-forward 收尾；随后只读核对 Qt 首个纵向闭环 | 网关验收文档；下一任务确认前不修改 Qt 代码 | 收尾中 |
 | 另一个 AI | 暂未分配；不得修改当前任务文件 | 暂不修改 | 待分配 |
 
 ## 当前项目位置
 
 老师最终仓库包含网关、用户、好友、文件、语音、消息转发和消息存储 7 个服务。当前项目还没有进入这些服务的完整联调阶段，真实位置是：
 
-> 基础构建与 RPC 能力已验证，`base.proto`、用户、文件、语音、消息转发、消息存储、好友 RPC、WebSocket 通知协议、网关整理和 Qt 生成入口均已完成闭环；UUID/ID（CTest 83/83）、Etcd 注册发现（CTest 86/86）、brpc Channel 管理（CTest 89/89）、统一服务骨架（CTest 93/93）、可替换语音识别模拟服务（CTest 98/98）、文件存储服务（CTest 103/103）、三项独立数据层、用户服务 11 个 RPC（CTest 164/164）、1B + 2B 消息转发（CTest 173/173）、消息存储（CTest 192/192）与好友管理（CTest 216/216）已通过 Linux 验收。当前唯一任务是网关 1A + 2A 实现与 CTest 240/240 验收；好友 1A + 2A 与网关 2B 保留在 `improve.md`。
+> 基础构建与 RPC 能力已验证，`base.proto`、用户、文件、语音、消息转发、消息存储、好友 RPC、WebSocket 通知协议、网关整理和 Qt 生成入口均已完成闭环；UUID/ID（CTest 83/83）、Etcd 注册发现（CTest 86/86）、brpc Channel 管理（CTest 89/89）、统一服务骨架（CTest 93/93）、可替换语音识别模拟服务（CTest 98/98）、文件存储服务（CTest 103/103）、三项独立数据层、用户服务 11 个 RPC（CTest 164/164）、1B + 2B 消息转发（CTest 173/173）、消息存储（CTest 192/192）、好友管理（CTest 216/216）与网关 1A + 2A（CTest 240/240）已通过 Linux 验收。下一唯一任务是 Qt 首个最小纵向闭环的只读核对；好友 1A + 2A 与网关 2B 保留在 `improve.md`。
 
 已经完成：
 
@@ -252,7 +252,7 @@
 - 阶段结论：课程 1B 无条件 ACK、2B 无成员授权、四类消息持久化、三条查询和真实依赖闭环；可靠消费、完整幂等与查询授权继续保留在 `improve.md`
 - 保留文件：`myrealize.md` 未读取、未修改、未暂存、未提交
 
-## 当前唯一任务：网关服务实现（1A + 2A）
+## 最近完成任务：网关服务实现（1A + 2A）
 
 目标：在课程调用链核对与用户确认的 1A + 2A 语义上，实现 28 条 HTTP 路由、Redis Session 可信身份覆盖、六服务 brpc 转发、单连接代际所有权和五类 WebSocket 通知；本阶段不实现 Qt 页面或 Docker。
 
@@ -268,8 +268,8 @@
 - [x] 实现 28 条 HTTP 路由、Session 三态、可信身份覆盖、有界 brpc 与 2A 错误响应
 - [x] 实现 1A WebSocket 单连接代际所有权、鉴权回包、关闭清理与五类通知
 - [x] 新增 3 项协议、9 项 HTTP、7 项 WebSocket、5 项通知/真实传输测试
-- [ ] 完成本地门禁，提交并推送功能分支，在 Ubuntu 22.04 完成 CTest 240/240
-- [ ] 记录 Linux 结果，核对提交关系并 fast-forward 合并到 `master`
+- [x] 完成本地门禁，提交并推送功能分支，在 Ubuntu 22.04 完成 CTest 240/240
+- [x] 记录 Linux 结果，核对提交关系并 fast-forward 合并到 `master`
 
 本任务不接真实短信/语音 SDK，不实现 Qt 页面、Docker 部署、好友 1A + 2A、可靠消费/Outbox 或 Session TTL 心跳续约。
 
@@ -283,6 +283,18 @@
 - 建议共同基线：23 条路由强制身份覆盖、Session 三态、有界 RPC、完整业务响应、通知失败不回滚、鉴权回包、可控线程退出和敏感日志约束
 - 待用户确认：1A 单连接代际所有权或 1B 同 Session 多连接；2A HTTP 200 + Protobuf 业务错误或 2B HTTP 状态码 + Protobuf 错误正文
 - 保留文件：`myrealize.md` 未读取、未修改、未暂存、未提交
+
+### 2026-08-25 - 用户/Codex - 网关 Linux 正式验收与收尾
+
+- 验收节点：`feature/gateway-service@028103c`；核心实现提交为 `7930970`，`028103c` 仅修正网关 fake RPC 测试的 `brpc` 标签和正式门禁计数
+- 验证命令：准备正确的 `IM_ES_HOST`、`IM_MYSQL_*`、`IM_RABBITMQ_URI` 并刷新 `sudo` 凭据后，执行 `IM_BUILD_JOBS=1 bash scripts/linux/verify_project_brpc.sh`、`echo $?`
+- 正式结果：CTest 240/240，0 失败，总耗时 95.96 秒，退出码 0
+- 标签结果：`brpc` 104 项、`config` 8 项、`es` 9 项、`etcd` 3 项、`gateway` 21 项、`odb` 13 项、`rabbitmq` 3 项、`redis` 9 项
+- 依赖结论：brpc 1.16.0、Etcd、ODB/MySQL、Elasticsearch、Redis、RabbitMQ/AMQP-CPP、cpp-httplib 0.16.0 与 websocketpp 0.8.2 均通过正式脚本检查和完整回归
+- 门禁修正：首轮完整构建发现实际 `brpc` 标签为 104 而脚本预期 125；21 项网关测试使用 fake RPC，不是 brpc 集成测试，因此改为独立 `gateway` 标签，未减少测试总数
+- 阶段结论：28 条 HTTP 路由、Session 三态与可信身份覆盖、六服务发现/有界 RPC、1A 单连接代际所有权、2A Protobuf 业务错误和五类 WebSocket 通知已形成服务器闭环
+- 下一唯一任务：只读核对 Qt 首个最小纵向闭环，范围为用户名登录、WebSocket 鉴权与个人资料；确认后再创建 Qt 功能分支
+- 保留文件：用户误触的 `http_processor.cpp` 尾随空格已恢复，`myrealize.md` 未读取、未修改、未暂存、未提交
 
 ### 2026-08-18 - 用户/Codex - 网关 1A + 2A 选择与测试冻结
 
@@ -668,10 +680,10 @@
 
 ### 阶段 8：网关与 Qt 逐业务联调
 
-- [ ] 使用 cpp-httplib 实现 HTTP POST 路由和 Protobuf 正文
-- [ ] 使用 Redis 完成 `session_id` 鉴权
-- [ ] 通过 Etcd 发现并调用 6 个 brpc 业务服务
-- [ ] 使用 websocketpp 管理连接并推送二进制 Protobuf 通知
+- [x] 使用 cpp-httplib 实现 HTTP POST 路由和 Protobuf 正文
+- [x] 使用 Redis 完成 `session_id` 鉴权
+- [x] 通过 Etcd 发现并调用 6 个 brpc 业务服务
+- [x] 使用 websocketpp 管理连接并推送二进制 Protobuf 通知
 - [ ] 每开放一个网关业务，立即完成相应 Qt 请求、响应、失败提示和通知接入
 - [ ] 用户闭环 Qt 接入：用户名/手机号注册登录、资料查询修改、头像和手机号换绑
 

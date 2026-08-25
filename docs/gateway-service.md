@@ -214,7 +214,22 @@ cp -R /tmp/websocketpp-0.8.2/websocketpp /opt/im-deps/gateway/websocketpp/includ
 
 2026-08-18 用户确认 `1A + 2A`。实现分支为 `feature/gateway-service`；首轮冻结新增 24 项测试：3 项网关协议、9 项 HTTP 路由/鉴权/RPC、7 项 WebSocket 所有权/鉴权/关闭、5 项通知与真实传输集成，正式目标 CTest 240/240。2B 只登记为项目后期改进，不在当前分支实现。
 
-## 9. 固定来源
+## 9. 实现与 Linux 验收结果
+
+核心实现提交为 `7930970`，正式验收节点为 `feature/gateway-service@028103c`。后一个提交只把使用 fake RPC 的 21 项网关测试从 `brpc` 标签中分离，并将脚本的 `brpc` 门禁恢复为真实的 104 项；测试总数和网关覆盖均未减少。
+
+Ubuntu 22.04 使用以下正式入口完成干净配置、完整构建和全部测试：
+
+```bash
+IM_BUILD_JOBS=1 bash scripts/linux/verify_project_brpc.sh
+echo $?
+```
+
+结果为 CTest 240/240、0 失败、总耗时 95.96 秒、退出码 0。标签统计为：`brpc` 104、`config` 8、`es` 9、`etcd` 3、`gateway` 21、`odb` 13、`rabbitmq` 3、`redis` 9。正式脚本同时确认 brpc 1.16.0、Etcd、ODB/MySQL、Elasticsearch、Redis、RabbitMQ/AMQP-CPP、cpp-httplib 0.16.0 与 websocketpp 0.8.2 可共同构建和回归。
+
+本阶段因此关闭 28 条 HTTP 路由、Session 三态与可信身份覆盖、六服务发现/有界 RPC、1A 单连接代际所有权、2A Protobuf 错误响应、五类通知及 HTTP/WebSocket 真实传输测试。2B HTTP 状态码映射、Session TTL/心跳续约和可靠通知仍只保留在 `improve.md`，下一阶段通过 Qt 最小纵向联调验证客户端协议。
+
+## 10. 固定来源
 
 - [课程网关实现](https://gitee.com/bitedu-tech/cpp-chatsystem/blob/0238559/code/server/gateway/source/gateway_server.hpp)
 - [课程连接管理](https://gitee.com/bitedu-tech/cpp-chatsystem/blob/0238559/code/server/gateway/source/connection.hpp)

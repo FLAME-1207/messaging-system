@@ -51,7 +51,7 @@
 - RabbitMQ 服务端实际为 `4.3.4`；2026-08-13 已确认 `rabbitmq-server` 为 `active` 且 `rabbitmqctl ping` 成功。它不同于课程仓库的 `3.9.13`，原因是当前 Ubuntu 服务器使用已安装的新版本；最终兼容性仍以本阶段 CTest 173/173 的真实投递结果为准。
 - AMQP-CPP 已从源码安装到 `/usr/local/include/amqpcpp`、`/usr/local/lib` 和对应 CMake/pkg-config 目录，`pkg-config` 回传版本为 `4.3.27`。
 - RabbitMQ/AMQP-CPP 发布与消费链路已分别随消息转发和消息存储完成 Linux 173/173 与 192/192 验收。
-- ODB/MySQL 与 Elasticsearch 7.17.21 + IK 已为正式验收安装并通过回归；Elasticsearch 验收结束后可停止服务节省内存。Redis 课程服务端固定 6.0.16，项目使用 hiredis 0.14.1 与 redis-plus-plus 1.3.15，并已随用户、消息和好友阶段回归。网关阶段已固定 cpp-httplib 0.16.0 与 websocketpp 0.8.2，仍需在 Ubuntu 按 `docs/gateway-service.md` 准备头文件后执行 CTest 240/240。
+- ODB/MySQL 与 Elasticsearch 7.17.21 + IK 已为正式验收安装并通过回归；Elasticsearch 验收结束后可停止服务节省内存。Redis 课程服务端固定 6.0.16，项目使用 hiredis 0.14.1 与 redis-plus-plus 1.3.15，并已随用户、消息、好友和网关阶段回归。cpp-httplib 0.16.0 与 websocketpp 0.8.2 已在 Ubuntu 网关完整回归中通过 CTest 240/240。
 
 RabbitMQ 4.x 的管理命令在当前服务器要求 root 权限。进入正式验收前先刷新只读管理命令的 `sudo` 凭据并执行：
 
@@ -85,6 +85,6 @@ pkg-config --modversion amqpcpp
 
 - RabbitMQ 4.3.4 与 AMQP-CPP 4.3.27 在课程调用链上的完整 CTest 173/173 兼容性结果。
 - Redis 6.0.16、hiredis 0.14.1 与 redis-plus-plus 1.3.15 在 Ubuntu 服务器的实际安装与 115/115 验收结果。
-- cpp-httplib 0.16.0 与 websocketpp 0.8.2 在 Ubuntu 网关 CTest 240/240 中的正式兼容性结果。
+- Qt 6 Network、WebSockets 与 Protobuf 在 Windows 客户端首个纵向闭环中的实际版本和兼容性结果。
 
 仓库禁止保存密码、Token、Access Key、短信签名密钥或服务器私钥。本地敏感配置统一放入被 Git 忽略的 `.env` 或 `config/local.*`；老师仓库中出现的示例密钥也不得复制。

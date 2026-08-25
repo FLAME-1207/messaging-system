@@ -82,10 +82,11 @@ Qt 客户端通过 HTTP 向网关发起请求，通过 WebSocket 接收通知；
 - 1B + 2B 消息转发、会话成员查询、完整消息组织与 RabbitMQ 真实投递。
 - 1B + 2B 消息存储、RabbitMQ 消费、MySQL/ES/文件持久化及三条查询 RPC。
 - 1B + 2B 好友管理、用户搜索、申请/关系/会话持久化及用户/最近消息组合 RPC。
+- 1A + 2A 网关、28 条 HTTP 路由、Redis Session 鉴权、六服务转发、单连接所有权与五类 WebSocket 通知。
 
-`InMemoryUserRepository` 现在只作为快速 RPC 测试替身；正式用户服务已经组装 `DatabaseFactory -> UserTable -> OdbUserRepository`，并接入 Elasticsearch 尽力同步、Redis B1 登录与验证码原子状态层、资料元数据、头像文件适配器和可替换模拟短信。消息转发服务已接入 ODB 会话成员、用户资料 brpc 读取与 RabbitMQ/AMQP-CPP 发布；消息存储服务已接入 RabbitMQ 消费、ODB/MySQL、Elasticsearch 与用户/文件 brpc 读取；好友服务已接入 ODB/MySQL、Elasticsearch 与用户/最近消息 brpc 读取。网关、真实短信 SDK 和 Qt 仍未接入。
+`InMemoryUserRepository` 现在只作为快速 RPC 测试替身；正式用户服务已经组装 `DatabaseFactory -> UserTable -> OdbUserRepository`，并接入 Elasticsearch 尽力同步、Redis B1 登录与验证码原子状态层、资料元数据、头像文件适配器和可替换模拟短信。消息转发服务已接入 ODB 会话成员、用户资料 brpc 读取与 RabbitMQ/AMQP-CPP 发布；消息存储服务已接入 RabbitMQ 消费、ODB/MySQL、Elasticsearch 与用户/文件 brpc 读取；好友服务已接入 ODB/MySQL、Elasticsearch 与用户/最近消息 brpc 读取；网关已接入 cpp-httplib、websocketpp、Redis、Etcd 与六个业务服务。真实短信 SDK 和可运行 Qt 客户端仍未接入。
 
-> 六个业务子服务已形成课程最小业务闭环；好友管理在 Ubuntu 22.04 通过 CTest 216/216，下一步核对网关服务调用链。
+> 七个服务器服务已形成课程最小业务闭环；网关在 Ubuntu 22.04 通过 CTest 240/240，下一步核对 Qt 首个最小纵向链路。
 
 ## 7. 从当前状态继续执行的顺序
 
@@ -107,14 +108,14 @@ Qt 客户端通过 HTTP 向网关发起请求，通过 WebSocket 接收通知；
 3. 再扩充 `user.proto`，不在同一任务中实现全部用户业务；
 4. 依次整理 file、speech、transmite、message、friend、notify、gateway 协议。
 
-第一项 `base.proto` 已合并到 `master@bc1afe6`。用户、文件、语音、消息转发、消息存储、好友和通知协议已分别完成 Linux 验收与合并；通知协议代码 `4b3f884` 通过 Linux CTest 80/80 后随验收记录 fast-forward 合并到 `master@d897e2e`。网关整理随 `master@3c0ab70` 收尾，Qt 公共协议生成入口随 `master@678a1ad` 收尾，UUID/ID 生成模块随 `master@a7e325f` 收尾（CTest 83/83），Etcd 注册发现模块随 `master@a248049` 收尾（CTest 86/86），brpc Channel 管理模块随 `master@5994da4` 收尾（CTest 89/89），统一服务骨架随 `master@667ed71` 收尾（CTest 93/93），可替换语音识别模拟服务随 `master@114e32b` 收尾（CTest 98/98），文件存储服务随 `master@4ebeac3` 收尾（CTest 103/103），ODB/MySQL 用户数据层随 `master@42d4139` 收尾（CTest 107/107），Elasticsearch 客户端与用户索引随 `master@8bef145` 收尾（CTest 111/111），Redis 临时状态数据层通过 CTest 115/115 收尾，ODB/MySQL 真实注册通过 CTest 124/124 收尾，注册后 Elasticsearch 尽力同步通过 CTest 126/126 收尾，B1 + A 用户登录通过 CTest 133/133 收尾，1A + 2A 用户资料元数据通过 CTest 140/140 收尾，1A + 2A 用户头像通过 CTest 148/148 收尾，1A + 2A 手机号链路通过 CTest 164/164 收尾，1B + 2B 消息转发服务通过 CTest 173/173 收尾，1B + 2B 消息存储服务通过 CTest 192/192 收尾，1B + 2B 好友管理服务通过 CTest 216/216 收尾。阶段 2 公共模块、阶段 3 低依赖服务和六个业务子服务均已闭环。
+第一项 `base.proto` 已合并到 `master@bc1afe6`。用户、文件、语音、消息转发、消息存储、好友和通知协议已分别完成 Linux 验收与合并；通知协议代码 `4b3f884` 通过 Linux CTest 80/80 后随验收记录 fast-forward 合并到 `master@d897e2e`。网关整理随 `master@3c0ab70` 收尾，Qt 公共协议生成入口随 `master@678a1ad` 收尾，UUID/ID 生成模块随 `master@a7e325f` 收尾（CTest 83/83），Etcd 注册发现模块随 `master@a248049` 收尾（CTest 86/86），brpc Channel 管理模块随 `master@5994da4` 收尾（CTest 89/89），统一服务骨架随 `master@667ed71` 收尾（CTest 93/93），可替换语音识别模拟服务随 `master@114e32b` 收尾（CTest 98/98），文件存储服务随 `master@4ebeac3` 收尾（CTest 103/103），ODB/MySQL 用户数据层随 `master@42d4139` 收尾（CTest 107/107），Elasticsearch 客户端与用户索引随 `master@8bef145` 收尾（CTest 111/111），Redis 临时状态数据层通过 CTest 115/115 收尾，ODB/MySQL 真实注册通过 CTest 124/124 收尾，注册后 Elasticsearch 尽力同步通过 CTest 126/126 收尾，B1 + A 用户登录通过 CTest 133/133 收尾，1A + 2A 用户资料元数据通过 CTest 140/140 收尾，1A + 2A 用户头像通过 CTest 148/148 收尾，1A + 2A 手机号链路通过 CTest 164/164 收尾，1B + 2B 消息转发服务通过 CTest 173/173 收尾，1B + 2B 消息存储服务通过 CTest 192/192 收尾，1B + 2B 好友管理服务通过 CTest 216/216 收尾，1A + 2A 网关服务通过 CTest 240/240 收尾。阶段 2 公共模块、阶段 3 低依赖服务和七个服务器服务均已闭环。
 
 ### C. 按使用点建立公共模块
 
 1. 第一个正式服务前：ID/UUID、Etcd 注册发现、brpc Channel 管理和统一服务骨架；
 2. 用户服务前：ODB 编译链路、MySQL 连接池、用户实体、Elasticsearch 用户索引、Redis 会话与状态；
 3. 消息转发与存储：RabbitMQ/AMQP-CPP 发布、消费和 ACK 边界已通过 Linux 验收；
-4. 网关前：cpp-httplib HTTP 路由和 websocketpp 连接管理基础封装。
+4. 网关：cpp-httplib HTTP 路由和 websocketpp 连接管理基础封装已通过 CTest 240/240。
 
 每个模块先做独立成功、失败和边界测试，再交给紧随其后的业务服务使用。这里的顺序不是要求先一次性搭完全部依赖。
 
@@ -126,7 +127,7 @@ Qt 客户端通过 HTTP 向网关发起请求，通过 WebSocket 接收通知；
 4. 消息转发服务：组织消息、查询成员、发布 RabbitMQ（1B + 2B 已通过 CTest 173/173）；
 5. 消息存储服务：消费 RabbitMQ、写 MySQL/ES/文件服务、历史查询（1B + 2B 已通过 CTest 192/192）；
 6. 好友服务：好友关系、申请处理、会话管理（1B + 2B 已通过 CTest 216/216）；
-7. 网关服务：HTTP 路由、Redis 鉴权、RPC 转发、WebSocket 通知；
+7. 网关服务：HTTP 路由、Redis 鉴权、RPC 转发、WebSocket 通知（1A + 2A 已通过 CTest 240/240）；
 8. Qt 客户端按已打通的网关业务逐项接入。
 
 ### E. 部署与简历增强
@@ -138,8 +139,8 @@ Qt 客户端通过 HTTP 向网关发起请求，通过 WebSocket 接收通知；
 
 ## 8. 当前唯一任务
 
-阶段 2 公共模块、阶段 3 低依赖服务、三项独立数据层和六个业务子服务已全部闭环，最近 Linux 稳定基线为 216/216。当前唯一允许推进的任务是：
+阶段 2 公共模块、阶段 3 低依赖服务、三项独立数据层、六个业务子服务和网关已全部闭环，最近 Linux 稳定基线为 240/240。当前唯一允许推进的任务是：
 
-> 阶段 8 网关服务：只读核对 HTTP 路由、Redis Session 鉴权、业务 RPC 转发、WebSocket 连接与五类通知推送链路。
+> 阶段 8 Qt 首个最小纵向闭环：只读核对用户名登录、WebSocket 鉴权与个人资料的 Qt 对象、异步请求和协议调用链。
 
-本任务不提前编码网关、Qt 页面或 Docker；六个业务服务的 Qt 接入任务先登记，待网关逐路由开放后实施。真实短信 SDK、头像删除/垃圾回收、Session/Status TTL + 网关心跳续约、好友 1A + 2A、可靠消费与 Transactional Outbox 都保留为后续任务。
+本任务先核对课程 Qt 实现和当前 `client/qt/` 生成入口，不在确认前编码界面或 Docker。真实短信 SDK、头像删除/垃圾回收、Session/Status TTL + 网关心跳续约、好友 1A + 2A、可靠消费与 Transactional Outbox 都保留为后续任务。
