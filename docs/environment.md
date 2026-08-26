@@ -5,12 +5,37 @@
 | 项目 | 当前信息 |
 |---|---|
 | 本地系统 | Windows，使用 VS Code、Git 和终端协作 |
-| 本地编译器 | MinGW GCC 15.2.0 |
-| 本地 CMake | 已在既有 Windows 验证中使用 CMake 3.31.6；当前终端是否已加入 `PATH` 需按任务复查 |
+| 本地编译器 | Qt 正式工具链为 Visual Studio 2022 17.14 + MSVC 19.44 x64；另有 MinGW GCC 15.2.0 |
+| 本地 CMake/Ninja | Visual Studio 内置 CMake 3.31.6-msvc6、Ninja 1.12.1 |
 | 正式语言标准 | C++17 |
-| Qt 客户端 | Qt 6 + Qt Widgets，目标系统为 Windows；老师工程还使用 Network、WebSockets、Protobuf 和 Multimedia 模块 |
+| Qt 客户端 | Qt 6.8.3 MSVC 2022 64-bit + Qt Protobuf/GRPC；目标系统为 Windows，后续按阶段补入 WebSockets 和 Multimedia |
 | Git 分支 | `master`，跟踪 `origin/master` |
 | Git 远程仓库 | `https://gitee.com/FLAME-1207/messaging-system.git`（私有） |
+
+## Windows Qt-0 工具链
+
+2026-08-26 已完成首次正式验收：
+
+| 组件 | 固定版本或路径 |
+|---|---|
+| Qt | `D:\Qt\6.8.3\msvc2022_64`，Qt 6.8.3 |
+| Qt 模块 | Core、Widgets、Network、Test、Protobuf/GRPC |
+| Visual Studio | Community 2022 17.14，MSVC 19.44 x64 |
+| CMake/Ninja | 3.31.6-msvc6 / 1.12.1 |
+| vcpkg | `D:\vcpkg-current`，清单位于 `client/qt/vcpkg.json` |
+| Protobuf | vcpkg `protobuf:x64-windows` 6.33.4，`protoc` 33.4 |
+| 依赖安装根 | `D:\vcpkg-current\installed\im-qt-client` |
+| Windows 构建目录 | `D:\im-qt-build\qt-proto` |
+
+必须使用纯英文的 vcpkg 安装根和 Windows 构建目录。首轮将 vcpkg 安装根放到中文工作区时，MSVC 链接器将依赖路径错误转码，导致 `utf8_validity.lib` 无法打开。这是 Windows 工具链路径边界，不是 Protobuf 源码错误。
+
+日常复验命令：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/windows/verify_qt_environment.ps1
+```
+
+脚本会验证 Qt 6.8.x、Qt Protobuf、MSVC、CMake 和 `protoc`，然后在纯英文目录中配置、生成并链接 9 份 Qt Protobuf 协议。它不删除现有构建目录，也不自动安装缺失依赖。
 
 ## Linux 服务器
 
@@ -85,6 +110,6 @@ pkg-config --modversion amqpcpp
 
 - RabbitMQ 4.3.4 与 AMQP-CPP 4.3.27 在课程调用链上的完整 CTest 173/173 兼容性结果。
 - Redis 6.0.16、hiredis 0.14.1 与 redis-plus-plus 1.3.15 在 Ubuntu 服务器的实际安装与 115/115 验收结果。
-- Qt 6 Network、WebSockets 与 Protobuf 在 Windows 客户端首个纵向闭环中的实际版本和兼容性结果。
+- Qt WebSockets 与 Multimedia 将分别在 Qt-4 和 Qt-14 安装并验收；Qt 6.8.3 Network/Protobuf 工具链已通过 Qt-0。
 
 仓库禁止保存密码、Token、Access Key、短信签名密钥或服务器私钥。本地敏感配置统一放入被 Git 忽略的 `.env` 或 `config/local.*`；老师仓库中出现的示例密钥也不得复制。

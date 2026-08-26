@@ -6,15 +6,15 @@
 
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
-| 用户 | 已确认 Qt 采用约 500 行手写生产代码/阶段，并选择 1A + 2A | 按阶段审阅 Qt 实现与学习交接 | 选择已冻结，待 Qt-0 |
-| Codex | 按 1A 分层架构和 2A 简化视觉推进 Qt 客户端 | `TASKS.md`、`docs/qt-client-roadmap.md`及后续 `client/qt/`功能分支 | 准备 Qt-0 环境核对 |
+| 用户 | 已完成 Qt 6.8.3 MSVC 2022 64-bit + Qt Protobuf/GRPC 安装 | 按阶段审阅 Qt 实现与学习交接 | Qt-0 已验收，进入 Qt-1 |
+| Codex | 按 1A 分层架构和 2A 简化视觉推进 Qt 客户端 | `client/qt/`、Qt 测试、CMake 及交接文档 | 准备 Qt-1 工程骨架 |
 | 另一个 AI | 暂未分配；不得修改当前任务文件 | 暂不修改 | 待分配 |
 
 ## 当前项目位置
 
 老师最终仓库包含网关、用户、好友、文件、语音、消息转发和消息存储 7 个服务。当前项目还没有进入这些服务的完整联调阶段，真实位置是：
 
-> 基础构建与 RPC 能力已验证，`base.proto`、用户、文件、语音、消息转发、消息存储、好友 RPC、WebSocket 通知协议、网关整理和 Qt 生成入口均已完成闭环；UUID/ID（CTest 83/83）、Etcd 注册发现（CTest 86/86）、brpc Channel 管理（CTest 89/89）、统一服务骨架（CTest 93/93）、可替换语音识别模拟服务（CTest 98/98）、文件存储服务（CTest 103/103）、三项独立数据层、用户服务 11 个 RPC（CTest 164/164）、1B + 2B 消息转发（CTest 173/173）、消息存储（CTest 192/192）、好友管理（CTest 216/216）与网关 1A + 2A（CTest 240/240）已通过 Linux 验收。Qt 完整路线已按约 500 行生产代码拆成 15 个阶段，并已冻结为 1A 分层架构 + 2A 功能等价简化视觉；当前唯一任务转为 Qt-0 Windows 环境核对，通过后再启动 Qt-1。好友 1A + 2A 与网关 2B 保留在 `improve.md`。
+> 基础构建与 RPC 能力已验证，`base.proto`、用户、文件、语音、消息转发、消息存储、好友 RPC、WebSocket 通知协议、网关整理和 Qt 生成入口均已完成闭环；UUID/ID（CTest 83/83）、Etcd 注册发现（CTest 86/86）、brpc Channel 管理（CTest 89/89）、统一服务骨架（CTest 93/93）、可替换语音识别模拟服务（CTest 98/98）、文件存储服务（CTest 103/103）、三项独立数据层、用户服务 11 个 RPC（CTest 164/164）、1B + 2B 消息转发（CTest 173/173）、消息存储（CTest 192/192）、好友管理（CTest 216/216）与网关 1A + 2A（CTest 240/240）已通过 Linux 验收。Qt 完整路线已按约 500 行生产代码拆成 15 个阶段，并冻结为 1A + 2A；Qt-0 已在 Windows 上通过 Qt 6.8.3、MSVC 19.44、Protobuf 6.33.4 和九协议生成/链接验收，当前唯一任务转为 Qt-1 工程骨架。好友 1A + 2A 与网关 2B 保留在 `improve.md`。
 
 已经完成：
 
@@ -67,9 +67,9 @@
 - [ ] Qt 客户端逐业务闭环
 - [ ] 课程 7 个服务完整联调和 Docker 部署
 
-## 当前唯一任务：Qt-0 Windows 开发环境准备
+## 当前唯一任务：Qt-1 工程骨架
 
-目标：在不编写 Qt 功能代码的前提下，核对并固定 Qt 6.8.x、MSVC 2022 x64、CMake、Ninja、Protobuf 与 Qt Test 工具链；记录可复现的版本和命令，验收通过后再创建 Qt-1 功能分支。
+目标：在约 300～500 行手写生产代码内，建立 Qt6-only CMake、`QApplication`、最小窗口、页面容器、资源入口和可注入地址配置；只做工程骨架和协议契约，不接入真实 HTTP、WebSocket 或业务页面。
 
 当前推进状态：
 
@@ -80,8 +80,12 @@
 - [x] 输出 `docs/qt-client-roadmap.md`，拆分五个里程碑、十五个约 500 行实施阶段及固定验收循环
 - [x] 用户确认 1A 分层架构 + 2A 功能等价简化视觉
 - [x] 在 `TASKS.md` 和 `docs/qt-client-roadmap.md` 冻结选择，明确不混入 1B 巨型单例或 2B 像素级复刻
-- [ ] 核对 Qt 6.8.x MSVC 2022 64-bit Kit 及必需工具版本
-- [ ] 记录 Qt-0 环境验收命令和结果，再从 `master` 创建 Qt-1 功能分支
+- [x] 核对 Qt 6.8.3 MSVC 2022 64-bit Kit、MSVC 19.44、CMake 3.31.6、Ninja 1.12.1 和 `protoc` 33.4
+- [x] 通过 `scripts/windows/verify_qt_environment.ps1` 生成 9 份 `.qpb.cpp` 并链接 `im_qt_proto.lib`
+- [x] 记录 vcpkg 清单、Gitee registry 锁定、纯英文安装/构建路径与中文路径失败边界
+- [ ] 从 `master` 创建 `feature/qt-client-shell` 并冻结 Qt-1 文件、代码量和测试范围
+- [ ] 实现 Qt-1 最小窗口、页面容器、资源入口和地址配置
+- [ ] 完成干净配置/构建、窗口冒烟、配置边界和协议往返/截断失败验收
 
 审计结论：
 
@@ -713,7 +717,7 @@
 
 #### Qt 里程碑 A：基础与可测试网络
 
-- [ ] Qt-0 Windows Qt 6.8.x + MSVC 2022 x64 环境准备
+- [x] Qt-0 Windows Qt 6.8.3 + MSVC 2022 x64 环境准备（9 协议生成/链接通过）
 - [ ] Qt-1 工程骨架、九协议生成、最小窗口和配置（预计 300～500 行）
 - [ ] Qt-2 HTTP/Protobuf 可测试网络基础（预计 400～550 行）
 
@@ -764,6 +768,17 @@
 ## 任务交接记录
 
 每次交接追加：日期、负责人、分支、修改文件、验证命令、结果和剩余问题。禁止只写“已完成”。
+
+### 2026-08-26 - 用户/Codex - Qt-0 Windows 工具链验收
+
+- 分支：`master`；Qt-0 只引入环境清单、验收脚本和文档，未编写 Qt 功能代码
+- 工具链：Qt 6.8.3 MSVC 2022 64-bit + Qt Protobuf/GRPC，Visual Studio 2022 17.14，MSVC 19.44，CMake 3.31.6-msvc6，Ninja 1.12.1
+- Protobuf：`client/qt/vcpkg.json` 只声明 `protobuf`，Gitee registry 固定于 `7f3781e`；实际安装 `protobuf:x64-windows` 6.33.4，`protoc` 33.4
+- 路径边界：vcpkg 安装根放在中文工作区时，MSVC 链接器错误转码并无法打开 `utf8_validity.lib`；改用 `D:\vcpkg-current\installed\im-qt-client` 后通过
+- 验收命令：`powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\windows\verify_qt_environment.ps1`
+- 验收结果：CMake 配置成功，9 份 Qt Protobuf 源码生成，Release `D:\im-qt-build\qt-proto\Release\im_qt_proto.lib` 链接成功
+- 脚本边界：首轮修正 Windows PowerShell 5.1 对无 BOM UTF-8 中文脚本的解析问题，并排除 AUTOMOC 生成的 9 份 `moc_*.qpb.cpp` 重复计数
+- 保护文件：`myrealize.md` 未读取、未修改、未暂存、未提交
 
 ### 2026-08-02 - Codex - GTest 与 Spdlog 基础接入
 

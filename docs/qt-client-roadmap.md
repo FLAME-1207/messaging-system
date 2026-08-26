@@ -116,10 +116,10 @@ ui         Widgets 页面和用户交互
 
 #### Qt-0：Windows Qt 环境准备（不计生产代码）
 
-- [ ] 安装并固定 Qt 6.8.x MSVC 2022 64-bit Kit。
-- [ ] 确认 Protobuf、Widgets、Test、CMake、Ninja、MSVC 和 protoc 可用。
-- [ ] 记录准确版本和命令；Network、WebSockets、Multimedia 分别到 Qt-2、Qt-4、Qt-14 再写入构建依赖。
-- [ ] 验收：能够配置现有 `client/qt` 协议生成入口；本阶段不编写功能代码。
+- [x] 安装并固定 Qt 6.8.3 MSVC 2022 64-bit Kit。
+- [x] 确认 Protobuf 6.33.4/`protoc` 33.4、Widgets、Test、CMake 3.31.6、Ninja 1.12.1 和 MSVC 19.44 可用。
+- [x] 记录准确版本和可重复验收脚本；Network、WebSockets、Multimedia 分别到 Qt-2、Qt-4、Qt-14 再写入构建依赖。
+- [x] 验收：现有 `client/qt` 在纯英文构建目录生成 9 份 Qt Protobuf 源码并链接 `im_qt_proto.lib`；本阶段未编写功能代码。
 
 #### Qt-1：工程骨架（预计 300～500 行生产代码）
 
