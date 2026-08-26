@@ -74,6 +74,7 @@
 当前推进状态：
 
 - [ ] 只读核对 Qt 6.8 Network API、网关 2A HTTP 200 + Protobuf 错误语义和老师 `NetClient` 调用链
+- [ ] 在编码前输出 Qt-2 HTTP 异步模型学习说明，并由用户完成阶段理解确认
 - [ ] 从 `master` 创建 `feature/qt-http-transport` 并冻结 Qt-2 文件、代码量和测试范围
 - [ ] 实现 `transport → api` 最小边界，不让 UI 直接持有 `QNetworkReply`
 - [ ] 覆盖 fake HTTP 成功、业务失败、畸形 PB、超时、拒绝连接和响应 ID 不匹配
@@ -99,6 +100,7 @@
 - [x] 覆盖配置默认/覆盖/非法参数、窗口显示/对象树/页码边界，以及登录/鉴权/资料协议往返和截断失败
 - [x] `scripts/windows/verify_qt_client.ps1` 完成干净配置、Release 全量构建和 CTest 3/3；真实 EXE 事件循环冒烟 2 秒通过
 - [x] 明确未加入 Qt Network、WebSockets、真实 HTTP、真实 WebSocket 或业务页面
+- [x] 补充 `docs/qt-client-shell-learning.md`，用普通 C++ 映射解释事件循环、对象树、页面容器、AUTOMOC/AUTORCC、配置和测试
 
 实现结论：
 
@@ -106,6 +108,7 @@
 - `AppWindow` 通过 Qt 父子对象树管理页面，不手工删除子控件；`Q_OBJECT`、AUTOMOC 和 QRC/AUTORCC 已进入正式构建
 - 测试目录使用 `QT_QPA_PLATFORM=offscreen`，窗口测试仍真实调用 `show()`；Windows 正式构建目录保持纯英文
 - 第一条纵向闭环继续按 Qt-2 HTTP、Qt-3 登录注册、Qt-4 WebSocket 鉴权、Qt-5 个人资料只读推进
+- 后续每个 Qt 阶段先输出只覆盖当前概念的短学习说明，完成理解确认后再编写该阶段生产代码
 - 保护文件：`myrealize.md` 未读取、未修改、未暂存、未提交
 
 ## 最近完成任务：手机号验证码、注册、登录与换绑（1A + 2A）
