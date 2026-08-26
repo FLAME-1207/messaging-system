@@ -141,6 +141,6 @@ Qt 客户端通过 HTTP 向网关发起请求，通过 WebSocket 接收通知；
 
 阶段 2 公共模块、阶段 3 低依赖服务、三项独立数据层、六个业务子服务和网关已全部闭环，最近 Linux 稳定基线为 240/240。当前唯一允许推进的任务是：
 
-> 阶段 8 Qt 首个最小纵向闭环：只读核对用户名登录、WebSocket 鉴权与个人资料的 Qt 对象、异步请求和协议调用链。
+> 阶段 8 Qt 客户端：已完成完整路线审计，当前确认 1A/1B 内部结构与 2A/2B 界面目标；确认后只推进 Qt-0 环境和 Qt-1 工程骨架。
 
-本任务先核对课程 Qt 实现和当前 `client/qt/` 生成入口，不在确认前编码界面或 Docker。真实短信 SDK、头像删除/垃圾回收、Session/Status TTL + 网关心跳续约、好友 1A + 2A、可靠消费与 Transactional Outbox 都保留为后续任务。
+完整十五阶段路线见 [qt-client-roadmap.md](qt-client-roadmap.md)。每阶段约 300～600 行手写生产代码，测试和生成代码不计入；当前不安装 Qt、不编码界面或 Docker。真实短信 SDK、头像删除/垃圾回收、Session/Status TTL + 网关心跳续约、好友 1A + 2A、可靠消费与 Transactional Outbox 都保留为后续任务。

@@ -29,6 +29,7 @@ Ubuntu 22.04 已完成全部阶段 1 协议、阶段 2 公共模块、阶段 3 �
 - [消息存储服务课程调用链核对](docs/message-storage-service.md)：RabbitMQ 消费 ACK、消息持久化、三条查询、成员授权与跨存储补偿边界。
 - [好友管理服务课程调用链与实现验收](docs/friend-service.md)：课程 9 个 RPC、1B + 2B 实现、事件/事务/授权边界和 Linux 验收结果。
 - [网关服务课程调用链核对](docs/gateway-service.md)：28 条 HTTP 路由、Session 身份覆盖、六服务转发、WebSocket 连接所有权与五类通知边界。
+- [Qt 客户端分阶段实现路线](docs/qt-client-roadmap.md)：Windows/Qt 工具链、课程调用链、约 500 行实施阶段、测试循环和待确认选择。
 - [项目后期改进清单](improve.md)：已明确延期的消息可靠消费、查询成员授权及对应验收条件。
 
 ## 课程架构
@@ -46,7 +47,7 @@ Ubuntu 22.04 已完成全部阶段 1 协议、阶段 2 公共模块、阶段 3 �
 
 ```text
 apps/           可执行程序入口
-client/         Qt 公共协议生成入口（桌面应用后续创建）
+client/         Qt 公共协议生成入口（桌面应用按分阶段路线逐步创建）
 common/         日志、配置等公共组件
 proto/          Protobuf 冒烟协议和内部 RPC 协议
 services/       微服务实现（当前包含六个业务服务与已验收网关）
@@ -164,6 +165,7 @@ g++ -std=c++17 -Wall -Wextra -Wpedantic apps\bootstrap\main.cpp -o build\manual\
 - `docs/notify-protocol.md`：五类 WebSocket 通知、oneof 契约、推送目标和 Qt 初学者接收链。
 - `docs/gateway-protocol.md`：网关 HTTP 路径总表、统一鉴权转发模板、WebSocket 生命周期与五类通知推送点。
 - `docs/qt-proto-entry.md`：Qt 公共协议生成入口、客户端与内部 RPC 边界、Qt 端协议差异。
+- `docs/qt-client-roadmap.md`：Qt 初学者分阶段实现路线、课程调用链、代码预算和 Windows 验收方式。
 - `docs/uuid-id.md`：全系统唯一 ID 生成模块、进程内唯一边界与验证码工具。
 - `docs/etcd-discovery.md`：Etcd 服务注册/发现与上下线、租约机制与 key 约定。
 - `docs/channel-manager.md`：brpc Channel 管理、RR 轮转、服务上下线与按需关注。
