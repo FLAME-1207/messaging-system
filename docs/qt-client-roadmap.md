@@ -22,25 +22,24 @@ Qt 客户端是本项目的正式交付部分，通过 HTTP 向网关发送 Prot
 
 当前 `client/qt/` 已有：
 
-- 独立的 `CMakeLists.txt`；
+- Qt6-only `CMakeLists.txt`、`QApplication` 可执行入口和 `AppWindow` 最小窗口；
 - `base/user/file/friend/message_storage/message_transmit/notify/gateway/speech_recognition` 共 9 份 Qt 外部边界协议；
-- `qt_add_protobuf` 生成 `im_qt_proto` 静态库的入口。
+- `qt_add_protobuf` 生成的 `im_qt_proto` 静态库、可注入 `AppConfig`、页面容器和 QRC/QSS 资源；
+- 3 组 Qt Test，覆盖配置、窗口对象树和登录/鉴权/资料协议往返及截断失败。
 
-当前尚未具备：
+Qt-1 后尚未具备：
 
-- 可执行程序、`QApplication` 或任何 Widgets 页面；
 - HTTP、WebSocket、客户端状态和业务模型；
-- Qt Test/CTest 客户端测试；
+- 登录、注册、资料、好友、会话或消息业务页面；
 - Windows Qt 运行时部署。
 
 客户端协议与服务器内部 RPC 协议必须继续分离。Qt `user.proto` 不包含内部批量用户查询；Qt 与服务端文件协议的 `repeated/map`、部分 `optional` 和文件名也存在课程指定差异，不能直接链接服务器 Google Protobuf/brpc 生成物。
 
 本机审计结果：
 
-- 已安装带 MSVC x64 工具链的 Visual Studio 2022；
-- VS 自带 CMake 3.31.6 和 Ninja 1.12.1，只是当前未加入普通 PowerShell 的 `PATH`；
-- 尚未检测到 Qt 6、`Qt6Config.cmake`、qmake、qtpaths、windeployqt 或可供 Qt 使用的 protoc；
-- 因此环境准备必须先于第一行 Qt 功能代码，但安装过程不计入生产代码阶段。
+- 已安装 Qt 6.8.3 MSVC 2022 64-bit、Visual Studio 2022 17.14/MSVC 19.44、CMake 3.31.6 和 Ninja 1.12.1；
+- vcpkg 纯英文安装根提供 Protobuf 6.33.4 与 `protoc` 33.4，避免中文路径被 MSVC 链接器错误转码；
+- `scripts/windows/verify_qt_environment.ps1` 复验 Qt-0，`scripts/windows/verify_qt_client.ps1` 复验 Qt-1 工程与测试。
 
 `qt_add_protobuf` 从 Qt 6.5 引入，但本项目协议使用 proto3 `optional`，Qt Protobuf 生成器到 Qt 6.7 才加入对应支持；Qt Protobuf 在 Qt 6.8 结束技术预览。因此规划基线为 **Qt 6.8.x + MSVC 2022 64-bit**，使用安装器中当前可获得的同系列补丁版本。首阶段只启用 Core、Widgets、Protobuf 和 Test；Network、WebSockets、Multimedia 分别在真正使用时加入。
 
@@ -123,11 +122,11 @@ ui         Widgets 页面和用户交互
 
 #### Qt-1：工程骨架（预计 300～500 行生产代码）
 
-- [ ] 固定 Qt6-only CMake，正式生成并链接 9 份客户端协议。
-- [ ] 创建 `QApplication`、最小窗口、页面容器、资源入口和可注入地址配置。
-- [ ] 学习 `QApplication`、事件循环、对象树、AUTOMOC 和 AUTORCC。
-- [ ] 验收：干净配置/构建、窗口启动、合法/非法配置、登录/鉴权/资料协议往返与截断失败。
-- [ ] 明确不做：不加入真实 HTTP、WebSocket 或业务页面。
+- [x] 固定 Qt6-only CMake，正式生成并链接 9 份客户端协议。
+- [x] 创建 `QApplication`、最小窗口、页面容器、资源入口和可注入地址配置。
+- [x] 学习 `QApplication`、事件循环、对象树、AUTOMOC 和 AUTORCC。
+- [x] 验收：干净配置/构建、窗口启动、合法/非法配置、登录/鉴权/资料协议往返与截断失败。
+- [x] 明确不做：未加入真实 HTTP、WebSocket 或业务页面。
 
 #### Qt-2：HTTP/Protobuf 基础（预计 400～550 行生产代码）
 
@@ -258,16 +257,16 @@ ui         Widgets 页面和用户交互
 6. 精确暂存、提交和推送；验收通过后核对祖先关系并 fast-forward 合并。
 7. 客户端只改动不会要求重跑 Linux 240 项服务器测试；如果修改公共线协议或服务器代码，则必须重新执行相应服务器门禁。
 
-Windows 正式测试入口将在 Qt-1 中落地，目标形态为：
+Qt-1 已落地 Windows 正式测试入口：
 
 ```powershell
-cmake -S client/qt -B build/qt-windows -G Ninja `
-  -DCMAKE_PREFIX_PATH=<Qt-MSVC-x64>
-cmake --build build/qt-windows
-ctest --test-dir build/qt-windows --output-on-failure
+powershell -NoProfile -ExecutionPolicy Bypass `
+  -File scripts/windows/verify_qt_client.ps1 `
+  -BuildDir D:\im-qt-build\qt-client-shell `
+  -BuildJobs 2
 ```
 
-测试窗口在 CI/自动运行时使用 Qt 的离屏平台插件；人工冒烟仍在正常桌面窗口执行。
+脚本使用 `--fresh` 重新配置、完成 Release 全量构建并运行 CTest。测试窗口使用 Qt 离屏平台插件，但窗口用例仍调用 `show()`；Qt-1 另以真实 EXE 保持事件循环 2 秒完成启动冒烟。
 
 ## 7. 已冻结的实现选择
 

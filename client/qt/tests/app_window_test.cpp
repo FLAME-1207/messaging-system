@@ -1,0 +1,61 @@
+#include "im/qt/app_config.h"
+#include "im/qt/app_window.h"
+
+#include <QApplication>
+#include <QLabel>
+#include <QStackedWidget>
+#include <QTest>
+
+class AppWindowTest final : public QObject {
+    Q_OBJECT
+
+private slots:
+    void createsAndShowsOverviewObjectTree();
+    void showsInjectedAddresses();
+    void keepsValidPageSelection();
+};
+
+void AppWindowTest::createsAndShowsOverviewObjectTree() {
+    im::qt::AppWindow window(im::qt::AppConfig::defaults());
+    window.show();
+    QApplication::processEvents();
+
+    QVERIFY(window.isVisible());
+    QCOMPARE(window.pageCount(), 1);
+    QCOMPARE(window.currentPageIndex(), 0);
+    QVERIFY(window.findChild<QStackedWidget*>(QStringLiteral("pageContainer")));
+    QVERIFY(window.findChild<QWidget*>(QStringLiteral("overviewPage")));
+} // createsAndShowsOverviewObjectTree：验证窗口可显示且对象树持有页面容器和概览页
+
+void AppWindowTest::showsInjectedAddresses() {
+    QString error_message;
+    const auto config = im::qt::AppConfig::fromUrls(
+        QStringLiteral("https://chat.example.com"),
+        QStringLiteral("wss://chat.example.com/ws"),
+        &error_message);
+    QVERIFY2(config.has_value(), qPrintable(error_message));
+
+    im::qt::AppWindow window(*config);
+    const auto* http_label =
+        window.findChild<QLabel*>(QStringLiteral("httpEndpointValue"));
+    const auto* websocket_label =
+        window.findChild<QLabel*>(QStringLiteral("websocketEndpointValue"));
+
+    QVERIFY(http_label != nullptr);
+    QVERIFY(websocket_label != nullptr);
+    QCOMPARE(http_label->text(), QStringLiteral("https://chat.example.com"));
+    QCOMPARE(websocket_label->text(), QStringLiteral("wss://chat.example.com/ws"));
+} // showsInjectedAddresses：验证概览页展示的是注入配置而不是源码硬编码副本
+
+void AppWindowTest::keepsValidPageSelection() {
+    im::qt::AppWindow window(im::qt::AppConfig::defaults());
+
+    QVERIFY(window.showPage(im::qt::AppWindow::Page::Overview));
+    QCOMPARE(window.currentPageIndex(), 0);
+    QVERIFY(!window.showPage(static_cast<im::qt::AppWindow::Page>(99)));
+    QCOMPARE(window.currentPageIndex(), 0);
+} // keepsValidPageSelection：验证合法切换成功且非法页码不会破坏当前页面
+
+QTEST_MAIN(AppWindowTest)
+
+#include "app_window_test.moc"

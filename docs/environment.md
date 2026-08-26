@@ -12,7 +12,7 @@
 | Git 分支 | `master`，跟踪 `origin/master` |
 | Git 远程仓库 | `https://gitee.com/FLAME-1207/messaging-system.git`（私有） |
 
-## Windows Qt-0 工具链
+## Windows Qt 工具链与客户端验收
 
 2026-08-26 已完成首次正式验收：
 
@@ -36,6 +36,15 @@ powershell -ExecutionPolicy Bypass -File scripts/windows/verify_qt_environment.p
 ```
 
 脚本会验证 Qt 6.8.x、Qt Protobuf、MSVC、CMake 和 `protoc`，然后在纯英文目录中配置、生成并链接 9 份 Qt Protobuf 协议。它不删除现有构建目录，也不自动安装缺失依赖。
+
+Qt-1 工程骨架的正式复验命令：
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/windows/verify_qt_client.ps1 `
+  -BuildDir D:\im-qt-build\qt-client-shell -BuildJobs 2
+```
+
+该脚本使用 CMake `--fresh` 重新配置 Qt6-only 工程，构建客户端、9 份协议和 3 个 Qt Test 程序，再以离屏平台运行 CTest。Qt-1 正式结果为 3/3、0 失败，并生成 `D:\im-qt-build\qt-client-shell\Release\im_qt_client.exe`。Network、WebSockets 与 Multimedia 仍按 Qt-2、Qt-4、Qt-14 分阶段加入构建依赖。
 
 ## Linux 服务器
 

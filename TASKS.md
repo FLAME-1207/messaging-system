@@ -6,15 +6,15 @@
 
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
-| 用户 | 已完成 Qt 6.8.3 MSVC 2022 64-bit + Qt Protobuf/GRPC 安装 | 按阶段审阅 Qt 实现与学习交接 | Qt-0 已验收，进入 Qt-1 |
-| Codex | 按 1A 分层架构和 2A 简化视觉推进 Qt 客户端 | `client/qt/`、Qt 测试、CMake 及交接文档 | 准备 Qt-1 工程骨架 |
+| 用户 | 已完成 Qt 工具链安装并按阶段学习客户端代码 | 按阶段审阅 Qt 实现与学习交接 | Qt-1 已验收，等待进入 Qt-2 |
+| Codex | 按 1A 分层架构和 2A 简化视觉推进 Qt 客户端 | `client/qt/`、Qt 测试、CMake 及交接文档 | Qt-1 已完成，未开始 Qt-2 |
 | 另一个 AI | 暂未分配；不得修改当前任务文件 | 暂不修改 | 待分配 |
 
 ## 当前项目位置
 
 老师最终仓库包含网关、用户、好友、文件、语音、消息转发和消息存储 7 个服务。当前项目还没有进入这些服务的完整联调阶段，真实位置是：
 
-> 基础构建与 RPC 能力已验证，`base.proto`、用户、文件、语音、消息转发、消息存储、好友 RPC、WebSocket 通知协议、网关整理和 Qt 生成入口均已完成闭环；UUID/ID（CTest 83/83）、Etcd 注册发现（CTest 86/86）、brpc Channel 管理（CTest 89/89）、统一服务骨架（CTest 93/93）、可替换语音识别模拟服务（CTest 98/98）、文件存储服务（CTest 103/103）、三项独立数据层、用户服务 11 个 RPC（CTest 164/164）、1B + 2B 消息转发（CTest 173/173）、消息存储（CTest 192/192）、好友管理（CTest 216/216）与网关 1A + 2A（CTest 240/240）已通过 Linux 验收。Qt 完整路线已按约 500 行生产代码拆成 15 个阶段，并冻结为 1A + 2A；Qt-0 已在 Windows 上通过 Qt 6.8.3、MSVC 19.44、Protobuf 6.33.4 和九协议生成/链接验收，当前唯一任务转为 Qt-1 工程骨架。好友 1A + 2A 与网关 2B 保留在 `improve.md`。
+> 基础构建与 RPC 能力已验证，`base.proto`、用户、文件、语音、消息转发、消息存储、好友 RPC、WebSocket 通知协议、网关整理和 Qt 生成入口均已完成闭环；UUID/ID（CTest 83/83）、Etcd 注册发现（CTest 86/86）、brpc Channel 管理（CTest 89/89）、统一服务骨架（CTest 93/93）、可替换语音识别模拟服务（CTest 98/98）、文件存储服务（CTest 103/103）、三项独立数据层、用户服务 11 个 RPC（CTest 164/164）、1B + 2B 消息转发（CTest 173/173）、消息存储（CTest 192/192）、好友管理（CTest 216/216）与网关 1A + 2A（CTest 240/240）已通过 Linux 验收。Qt 完整路线冻结为 1A + 2A；Qt-0 工具链与 Qt-1 工程骨架均已在 Windows 验收，当前唯一任务排队为 Qt-2 HTTP/Protobuf 基础，尚未开始网络编码。好友 1A + 2A 与网关 2B 保留在 `improve.md`。
 
 已经完成：
 
@@ -67,33 +67,45 @@
 - [ ] Qt 客户端逐业务闭环
 - [ ] 课程 7 个服务完整联调和 Docker 部署
 
-## 当前唯一任务：Qt-1 工程骨架
+## 当前唯一任务：Qt-2 HTTP/Protobuf 基础（尚未开始）
 
-目标：在约 300～500 行手写生产代码内，建立 Qt6-only CMake、`QApplication`、最小窗口、页面容器、资源入口和可注入地址配置；只做工程骨架和协议契约，不接入真实 HTTP、WebSocket 或业务页面。
+目标：在约 400～550 行手写生产代码内，实现可替换、可测试的 HTTP POST + Protobuf 传输基础，包括请求 ID、统一错误、有界超时、响应 ID 与反序列化校验；不编写登录界面、WebSocket 或具体业务状态。
 
 当前推进状态：
 
-- [x] 确认 Windows、Qt 6、Qt Widgets 与每阶段约 500 行生产代码的学习约束
-- [x] 只读核对老师固定提交 `0238559` 的 CMake、入口、Widgets、DataCenter、NetClient 和完整业务依赖顺序
-- [x] 只读核对当前 `client/qt/` 九份协议、生成入口、服务器网关契约与 Windows 工具链
-- [x] 识别课程客户端未解析 WebSocket 鉴权响应、硬编码地址、敏感日志、无超时/解析校验和巨型单例等边界
-- [x] 输出 `docs/qt-client-roadmap.md`，拆分五个里程碑、十五个约 500 行实施阶段及固定验收循环
-- [x] 用户确认 1A 分层架构 + 2A 功能等价简化视觉
-- [x] 在 `TASKS.md` 和 `docs/qt-client-roadmap.md` 冻结选择，明确不混入 1B 巨型单例或 2B 像素级复刻
-- [x] 核对 Qt 6.8.3 MSVC 2022 64-bit Kit、MSVC 19.44、CMake 3.31.6、Ninja 1.12.1 和 `protoc` 33.4
-- [x] 通过 `scripts/windows/verify_qt_environment.ps1` 生成 9 份 `.qpb.cpp` 并链接 `im_qt_proto.lib`
-- [x] 记录 vcpkg 清单、Gitee registry 锁定、纯英文安装/构建路径与中文路径失败边界
-- [ ] 从 `master` 创建 `feature/qt-client-shell` 并冻结 Qt-1 文件、代码量和测试范围
-- [ ] 实现 Qt-1 最小窗口、页面容器、资源入口和地址配置
-- [ ] 完成干净配置/构建、窗口冒烟、配置边界和协议往返/截断失败验收
+- [ ] 只读核对 Qt 6.8 Network API、网关 2A HTTP 200 + Protobuf 错误语义和老师 `NetClient` 调用链
+- [ ] 从 `master` 创建 `feature/qt-http-transport` 并冻结 Qt-2 文件、代码量和测试范围
+- [ ] 实现 `transport → api` 最小边界，不让 UI 直接持有 `QNetworkReply`
+- [ ] 覆盖 fake HTTP 成功、业务失败、畸形 PB、超时、拒绝连接和响应 ID 不匹配
+- [ ] 完成 Windows 干净配置、完整构建和 CTest 验收
 
-审计结论：
+范围边界：
 
-- 当前客户端只有 Qt Protobuf 生成入口，没有可执行程序、Widgets、HTTP、WebSocket、状态层或 Qt 测试
-- 本机已有 VS 2022 MSVC x64、CMake 3.31.6 和 Ninja 1.12.1，但尚未安装 Qt 6；推荐固定 Qt 6.8.x + MSVC 2022 64-bit
-- 老师链路为 `Widget → DataCenter 单例 → NetClient → HTTP/WS → reset + signal → Widget`；老师在主窗口创建时并发启动数据请求和 WebSocket，且未解析已声明的 `ClientAuthenticationRsp`
-- 本项目应等待 WebSocket 鉴权成功，再进入个人资料启动和 Ready 状态；网关现任连接断开会注销 Session，因此当前阶段不承诺透明无损重连
-- 第一条最小纵向闭环依次关闭 Qt-1 工程骨架、Qt-2 HTTP、Qt-3 用户名登录、Qt-4 WebSocket 鉴权、Qt-5 个人资料只读，不一次实现后续页面
+- 当前没有启动 Qt-2 代码；Qt Network 只会在该阶段正式加入 CMake
+- 不记录密码、验证码、Session 或完整请求正文，不在 transport 层解释具体业务页面
+- WebSocket 留到 Qt-4，登录/注册表单留到 Qt-3
+- 保护文件：`myrealize.md` 未读取、未修改、未暂存、未提交
+
+## 最近完成任务：Qt-1 工程骨架
+
+目标：在 300～500 行手写生产代码内，建立 Qt6-only CMake、`QApplication`、最小窗口、页面容器、资源入口和可注入地址配置；只做工程骨架和协议契约。
+
+完成状态：
+
+- [x] 从 `master@d98411f` 创建 `feature/qt-client-shell`，冻结为 392 行生产代码和 3 组 Qt Test
+- [x] 固定 Qt6-only CMake，生成并链接 9 份客户端协议
+- [x] 实现 `AppConfig` 默认/注入地址与 HTTP、WebSocket 协议/路径/敏感部分校验
+- [x] 实现 `QApplication`、`AppWindow`、`QStackedWidget` 页面容器、对象树和 QRC/QSS 资源入口
+- [x] 覆盖配置默认/覆盖/非法参数、窗口显示/对象树/页码边界，以及登录/鉴权/资料协议往返和截断失败
+- [x] `scripts/windows/verify_qt_client.ps1` 完成干净配置、Release 全量构建和 CTest 3/3；真实 EXE 事件循环冒烟 2 秒通过
+- [x] 明确未加入 Qt Network、WebSockets、真实 HTTP、真实 WebSocket 或业务页面
+
+实现结论：
+
+- 默认地址与服务器实际网关一致：`http://127.0.0.1:9000`、`ws://127.0.0.1:9001/ws`，部署时可用 `--http-url` 和 `--websocket-url` 注入
+- `AppWindow` 通过 Qt 父子对象树管理页面，不手工删除子控件；`Q_OBJECT`、AUTOMOC 和 QRC/AUTORCC 已进入正式构建
+- 测试目录使用 `QT_QPA_PLATFORM=offscreen`，窗口测试仍真实调用 `show()`；Windows 正式构建目录保持纯英文
+- 第一条纵向闭环继续按 Qt-2 HTTP、Qt-3 登录注册、Qt-4 WebSocket 鉴权、Qt-5 个人资料只读推进
 - 保护文件：`myrealize.md` 未读取、未修改、未暂存、未提交
 
 ## 最近完成任务：手机号验证码、注册、登录与换绑（1A + 2A）
@@ -718,7 +730,7 @@
 #### Qt 里程碑 A：基础与可测试网络
 
 - [x] Qt-0 Windows Qt 6.8.3 + MSVC 2022 x64 环境准备（9 协议生成/链接通过）
-- [ ] Qt-1 工程骨架、九协议生成、最小窗口和配置（预计 300～500 行）
+- [x] Qt-1 工程骨架、九协议生成、最小窗口和配置（392 行生产代码，CTest 3/3）
 - [ ] Qt-2 HTTP/Protobuf 可测试网络基础（预计 400～550 行）
 
 #### Qt 里程碑 B：用户首个纵向闭环
@@ -768,6 +780,18 @@
 ## 任务交接记录
 
 每次交接追加：日期、负责人、分支、修改文件、验证命令、结果和剩余问题。禁止只写“已完成”。
+
+### 2026-08-26 - Codex - Qt-1 工程骨架 Windows 验收
+
+- 分支：`feature/qt-client-shell`，从 `master@d98411f` 创建；只修改 `client/qt/`、Windows Qt 验收脚本和项目状态文档
+- 生产范围：392 行手写 CMake/C++/QRC/QSS；新增 `AppConfig`、`AppWindow`、`QApplication` 入口和 Qt6-only 构建，不包含测试、文档或自动生成代码
+- 地址契约：默认 HTTP `9000` 与 WebSocket `9001/ws`，支持命令行注入；拒绝错误协议、HTTP 业务路径、错误 WS 路径以及 URL 凭据/查询/片段
+- 测试范围：3 个 Qt Test 程序，覆盖配置成功/失败/边界、窗口显示/对象树/页面切换和登录/鉴权/资料协议往返及截断失败
+- 验收命令：`powershell -NoProfile -ExecutionPolicy Bypass -File scripts\windows\verify_qt_client.ps1 -BuildDir D:\im-qt-build\qt-client-shell -BuildJobs 2`
+- 验收结果：Qt 6.8.3 + MSVC 19.44 Release 干净配置/完整构建通过，CTest 3/3、0 失败；9 份 `.qpb.cpp`、`im_qt_proto.lib` 与 `im_qt_client.exe` 均生成
+- 窗口冒烟：真实客户端 EXE 在隐藏窗口下保持事件循环 2 秒后由测试命令结束，未异常退出
+- 范围边界：未加入 Qt Network/WebSockets、真实网络请求、业务状态或登录页面；服务器协议未修改，因此未重跑 Linux CTest 240/240
+- 保护文件：`myrealize.md` 未读取、未修改、未暂存、未提交
 
 ### 2026-08-26 - 用户/Codex - Qt-0 Windows 工具链验收
 

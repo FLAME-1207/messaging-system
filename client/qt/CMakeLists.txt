@@ -1,24 +1,58 @@
-cmake_minimum_required(VERSION 3.16)
+cmake_minimum_required(VERSION 3.21)
 
-project(im_qt_proto VERSION 0.1 LANGUAGES CXX)
-
-# 客户端公共协议生成入口
-# 说明：qt_add_protobuf 会把 proto/ 目录下全部 .proto 生成 C++ 类并编入 im_qt_proto。
-#       未来 Qt 客户端工程通过 add_subdirectory 引入本目录，再 target_link_libraries(客户端 im_qt_proto)
-#       即可获得网关 HTTP 请求/响应与 WebSocket 通知的协议类。
-# 用法：本目录与服务器根构建解耦，根 CMake 不会 add_subdirectory 它；
-#       在装有 Qt 6（含 Protobuf 组件）的环境中单独配置本目录进行正式构建验证。
+project(im_qt_client VERSION 0.1 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
-set(CMAKE_AUTOMOC ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
 
-find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Protobuf)
-find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Protobuf)
+find_package(Qt6 6.8 REQUIRED COMPONENTS Protobuf Widgets)
+qt_standard_project_setup(REQUIRES 6.8)
 
-file(GLOB QT_PROTO_SRCS "${CMAKE_CURRENT_SOURCE_DIR}/proto/*.proto")
+include(CTest)
+if(BUILD_TESTING)
+    find_package(Qt6 6.8 REQUIRED COMPONENTS Test)
+endif()
+
+file(GLOB QT_PROTO_FILES CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/proto/*.proto"
+)
 
 add_library(im_qt_proto STATIC)
-qt_add_protobuf(im_qt_proto PROTO_FILES ${QT_PROTO_SRCS})
+qt_add_protobuf(im_qt_proto PROTO_FILES ${QT_PROTO_FILES})
 target_include_directories(im_qt_proto PUBLIC "${CMAKE_CURRENT_BINARY_DIR}")
-target_link_libraries(im_qt_proto PUBLIC Qt${QT_VERSION_MAJOR}::Protobuf)
+target_link_libraries(im_qt_proto PUBLIC Qt6::Protobuf)
+
+add_library(im_qt_client_core STATIC
+    include/im/qt/app_config.h
+    include/im/qt/app_window.h
+    src/app_config.cpp
+    src/app_window.cpp
+)
+target_include_directories(im_qt_client_core PUBLIC include)
+target_link_libraries(im_qt_client_core PUBLIC Qt6::Widgets)
+
+qt_add_executable(im_qt_client
+    resources/client.qrc
+    src/main.cpp
+)
+target_link_libraries(im_qt_client PRIVATE im_qt_client_core im_qt_proto)
+
+if(BUILD_TESTING)
+    function(add_im_qt_test target source)
+        qt_add_executable(${target} ${source})
+        target_link_libraries(${target} PRIVATE
+            im_qt_client_core
+            im_qt_proto
+            Qt6::Test
+        )
+        add_test(NAME ${target} COMMAND ${target})
+        set_tests_properties(${target} PROPERTIES
+            ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+        )
+    endfunction()
+
+    add_im_qt_test(im_qt_app_config_test tests/app_config_test.cpp)
+    add_im_qt_test(im_qt_app_window_test tests/app_window_test.cpp)
+    add_im_qt_test(im_qt_protocol_roundtrip_test tests/protocol_roundtrip_test.cpp)
+endif()

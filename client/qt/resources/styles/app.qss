@@ -1,0 +1,42 @@
+QMainWindow#appWindow {
+    background: #f4f6f8;
+}
+
+QWidget#overviewPage {
+    color: #18212f;
+    background: #f4f6f8;
+    font-family: "Microsoft YaHei UI";
+    font-size: 14px;
+}
+
+QLabel#pageTitle {
+    color: #14213d;
+    font-size: 24px;
+    font-weight: 600;
+}
+
+QLabel#pageDescription {
+    color: #596579;
+    font-size: 15px;
+}
+
+QFrame#endpointRow {
+    background: #ffffff;
+    border: 1px solid #dce2ea;
+    border-radius: 8px;
+}
+
+QLabel#endpointName {
+    color: #4d596b;
+    font-weight: 600;
+}
+
+QLabel#httpEndpointValue,
+QLabel#websocketEndpointValue {
+    color: #1769aa;
+    font-family: Consolas;
+}
+
+QLabel#nextStageHint {
+    color: #687487;
+}
