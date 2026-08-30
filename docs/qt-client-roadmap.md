@@ -131,6 +131,7 @@ ui         Widgets 页面和用户交互
 
 #### Qt-2：HTTP/Protobuf 基础（预计 400～550 行生产代码）
 
+- [x] 通过 `docs/qt-http-protobuf-learning.md` 建立异步事件、信号槽、reply 生命周期、总超时和错误分层认知。
 - [ ] 实现请求 ID、统一错误、POST、Content-Type、有界超时和响应 ID 校验。
 - [ ] 封装 Protobuf 序列化、反序列化和业务 `success` 检查。
 - [ ] 学习 `QObject`、信号槽、`QNetworkAccessManager`、`QNetworkReply` 和 `deleteLater`。

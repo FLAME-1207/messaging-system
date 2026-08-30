@@ -31,6 +31,7 @@ Ubuntu 22.04 已完成全部阶段 1 协议、阶段 2 公共模块、阶段 3 �
 - [网关服务课程调用链核对](docs/gateway-service.md)：28 条 HTTP 路由、Session 身份覆盖、六服务转发、WebSocket 连接所有权与五类通知边界。
 - [Qt 客户端分阶段实现路线](docs/qt-client-roadmap.md)：Windows/Qt 工具链、课程调用链、约 500 行实施阶段、测试循环和待确认选择。
 - [Qt-1 工程骨架学习说明](docs/qt-client-shell-learning.md)：从普通 C++ 映射到 QApplication、事件循环、对象树、页面容器、AUTOMOC/AUTORCC 与当前测试。
+- [Qt-2 HTTP/Protobuf 异步基础学习说明](docs/qt-http-protobuf-learning.md)：从同步 C++ 映射到异步 POST、信号槽、reply 生命周期、总超时、错误分层与 fake 测试。
 - [项目后期改进清单](improve.md)：已明确延期的消息可靠消费、查询成员授权及对应验收条件。
 
 ## 课程架构
