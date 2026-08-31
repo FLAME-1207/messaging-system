@@ -32,6 +32,7 @@ Ubuntu 22.04 已完成全部阶段 1 协议、阶段 2 公共模块、阶段 3 �
 - [Qt 客户端分阶段实现路线](docs/qt-client-roadmap.md)：Windows/Qt 工具链、课程调用链、约 500 行实施阶段、测试循环和待确认选择。
 - [Qt-1 工程骨架学习说明](docs/qt-client-shell-learning.md)：从普通 C++ 映射到 QApplication、事件循环、对象树、页面容器、AUTOMOC/AUTORCC 与当前测试。
 - [Qt-2 HTTP/Protobuf 异步基础学习说明](docs/qt-http-protobuf-learning.md)：从同步 C++ 映射到异步 POST、信号槽、reply 生命周期、总超时、错误分层与 fake 测试。
+- [Qt-3 用户名登录与注册学习说明](docs/qt-login-register-learning.md)：Widgets 表单、输入校验、登录/注册模式、busy 状态、内存 Session 与真实联调边界。
 - [项目后期改进清单](improve.md)：已明确延期的消息可靠消费、查询成员授权及对应验收条件。
 
 ## 课程架构

@@ -142,6 +142,7 @@ ui         Widgets 页面和用户交互
 
 #### Qt-3：用户名登录与注册（预计 400～550 行生产代码）
 
+- [x] 通过 `docs/qt-login-register-learning.md` 建立 Widgets 表单、输入校验、模式切换、busy 和内存 Session 认知。
 - [ ] 实现登录/注册表单、输入校验、模式切换和重复提交保护。
 - [ ] 接入用户名登录、用户名注册两条真实网关 API，并只在内存保存 Session。
 - [ ] 学习 Widgets 布局、输入控件、validator 和页面切换。
