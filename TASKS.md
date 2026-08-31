@@ -6,15 +6,15 @@
 
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
-| 用户 | 已完成 Qt-1 学习，开始理解 Qt-2 异步网络基础 | 按阶段审阅 Qt 实现与学习交接 | 阅读 Qt-2 学习说明并回答两个确认问题 |
-| Codex | 按 1A 分层架构和 2A 简化视觉推进 Qt 客户端 | `client/qt/`、Qt 测试、CMake 及交接文档 | Qt-2 只读审计和学习说明已完成，尚未编码 |
+| 用户 | 已完成 Qt-2 编码前学习与两个确认问题 | 按阶段审阅 Qt 实现与学习交接 | 等待 Qt-2 代码阅读交接 |
+| Codex | 按 1A 分层架构和 2A 简化视觉推进 Qt 客户端 | `client/qt/`、Qt 测试、CMake 及交接文档 | Qt-2 已完成 Windows 验收，准备提交合并 |
 | 另一个 AI | 暂未分配；不得修改当前任务文件 | 暂不修改 | 待分配 |
 
 ## 当前项目位置
 
 老师最终仓库包含网关、用户、好友、文件、语音、消息转发和消息存储 7 个服务。当前项目还没有进入这些服务的完整联调阶段，真实位置是：
 
-> 基础构建与 RPC 能力已验证，`base.proto`、用户、文件、语音、消息转发、消息存储、好友 RPC、WebSocket 通知协议、网关整理和 Qt 生成入口均已完成闭环；UUID/ID（CTest 83/83）、Etcd 注册发现（CTest 86/86）、brpc Channel 管理（CTest 89/89）、统一服务骨架（CTest 93/93）、可替换语音识别模拟服务（CTest 98/98）、文件存储服务（CTest 103/103）、三项独立数据层、用户服务 11 个 RPC（CTest 164/164）、1B + 2B 消息转发（CTest 173/173）、消息存储（CTest 192/192）、好友管理（CTest 216/216）与网关 1A + 2A（CTest 240/240）已通过 Linux 验收。Qt 完整路线冻结为 1A + 2A；Qt-0 工具链与 Qt-1 工程骨架均已在 Windows 验收，Qt-2 HTTP/Protobuf 的只读审计和学习说明已经完成，等待理解确认后开始网络编码。好友 1A + 2A 与网关 2B 保留在 `improve.md`。
+> 基础构建与 RPC 能力已验证，`base.proto`、用户、文件、语音、消息转发、消息存储、好友 RPC、WebSocket 通知协议、网关整理和 Qt 生成入口均已完成闭环；UUID/ID（CTest 83/83）、Etcd 注册发现（CTest 86/86）、brpc Channel 管理（CTest 89/89）、统一服务骨架（CTest 93/93）、可替换语音识别模拟服务（CTest 98/98）、文件存储服务（CTest 103/103）、三项独立数据层、用户服务 11 个 RPC（CTest 164/164）、1B + 2B 消息转发（CTest 173/173）、消息存储（CTest 192/192）、好友管理（CTest 216/216）与网关 1A + 2A（CTest 240/240）已通过 Linux 验收。Qt 完整路线冻结为 1A + 2A；Qt-0、Qt-1 与 Qt-2 均已在 Windows 验收，Qt-2 以 322 行非空生产代码通过干净构建和 CTest 5/5，下一阶段为 Qt-3 用户名登录与注册。好友 1A + 2A 与网关 2B 保留在 `improve.md`。
 
 已经完成：
 
@@ -67,7 +67,7 @@
 - [ ] Qt 客户端逐业务闭环
 - [ ] 课程 7 个服务完整联调和 Docker 部署
 
-## 当前唯一任务：Qt-2 HTTP/Protobuf 基础（学习确认中）
+## 当前唯一任务：Qt-2 HTTP/Protobuf 基础（实现与 Windows 验收完成）
 
 目标：在约 400～550 行手写生产代码内，实现可替换、可测试的 HTTP POST + Protobuf 传输基础，包括请求 ID、统一错误、有界超时、响应 ID 与反序列化校验；不编写登录界面、WebSocket 或具体业务状态。
 
@@ -75,18 +75,25 @@
 
 - [x] 只读核对 Qt 6.8 Network API、网关 2A HTTP 200 + Protobuf 错误语义和老师 `NetClient` 调用链
 - [x] 在编码前输出 `docs/qt-http-protobuf-learning.md`，只覆盖异步事件和请求生命周期两个核心概念
-- [ ] 用户回答学习说明末尾两个确认问题，完成 Qt-2 编码前理解确认
-- [ ] 从 `master` 创建 `feature/qt-http-transport` 并冻结 Qt-2 文件、代码量和测试范围
-- [ ] 实现 `transport → api` 最小边界，不让 UI 直接持有 `QNetworkReply`
-- [ ] 覆盖 fake HTTP 成功、业务失败、畸形 PB、超时、拒绝连接和响应 ID 不匹配
-- [ ] 完成 Windows 干净配置、完整构建和 CTest 验收
+- [x] 用户回答学习说明末尾两个确认问题，理解异步事件循环、`deleteLater()` 和单次完成语义
+- [x] 从 `master@6c1eb04` 创建 `feature/qt-http-transport`，冻结 6 个生产文件、约 430～520 行和 2 组测试
+- [x] 实现 `transport → api` 最小边界，不让 UI 直接持有 `QNetworkReply`
+- [x] 覆盖 fake HTTP 成功、业务失败、畸形 PB、超时、拒绝连接和响应 ID 不匹配
+- [x] 完成 Windows 干净配置、完整构建和 CTest 5/5 验收
 
 范围边界：
 
-- 当前没有启动 Qt-2 代码；Qt Network 只会在该阶段正式加入 CMake
+- Qt Network 已在 Qt-2 正式加入 CMake，具体业务 API 仍留到对应业务阶段
 - 不记录密码、验证码、Session 或完整请求正文，不在 transport 层解释具体业务页面
 - WebSocket 留到 Qt-4，登录/注册表单留到 Qt-3
 - 保护文件：`myrealize.md` 未读取、未修改、未暂存、未提交
+
+冻结文件与测试：
+
+- 生产文件：统一错误/结果、抽象 HTTP transport、Qt Network transport、泛型 Protobuf HTTP API，共 6 个 `.h/.cpp`、322 行非空代码
+- transport 测试：本地 `QTcpServer` 覆盖 POST/Content-Type/正文、HTTP 状态、总超时单次完成和拒绝连接
+- api 测试：注入 fake transport 覆盖成功、业务失败、畸形 PB、响应 request_id 不匹配和传输错误透传
+- CMake 仅新增 Qt Network 与两项测试入口；不新增页面、WebSocket、具体登录接口或敏感日志
 
 审计结论：
 
@@ -94,6 +101,14 @@
 - Qt 6.8 的 transfer timeout 是传输静默超时；本项目的有界总耗时将使用总期限定时器、`abort()` 和单次完成门闩
 - 网关 2A 中 HTTP 200 仍可能是 `success=false` 的业务失败，客户端还要区分网络、HTTP、畸形 PB、request_id 错配和业务错误
 - Qt-2 使用 fake/local 测试制造六类确定性结果；Qt-3 登录/注册闭环再首次连接云端真实网关
+
+实现结论：
+
+- `QtHttpTransport` 使用长期 `QNetworkAccessManager`、每请求 `QNetworkReply`、`QTimer` 总期限、`abort()`、`deleteLater()` 和共享单次完成门闩
+- HTTP 状态优先于 Qt 对 4xx/5xx 的网络错误枚举分类；无 HTTP 响应的连接故障保持为 Network，总期限保持为 Timeout
+- `ProtobufHttpClient` 注入 UUID、序列化请求，并依次检查传输、空/畸形 PB、request_id 和 `success/errmsg`
+- Windows Qt 6.8.3 + MSVC 2022 完成 `--fresh` 配置、Release 全量构建和 CTest 5/5，9 份协议与客户端可执行文件一并验证
+- 本轮未修改公共协议或服务器代码，因此不重跑 Linux CTest 240/240；`myrealize.md` 继续完全排除
 
 ## 最近完成任务：Qt-1 工程骨架
 

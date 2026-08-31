@@ -132,11 +132,11 @@ ui         Widgets 页面和用户交互
 #### Qt-2：HTTP/Protobuf 基础（预计 400～550 行生产代码）
 
 - [x] 通过 `docs/qt-http-protobuf-learning.md` 建立异步事件、信号槽、reply 生命周期、总超时和错误分层认知。
-- [ ] 实现请求 ID、统一错误、POST、Content-Type、有界超时和响应 ID 校验。
-- [ ] 封装 Protobuf 序列化、反序列化和业务 `success` 检查。
-- [ ] 学习 `QObject`、信号槽、`QNetworkAccessManager`、`QNetworkReply` 和 `deleteLater`。
-- [ ] 验收：fake HTTP 成功、业务失败、畸形 PB、超时、拒绝连接和响应 ID 不匹配。
-- [ ] 明确不做：不编写具体业务界面，不记录敏感请求正文。
+- [x] 实现请求 ID、统一错误、POST、Content-Type、有界超时和响应 ID 校验。
+- [x] 封装 Protobuf 序列化、反序列化和业务 `success` 检查。
+- [x] 学习 `QObject`、信号槽、`QNetworkAccessManager`、`QNetworkReply` 和 `deleteLater`。
+- [x] 验收：fake HTTP 成功、业务失败、畸形 PB、超时、拒绝连接和响应 ID 不匹配；Windows CTest 5/5。
+- [x] 明确不做：未编写具体业务界面，未记录敏感请求正文；实际为 322 行非空生产代码。
 
 ### 里程碑 B：用户首个纵向闭环
 

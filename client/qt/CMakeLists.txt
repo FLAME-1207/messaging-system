@@ -6,7 +6,7 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-find_package(Qt6 6.8 REQUIRED COMPONENTS Protobuf Widgets)
+find_package(Qt6 6.8 REQUIRED COMPONENTS Network Protobuf Widgets)
 qt_standard_project_setup(REQUIRES 6.8)
 
 include(CTest)
@@ -26,11 +26,21 @@ target_link_libraries(im_qt_proto PUBLIC Qt6::Protobuf)
 add_library(im_qt_client_core STATIC
     include/im/qt/app_config.h
     include/im/qt/app_window.h
+    include/im/qt/client_error.h
+    include/im/qt/http_transport.h
+    include/im/qt/protobuf_http_client.h
+    include/im/qt/qt_http_transport.h
     src/app_config.cpp
     src/app_window.cpp
+    src/protobuf_http_client.cpp
+    src/qt_http_transport.cpp
 )
 target_include_directories(im_qt_client_core PUBLIC include)
-target_link_libraries(im_qt_client_core PUBLIC Qt6::Widgets)
+target_link_libraries(im_qt_client_core PUBLIC
+    Qt6::Network
+    Qt6::Protobuf
+    Qt6::Widgets
+)
 
 qt_add_executable(im_qt_client
     resources/client.qrc
@@ -54,5 +64,7 @@ if(BUILD_TESTING)
 
     add_im_qt_test(im_qt_app_config_test tests/app_config_test.cpp)
     add_im_qt_test(im_qt_app_window_test tests/app_window_test.cpp)
+    add_im_qt_test(im_qt_http_transport_test tests/http_transport_test.cpp)
+    add_im_qt_test(im_qt_protobuf_http_client_test tests/protobuf_http_client_test.cpp)
     add_im_qt_test(im_qt_protocol_roundtrip_test tests/protocol_roundtrip_test.cpp)
 endif()

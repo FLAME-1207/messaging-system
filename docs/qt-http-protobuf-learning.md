@@ -335,3 +335,16 @@ tests/qt/
 - `docs/gateway-service.md`：网关 2A HTTP 200 + Protobuf 业务错误语义。
 - `docs/gateway-protocol.md`：客户端 HTTP 路由、请求 ID 与协议边界。
 - `docs/qt-client-roadmap.md`：1A 分层、2A 视觉目标和 Qt-2 范围。
+
+## 15. 实现后的代码对照
+
+Qt-2 最终使用 322 行非空生产代码完成，没有为了达到预计行数增加空壳：
+
+1. `client_error.h` 定义跨 transport/api 共用的错误类型。
+2. `http_transport.h` 定义与 Qt 具体实现解耦的请求、结果和抽象接口。
+3. `qt_http_transport.h/.cpp` 对应本文第 2～4 节，负责真实 POST、总期限、单次完成和 reply 清理。
+4. `protobuf_http_client.h/.cpp` 对应本文第 5～8 节，负责 UUID、编解码、request_id 和业务结果检查。
+5. `http_transport_test.cpp` 使用本地 `QTcpServer` 验证真实 Qt Network 行为。
+6. `protobuf_http_client_test.cpp` 注入 fake transport，稳定制造业务失败、畸形 PB 和错配响应。
+
+Windows Qt 6.8.3 + MSVC 2022 已完成干净配置、Release 完整构建和 CTest 5/5。测试还确认了一个容易混淆的事实：Qt 会把 HTTP 4xx/5xx 同时反映到 `QNetworkReply::error()`，所以实现先依据已存在的 HTTP 状态码分类，再处理没有 HTTP 响应的纯网络错误。
