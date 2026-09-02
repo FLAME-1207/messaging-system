@@ -9,16 +9,20 @@ class QWidget;
 namespace im::qt {
 
 class AppConfig;
+class AuthController;
 
 class AppWindow final : public QMainWindow {
     Q_OBJECT
 
 public:
     enum class Page {
-        Overview = 0,
+        Auth = 0,
+        Overview = 1,
     };
 
-    explicit AppWindow(const AppConfig& config, QWidget* parent = nullptr);
+    AppWindow(const AppConfig& config,
+              AuthController* authController,
+              QWidget* parent = nullptr);
 
     int pageCount() const;
     int currentPageIndex() const;

@@ -26,17 +26,25 @@ target_link_libraries(im_qt_proto PUBLIC Qt6::Protobuf)
 add_library(im_qt_client_core STATIC
     include/im/qt/app_config.h
     include/im/qt/app_window.h
+    include/im/qt/auth_controller.h
+    include/im/qt/auth_page.h
+    include/im/qt/auth_service.h
     include/im/qt/client_error.h
     include/im/qt/http_transport.h
     include/im/qt/protobuf_http_client.h
     include/im/qt/qt_http_transport.h
+    include/im/qt/user_api.h
     src/app_config.cpp
     src/app_window.cpp
+    src/auth_controller.cpp
+    src/auth_page.cpp
     src/protobuf_http_client.cpp
     src/qt_http_transport.cpp
+    src/user_api.cpp
 )
 target_include_directories(im_qt_client_core PUBLIC include)
 target_link_libraries(im_qt_client_core PUBLIC
+    im_qt_proto
     Qt6::Network
     Qt6::Protobuf
     Qt6::Widgets
@@ -67,4 +75,6 @@ if(BUILD_TESTING)
     add_im_qt_test(im_qt_http_transport_test tests/http_transport_test.cpp)
     add_im_qt_test(im_qt_protobuf_http_client_test tests/protobuf_http_client_test.cpp)
     add_im_qt_test(im_qt_protocol_roundtrip_test tests/protocol_roundtrip_test.cpp)
+    add_im_qt_test(im_qt_user_api_test tests/user_api_test.cpp)
+    add_im_qt_test(im_qt_auth_flow_test tests/auth_flow_test.cpp)
 endif()

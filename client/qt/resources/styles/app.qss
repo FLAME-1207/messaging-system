@@ -9,6 +9,65 @@ QWidget#overviewPage {
     font-size: 14px;
 }
 
+QWidget#authPage {
+    color: #18212f;
+    background: #f4f6f8;
+    font-family: "Microsoft YaHei UI";
+    font-size: 14px;
+}
+
+QFrame#authCard {
+    background: #ffffff;
+    border: 1px solid #dce2ea;
+    border-radius: 12px;
+}
+
+QLabel#authTitle {
+    color: #14213d;
+    font-size: 24px;
+    font-weight: 600;
+}
+
+QLineEdit {
+    min-height: 36px;
+    padding: 0 10px;
+    border: 1px solid #c9d2df;
+    border-radius: 6px;
+    background: #ffffff;
+}
+
+QLineEdit:focus {
+    border-color: #1769aa;
+}
+
+QPushButton#authSubmitButton {
+    min-height: 38px;
+    color: #ffffff;
+    background: #1769aa;
+    border: 0;
+    border-radius: 6px;
+    font-weight: 600;
+}
+
+QPushButton#authSubmitButton:disabled {
+    background: #9ba9ba;
+}
+
+QPushButton#authSwitchButton {
+    color: #1769aa;
+    background: transparent;
+    border: 0;
+}
+
+QLabel#authMessage {
+    color: #2d7a46;
+    min-height: 20px;
+}
+
+QLabel#authMessage[error="true"] {
+    color: #b42318;
+}
+
 QLabel#pageTitle {
     color: #14213d;
     font-size: 24px;

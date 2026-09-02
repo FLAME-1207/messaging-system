@@ -6,15 +6,15 @@
 
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
-| 用户 | 已完成 Qt-2 代码学习与 Windows CTest 5/5 复验 | 阅读 Qt-3 学习说明并回答两个确认问题 | Qt-3 编码前学习中 |
-| Codex | 按 1A 分层架构和 2A 简化视觉推进 Qt 客户端 | `client/qt/`、Qt 测试、CMake 及交接文档 | Qt-3 契约审计与学习说明已完成，尚未编码 |
+| 用户 | 已完成 Qt-3 学习说明与两个确认问题 | 按建议顺序阅读 Qt-3 实现并执行最终验收命令 | 等待 Qt-3 代码交接 |
+| Codex | 按 1A 分层架构和 2A 简化视觉推进 Qt 客户端 | `client/qt/`、Qt 测试、CMake 及交接文档 | Qt-3 Windows 7/7 已通过，等待真实云端联调 |
 | 另一个 AI | 暂未分配；不得修改当前任务文件 | 暂不修改 | 待分配 |
 
 ## 当前项目位置
 
 老师最终仓库包含网关、用户、好友、文件、语音、消息转发和消息存储 7 个服务。当前项目还没有进入这些服务的完整联调阶段，真实位置是：
 
-> 基础构建与 RPC 能力已验证，`base.proto`、用户、文件、语音、消息转发、消息存储、好友 RPC、WebSocket 通知协议、网关整理和 Qt 生成入口均已完成闭环；UUID/ID（CTest 83/83）、Etcd 注册发现（CTest 86/86）、brpc Channel 管理（CTest 89/89）、统一服务骨架（CTest 93/93）、可替换语音识别模拟服务（CTest 98/98）、文件存储服务（CTest 103/103）、三项独立数据层、用户服务 11 个 RPC（CTest 164/164）、1B + 2B 消息转发（CTest 173/173）、消息存储（CTest 192/192）、好友管理（CTest 216/216）与网关 1A + 2A（CTest 240/240）已通过 Linux 验收。Qt 完整路线冻结为 1A + 2A；Qt-0、Qt-1 与 Qt-2 均已在 Windows 验收，Qt-2 以 322 行非空生产代码通过干净构建和 CTest 5/5。Qt-3 用户名登录与注册的契约审计和编码前学习说明已完成，等待理解确认后再实现。好友 1A + 2A 与网关 2B 保留在 `improve.md`。
+> 基础构建与 RPC 能力已验证，`base.proto`、用户、文件、语音、消息转发、消息存储、好友 RPC、WebSocket 通知协议、网关整理和 Qt 生成入口均已完成闭环；UUID/ID（CTest 83/83）、Etcd 注册发现（CTest 86/86）、brpc Channel 管理（CTest 89/89）、统一服务骨架（CTest 93/93）、可替换语音识别模拟服务（CTest 98/98）、文件存储服务（CTest 103/103）、三项独立数据层、用户服务 11 个 RPC（CTest 164/164）、1B + 2B 消息转发（CTest 173/173）、消息存储（CTest 192/192）、好友管理（CTest 216/216）与网关 1A + 2A（CTest 240/240）已通过 Linux 验收。Qt 完整路线冻结为 1A + 2A；Qt-0、Qt-1 与 Qt-2 均已在 Windows 验收。Qt-3 已在 `feature/qt-username-auth` 以 471 行新增非空生产 C++ 完成用户名登录/注册实现，并通过 Windows 干净构建和 CTest 7/7；尚待连接云端真实网关完成最终闭环。好友 1A + 2A 与网关 2B 保留在 `improve.md`。
 
 已经完成：
 
@@ -67,7 +67,7 @@
 - [ ] Qt 客户端逐业务闭环
 - [ ] 课程 7 个服务完整联调和 Docker 部署
 
-## 当前唯一任务：Qt-3 用户名登录与注册（学习确认中）
+## 当前唯一任务：Qt-3 用户名登录与注册（Windows 验收完成）
 
 目标：在约 400～550 行手写生产代码内，用 1A 分层和 2A 简化视觉完成用户名登录/注册表单、输入校验、模式切换、重复提交保护、两条真实网关 API 与内存 Session；不提前实现手机号认证或 WebSocket。
 
@@ -75,11 +75,12 @@
 
 - [x] 只读核对用户名注册/登录协议、网关公开路由、服务器输入规则、Session 语义与老师客户端调用方向
 - [x] 输出 `docs/qt-login-register-learning.md`，先建立 Widgets 表单、状态驱动 UI、busy 和内存 Session 认知
-- [ ] 用户回答学习说明末尾两个确认问题
-- [ ] 从 `master` 创建 `feature/qt-username-auth` 并冻结本阶段文件和测试范围
-- [ ] 实现 `AuthPage → AuthController → UserApi → ProtobufHttpClient` 最小闭环
-- [ ] 覆盖成功、失败、空输入、长度/字符边界、密码不一致、重复点击和失败不污染 Session
-- [ ] 完成 Windows 干净构建/CTest 与云端真实注册、重复注册、错误密码、正确登录联调
+- [x] 用户回答学习说明末尾两个确认问题，理解服务端复验、乱序覆盖与 Session 边界
+- [x] 从 `master@2f8a6c3` 创建 `feature/qt-username-auth` 并冻结本阶段文件和测试范围
+- [x] 实现 `AuthPage → AuthController → UserApi → ProtobufHttpClient` 最小闭环
+- [x] 覆盖成功、失败、空输入、长度/字符边界、密码不一致、重复点击和失败不污染 Session
+- [x] 完成 Windows `--fresh` 干净构建、全量编译和 CTest 7/7
+- [ ] 完成云端真实注册、重复注册、错误密码和正确登录联调
 
 范围边界：
 
@@ -96,6 +97,14 @@
 - busy 状态确保同一时刻只有一个认证请求在途，避免乱序结果覆盖有效状态
 - 继续使用 Qt-2 的异步 callback 和统一错误，不嵌套 `QEventLoop::exec()` 阻塞 GUI
 - 自动测试使用 fake API 保证确定性，完成后仍需云端真实网关联调
+
+实现结论：
+
+- 新增认证抽象、用户 API、控制器和复用登录/注册表单，共新增 471 行非空生产 C++，没有超过本阶段约 500 行预算
+- `UserApi` 只映射两条公开路由，遗留验证码字段保持为空；Qt-2 继续负责 request_id、总超时和统一错误
+- `AuthController` 统一执行本地校验、busy 单请求门禁和内存 Session 更新，异步回调用 `QPointer` 防止访问已销毁控制器
+- `AuthPage` 复用一套 Widgets 表单，通过模式状态控制确认密码、按钮文字、提示和禁用状态
+- Windows Qt 6.8.3 + MSVC 2022 已完成干净配置、全量构建和 CTest 7/7，9 份协议与客户端可执行文件一并验证
 
 ## 最近完成任务：Qt-2 HTTP/Protobuf 基础
 

@@ -16,16 +16,17 @@ private slots:
 };
 
 void AppWindowTest::createsAndShowsOverviewObjectTree() {
-    im::qt::AppWindow window(im::qt::AppConfig::defaults());
+    im::qt::AppWindow window(im::qt::AppConfig::defaults(), nullptr);
     window.show();
     QApplication::processEvents();
 
     QVERIFY(window.isVisible());
-    QCOMPARE(window.pageCount(), 1);
+    QCOMPARE(window.pageCount(), 2);
     QCOMPARE(window.currentPageIndex(), 0);
     QVERIFY(window.findChild<QStackedWidget*>(QStringLiteral("pageContainer")));
+    QVERIFY(window.findChild<QWidget*>(QStringLiteral("authPage")));
     QVERIFY(window.findChild<QWidget*>(QStringLiteral("overviewPage")));
-} // createsAndShowsOverviewObjectTree：验证窗口可显示且对象树持有页面容器和概览页
+} // createsAndShowsOverviewObjectTree：验证窗口默认显示认证页且对象树持有两个页面
 
 void AppWindowTest::showsInjectedAddresses() {
     QString error_message;
@@ -35,7 +36,7 @@ void AppWindowTest::showsInjectedAddresses() {
         &error_message);
     QVERIFY2(config.has_value(), qPrintable(error_message));
 
-    im::qt::AppWindow window(*config);
+    im::qt::AppWindow window(*config, nullptr);
     const auto* http_label =
         window.findChild<QLabel*>(QStringLiteral("httpEndpointValue"));
     const auto* websocket_label =
@@ -48,12 +49,14 @@ void AppWindowTest::showsInjectedAddresses() {
 } // showsInjectedAddresses：验证概览页展示的是注入配置而不是源码硬编码副本
 
 void AppWindowTest::keepsValidPageSelection() {
-    im::qt::AppWindow window(im::qt::AppConfig::defaults());
+    im::qt::AppWindow window(im::qt::AppConfig::defaults(), nullptr);
 
+    QVERIFY(window.showPage(im::qt::AppWindow::Page::Auth));
+    QCOMPARE(window.currentPageIndex(), 0);
     QVERIFY(window.showPage(im::qt::AppWindow::Page::Overview));
-    QCOMPARE(window.currentPageIndex(), 0);
+    QCOMPARE(window.currentPageIndex(), 1);
     QVERIFY(!window.showPage(static_cast<im::qt::AppWindow::Page>(99)));
-    QCOMPARE(window.currentPageIndex(), 0);
+    QCOMPARE(window.currentPageIndex(), 1);
 } // keepsValidPageSelection：验证合法切换成功且非法页码不会破坏当前页面
 
 QTEST_MAIN(AppWindowTest)

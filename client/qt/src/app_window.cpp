@@ -1,6 +1,8 @@
 #include "im/qt/app_window.h"
 
 #include "im/qt/app_config.h"
+#include "im/qt/auth_controller.h"
+#include "im/qt/auth_page.h"
 
 #include <QFrame>
 #include <QHBoxLayout>
@@ -11,7 +13,9 @@
 
 namespace im::qt {
 
-AppWindow::AppWindow(const AppConfig& config, QWidget* parent)
+AppWindow::AppWindow(const AppConfig& config,
+                     AuthController* authController,
+                     QWidget* parent)
     : QMainWindow(parent),
       _pages(new QStackedWidget(this)) {
     setObjectName(QStringLiteral("appWindow"));
@@ -19,9 +23,16 @@ AppWindow::AppWindow(const AppConfig& config, QWidget* parent)
     setMinimumSize(720, 480);
 
     _pages->setObjectName(QStringLiteral("pageContainer"));
+    _pages->addWidget(new AuthPage(authController, _pages));
     _pages->addWidget(createOverviewPage(config));
+    _pages->setCurrentIndex(static_cast<int>(Page::Auth));
     setCentralWidget(_pages);
-} // AppWindow：建立主窗口、对象树和后续业务页面共用的堆叠容器
+
+    if (authController != nullptr) {
+        connect(authController, &AuthController::authenticated,
+                this, [this](const QString&) { showPage(Page::Overview); });
+    }
+} // AppWindow：建立认证页与概览页并在登录成功后切换页面
 
 int AppWindow::pageCount() const {
     return _pages->count();
@@ -53,7 +64,7 @@ QWidget* AppWindow::createOverviewPage(const AppConfig& config) {
     auto* description = new QLabel(
         QStringLiteral(
             "当前仅验证 QApplication、对象树、页面容器、资源与地址配置。\n"
-            "HTTP、WebSocket 和登录页面会在后续阶段逐项接入。"),
+            "用户名登录已完成，下一阶段将使用 Session 接入 WebSocket 鉴权。"),
         page);
     description->setObjectName(QStringLiteral("pageDescription"));
     description->setWordWrap(true);
@@ -74,12 +85,12 @@ QWidget* AppWindow::createOverviewPage(const AppConfig& config) {
     layout->addStretch();
 
     auto* hint = new QLabel(
-        QStringLiteral("下一阶段：实现可测试的 HTTP / Protobuf 传输基础。"),
+        QStringLiteral("下一阶段：Qt-4 WebSocket 建连与首帧鉴权。"),
         page);
     hint->setObjectName(QStringLiteral("nextStageHint"));
     layout->addWidget(hint);
     return page;
-} // createOverviewPage：创建只展示工程状态与注入地址的 Qt-1 概览页
+} // createOverviewPage：创建登录成功后展示地址和下一阶段提示的概览页
 
 QWidget* AppWindow::createEndpointRow(
     QWidget* parent,

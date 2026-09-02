@@ -1,5 +1,9 @@
 #include "im/qt/app_config.h"
 #include "im/qt/app_window.h"
+#include "im/qt/auth_controller.h"
+#include "im/qt/protobuf_http_client.h"
+#include "im/qt/qt_http_transport.h"
+#include "im/qt/user_api.h"
 
 #include <QApplication>
 #include <QFile>
@@ -21,7 +25,7 @@ void ApplyClientStyle(QApplication& application) {
 int main(int argc, char* argv[]) {
     QApplication application(argc, argv);
     QApplication::setApplicationName(QStringLiteral("im_qt_client"));
-    QApplication::setApplicationVersion(QStringLiteral("0.1"));
+    QApplication::setApplicationVersion(QStringLiteral("0.3"));
 
     QString error_message;
     const auto config = im::qt::AppConfig::fromArguments(
@@ -34,7 +38,11 @@ int main(int argc, char* argv[]) {
     }
 
     ApplyClientStyle(application);
-    im::qt::AppWindow window(*config);
+    im::qt::QtHttpTransport transport;
+    im::qt::ProtobufHttpClient httpClient(config->httpBaseUrl(), &transport);
+    im::qt::UserApi userApi(&httpClient);
+    im::qt::AuthController authController(&userApi);
+    im::qt::AppWindow window(*config, &authController);
     window.show();
     return application.exec();
 } // main：创建 QApplication、校验地址配置、显示主窗口并进入 Qt 事件循环

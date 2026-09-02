@@ -1,0 +1,24 @@
+#pragma once
+
+#include "im/qt/auth_service.h"
+
+namespace im::qt {
+
+class ProtobufHttpClient;
+
+class UserApi final : public AuthService {
+public:
+    explicit UserApi(const ProtobufHttpClient* client);
+
+    void login(QString nickname,
+               QString password,
+               AuthCallback callback) override;
+    void registerUser(QString nickname,
+                      QString password,
+                      AuthCallback callback) override;
+
+private:
+    const ProtobufHttpClient* _client;
+};
+
+} // namespace im::qt
