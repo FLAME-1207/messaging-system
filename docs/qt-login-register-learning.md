@@ -216,6 +216,26 @@ Transport       只理解 HTTP 字节传输、超时和网络错误
 
 真实联调证明网关、用户服务、MySQL、Redis 与客户端协议确实接通；它不能代替可重复的自动测试，两者都需要。
 
+### 7.3 服务发现前置
+
+真实客户端只访问网关，网关再通过 Etcd 查找用户服务。因此正式用户服务启动时必须同时满足：
+
+- brpc 已监听 `im_rpc_listen_address:im_rpc_listen_port`；
+- `instance_name` 位于网关关注的 `/user_service/` 目录下；
+- `access_host` 是网关能够访问的用户服务地址；
+- 注册 key 使用公共 `Registry` 的 3 秒续租租约，进程退出后自动下线。
+
+本阶段固定使用类似下面的非敏感服务发现参数；MySQL 密码继续由本地环境提供，不写入仓库：
+
+```text
+--registry_host=http://127.0.0.1:2379
+--base_service=/service
+--instance_name=/user_service/instance-1
+--access_host=127.0.0.1:8000
+```
+
+网关最终看到的 Etcd key 为 `/service/user_service/instance-1`，值为 `127.0.0.1:8000`。只有该节点出现后，两条 Qt HTTP 请求才可能被转发到用户服务。
+
 ## 8. 与老师实现的关系
 
 老师的主要调用方向是：

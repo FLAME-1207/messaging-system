@@ -2,6 +2,7 @@
 #include "im/es/es_client_factory.h"
 #include "im/es/user_index.h"
 #include "im/etcd/discovery.h"
+#include "im/etcd/registry.h"
 #include "im/logging/logger.h"
 #include "im/odb/database_factory.h"
 #include "im/redis/online_status_store.h"
@@ -9,6 +10,7 @@
 #include "im/redis/session_store.h"
 #include "im/redis/verification_code_store.h"
 #include "im/rpc/channel.h"
+#include "im/service/options.h"
 #include "im/user/brpc_user_avatar_storage.h"
 #include "im/user/mock_sms_sender.h"
 #include "im/user/odb_user_repository.h"
@@ -41,8 +43,6 @@ DEFINE_string(redis_host, "127.0.0.1", "Redis server host");
 DEFINE_int32(redis_port, 6379, "Redis server port");
 DEFINE_int32(redis_db, 0, "Redis database number");
 DEFINE_bool(redis_keep_alive, true, "Enable TCP keep-alive for Redis connections");
-DEFINE_string(registry_host, "http://127.0.0.1:2379", "Etcd service registry URL");
-DEFINE_string(base_service, "/service", "Etcd service discovery root");
 DEFINE_string(file_service, "/service/file_service", "File service discovery name");
 
 namespace {
@@ -194,6 +194,24 @@ std::shared_ptr<im::user::UserAvatarStorage> CreateUserAvatarStorage(
         std::move(service_manager), FLAGS_file_service);
 } // CreateUserAvatarStorage：订阅 Etcd 文件服务节点并组装头像 brpc 存储适配器
 
+std::shared_ptr<im::etcd::Registry> RegisterUserService() {
+    if (FLAGS_registry_host.empty() || FLAGS_base_service.empty() ||
+        FLAGS_instance_name.empty() || FLAGS_access_host.empty()) {
+        return nullptr;
+    }
+
+    auto registry = std::make_shared<im::etcd::Registry>(FLAGS_registry_host);
+    const std::string service_key = im::service::BuildServiceKey(
+        FLAGS_base_service, FLAGS_instance_name);
+    if (!registry->Register(service_key, FLAGS_access_host)) {
+        return nullptr;
+    }
+    IM_LOG_INFO("用户服务已注册到 Etcd，实例 {} -> {}",
+                service_key,
+                FLAGS_access_host);
+    return registry;
+} // RegisterUserService：用统一服务 key 和带续租租约注册当前用户服务实例
+
 } // namespace
 
 int main(int argc, char* argv[]) {
@@ -272,8 +290,18 @@ int main(int argc, char* argv[]) {
         return EXIT_FAILURE;
     }
 
+    auto registry = RegisterUserService();
+    if (registry == nullptr) {
+        IM_LOG_ERROR("用户服务注册失败，请检查 registry_host、base_service、instance_name 与 access_host");
+        server.Stop(0);
+        server.Join();
+        im::logging::Shutdown();
+        return EXIT_FAILURE;
+    }
+
     IM_LOG_INFO("用户 RPC 服务已启动，监听地址 {}", endpoint);
     server.RunUntilAskedToQuit();
+    static_cast<void>(registry);
     im::logging::Shutdown();
     return EXIT_SUCCESS;
-} // main：初始化 MySQL、Elasticsearch 与 Redis 依赖并启动正式用户 RPC 服务
+} // main：初始化正式依赖、启动用户 RPC 服务并用租约注册到 Etcd

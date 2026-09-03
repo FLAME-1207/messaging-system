@@ -91,6 +91,7 @@ if(TARGET im_es AND TARGET im_user_login_redis AND TARGET im_user_avatar_file)
             im::user_login_redis
             im::user_avatar_file
             im::etcd
+            im::service
             im::rpc_config
             im::logging
             brpc::brpc

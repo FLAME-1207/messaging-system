@@ -7,7 +7,7 @@
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
 | 用户 | 已独立复验 Qt-3 Windows CTest 7/7 | 按建议顺序阅读 Qt-3 实现并准备云端联调 | 等待真实网关闭环 |
-| Codex | 按 1A 分层架构和 2A 简化视觉推进 Qt 客户端 | `client/qt/`、Qt 测试、CMake 及交接文档 | Qt-3 Windows 7/7 已通过，等待真实云端联调 |
+| Codex | 补齐 Qt-3 真实联调所需的用户服务 Etcd 自注册 | `services/user/`、联调测试、CMake 及交接文档 | 最小注册修复实现与 Linux 验收中 |
 | 另一个 AI | 暂未分配；不得修改当前任务文件 | 暂不修改 | 待分配 |
 
 ## 当前项目位置
@@ -80,7 +80,7 @@
 - [x] 实现 `AuthPage → AuthController → UserApi → ProtobufHttpClient` 最小闭环
 - [x] 覆盖成功、失败、空输入、长度/字符边界、密码不一致、重复点击和失败不污染 Session
 - [x] 完成 Windows `--fresh` 干净构建、全量编译和 CTest 7/7；用户再次复验 7/7、0 失败
-- [ ] 补齐正式用户服务实例的 Etcd 自注册并完成对应 Linux 验收
+- [ ] 补齐正式用户服务实例的 Etcd 自注册并完成对应 Linux 验收（已实现，待服务器验证）
 - [ ] 完成云端真实注册、重复注册、错误密码和正确登录联调
 
 范围边界：
@@ -108,6 +108,7 @@
 - Windows Qt 6.8.3 + MSVC 2022 已完成干净配置、全量构建和 CTest 7/7，9 份协议与客户端可执行文件一并验证
 - 用户于 2026-09-03 独立复验 CTest 7/7、0 失败、总耗时 1.86 秒；Windows 自动验收已关闭
 - 联调前核对发现 `services/user/src/main.cpp` 尚未像文件、语音、转发等正式入口一样持有 Etcd Registry；必须先补齐实例自注册，否则网关无法通过服务发现选择用户节点
+- 自注册修复冻结为 `services/user/src/main.cpp` 与用户服务链接关系：保留现有监听地址配置，复用公共 `Registry`、`BuildServiceKey`、3 秒租约和统一 `instance_name/access_host` 参数，不修改协议或认证语义
 
 ## 最近完成任务：Qt-2 HTTP/Protobuf 基础
 
