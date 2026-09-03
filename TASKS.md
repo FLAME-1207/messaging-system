@@ -6,7 +6,7 @@
 
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
-| 用户 | 已完成 Qt-3 学习说明与两个确认问题 | 按建议顺序阅读 Qt-3 实现并执行最终验收命令 | 等待 Qt-3 代码交接 |
+| 用户 | 已独立复验 Qt-3 Windows CTest 7/7 | 按建议顺序阅读 Qt-3 实现并准备云端联调 | 等待真实网关闭环 |
 | Codex | 按 1A 分层架构和 2A 简化视觉推进 Qt 客户端 | `client/qt/`、Qt 测试、CMake 及交接文档 | Qt-3 Windows 7/7 已通过，等待真实云端联调 |
 | 另一个 AI | 暂未分配；不得修改当前任务文件 | 暂不修改 | 待分配 |
 
@@ -79,7 +79,8 @@
 - [x] 从 `master@2f8a6c3` 创建 `feature/qt-username-auth` 并冻结本阶段文件和测试范围
 - [x] 实现 `AuthPage → AuthController → UserApi → ProtobufHttpClient` 最小闭环
 - [x] 覆盖成功、失败、空输入、长度/字符边界、密码不一致、重复点击和失败不污染 Session
-- [x] 完成 Windows `--fresh` 干净构建、全量编译和 CTest 7/7
+- [x] 完成 Windows `--fresh` 干净构建、全量编译和 CTest 7/7；用户再次复验 7/7、0 失败
+- [ ] 补齐正式用户服务实例的 Etcd 自注册并完成对应 Linux 验收
 - [ ] 完成云端真实注册、重复注册、错误密码和正确登录联调
 
 范围边界：
@@ -105,6 +106,8 @@
 - `AuthController` 统一执行本地校验、busy 单请求门禁和内存 Session 更新，异步回调用 `QPointer` 防止访问已销毁控制器
 - `AuthPage` 复用一套 Widgets 表单，通过模式状态控制确认密码、按钮文字、提示和禁用状态
 - Windows Qt 6.8.3 + MSVC 2022 已完成干净配置、全量构建和 CTest 7/7，9 份协议与客户端可执行文件一并验证
+- 用户于 2026-09-03 独立复验 CTest 7/7、0 失败、总耗时 1.86 秒；Windows 自动验收已关闭
+- 联调前核对发现 `services/user/src/main.cpp` 尚未像文件、语音、转发等正式入口一样持有 Etcd Registry；必须先补齐实例自注册，否则网关无法通过服务发现选择用户节点
 
 ## 最近完成任务：Qt-2 HTTP/Protobuf 基础
 
