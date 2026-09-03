@@ -133,7 +133,7 @@ bash scripts/linux/verify_project_brpc.sh
     --mysql_pool_count=4
 ```
 
-正式用户服务使用 ODB/MySQL 持久化注册数据：先预查询昵称，最终由数据库唯一索引解决并发竞态；密码使用 OpenSSL PBKDF2-HMAC-SHA256、独立随机盐和 600000 次迭代保存。已有 `user` 表需先执行 `scripts/sql/upgrade_user_password_hash.sql` 扩展密码列。实现边界与 Linux 验收步骤见 `docs/user-service-registration.md`。
+正式用户服务使用 ODB/MySQL 持久化注册数据：先预查询昵称，最终由数据库唯一索引解决并发竞态；密码使用 OpenSSL PBKDF2-HMAC-SHA256、独立随机盐和 600000 次迭代保存。全新环境使用 `scripts/sql/create_user_table.sql` 创建包含乐观锁版本列的当前表结构；已有 `user` 表只执行 `scripts/sql/upgrade_user_password_hash.sql` 扩展密码列。实现边界与 Linux 验收步骤见 `docs/user-service-registration.md`。
 
 当前 Windows 环境若尚未安装 CMake，可以临时使用 MinGW 验证最小程序：
 

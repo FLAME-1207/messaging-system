@@ -81,6 +81,9 @@
 - [x] 覆盖成功、失败、空输入、长度/字符边界、密码不一致、重复点击和失败不污染 Session
 - [x] 完成 Windows `--fresh` 干净构建、全量编译和 CTest 7/7；用户再次复验 7/7、0 失败
 - [x] 补齐正式用户服务实例的 Etcd 自注册，并在 Ubuntu 22.04 完成 CTest 240/240、0 失败回归
+- [x] 云端联调环境将占用 6379 的 Redis 5.0.14 安全备份并切换为 systemd 管理的 6.0.16，12 个既有 Key 完整保留
+- [x] 根据当前 ODB 实体生成并核对生产表结构，补充无 `DROP TABLE` 的幂等 `create_user_table.sql`
+- [ ] 在云端创建 `im.user` 并核对乐观锁列、密码长度与唯一索引
 - [ ] 完成云端真实注册、重复注册、错误密码和正确登录联调
 
 范围边界：
@@ -112,6 +115,8 @@
 - `feature/qt-username-auth@6f555d3` 于 2026-09-03 在 Ubuntu 22.04 通过正式脚本完整回归：CTest 240/240、0 失败、总耗时 75.24 秒、退出码 0；标签为 brpc 104、config 8、es 9、etcd 3、gateway 21、odb 13、rabbitmq 3、redis 9
 - 首轮完整回归仅 `EsMessageIndexIntegrationTest.CreateUpsertAndSearchRoundTrip` 瞬时失败；设置 `IM_ES_HOST` 后该用例真实单跑 1/1 通过，未改代码再次执行正式脚本即 240/240，验收轮次无意外 Skip
 - 该回归确认自注册改动能够在完整 Linux 依赖环境编译并且既有行为未回退；真实 Etcd key 出现、网关发现以及 Qt 请求往返仍由下一步云端端到端联调验收
+- 云端运行依赖检查确认 MySQL、Etcd 和 Elasticsearch 7.17.21 健康；旧 Redis 5.0.14 占用 6379，经 `SAVE` 和独立 RDB 备份后切换到 Redis 6.0.16，`DBSIZE` 仍为 12
+- 生产 `im` 数据库尚未创建；ODB 现场生成的 SQL 含破坏性 `DROP TABLE`，因此项目另行提供只创建缺失 `user` 表的安全初始化脚本，待推送后在云端应用
 
 ## 最近完成任务：Qt-2 HTTP/Protobuf 基础
 

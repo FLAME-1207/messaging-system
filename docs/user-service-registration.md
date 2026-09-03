@@ -140,6 +140,18 @@ CREATE UNIQUE INDEX `nickname_i` ON `user` (`nickname`);
 
 ## 9. 已有数据库迁移与 Linux 验收
 
+全新环境先显式创建课程默认数据库，再执行与当前 ODB 实体一致、不会删除已有数据的初始化脚本：
+
+```bash
+mysql -h 127.0.0.1 -P 3306 -u im_test -p -e \
+  "CREATE DATABASE IF NOT EXISTS im CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+
+mysql -h 127.0.0.1 -P 3306 -u im_test -p im \
+  < scripts/sql/create_user_table.sql
+```
+
+初始化后应通过 `SHOW CREATE TABLE im.user` 核对 `version` 乐观锁列、`password VARCHAR(255)` 和三个唯一索引。ODB 单独生成的 `user.sql` 含有 `DROP TABLE IF EXISTS`，只用于测试或受控重建，不得直接作为生产初始化脚本执行。
+
 若 `im` 数据库已经有课程的 `user` 表，先确认备份与目标库，再执行：
 
 ```bash

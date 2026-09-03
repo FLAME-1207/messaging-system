@@ -52,16 +52,21 @@ private:
 ```sql
 CREATE TABLE `user` (
   `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `version` BIGINT UNSIGNED NOT NULL,
   `user_id` varchar(64) NOT NULL,
   `nickname` varchar(64) NULL,
   `description` varchar(64) NULL,
-  `password` varchar(64) NULL,
+  `password` varchar(255) NULL,
   `phone` varchar(64) NULL,
   `avatar_id` varchar(64) NULL,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `user_id`, UNIQUE KEY `nickname`, UNIQUE KEY `phone`
+  UNIQUE KEY `user_id_i` (`user_id`),
+  UNIQUE KEY `nickname_i` (`nickname`),
+  UNIQUE KEY `phone_i` (`phone`)
 ) ENGINE=InnoDB;
 ```
+
+`version` 是 `#pragma db object optimistic` 生成的乐观锁版本列；全新环境应执行 `scripts/sql/create_user_table.sql`，不能直接执行 ODB 生成且带有 `DROP TABLE` 的原始 SQL。已有课程旧表只按迁移说明升级，不用初始化脚本覆盖。
 
 ### 2.3 ODBFactory（`mysql.hpp`）——连接池
 
