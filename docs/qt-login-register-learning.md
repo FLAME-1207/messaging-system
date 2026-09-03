@@ -274,6 +274,14 @@ LoginWidget::clickSubmitBtn
 
 回答后再进入 Qt-3 实现，这样看代码时能先抓住状态和边界，而不是被控件语法淹没。
 
+## 11. 实现与自动验收记录
+
+Qt-3 客户端已按 `AuthPage → AuthController → UserApi → ProtobufHttpClient` 完成用户名注册和登录，新增 471 行非空生产 C++。Windows Qt 6.8.3 + MSVC 2022 已完成干净构建和 CTest 7/7，覆盖成功、失败、输入边界、重复提交和失败不污染 Session。
+
+真实联调前补齐了正式用户服务的 Etcd 自注册：服务监听成功后使用统一 `BuildServiceKey` 和 3 秒租约注册 `instance_name → access_host`，注册失败时停止服务并返回失败。该修复位于 `feature/qt-username-auth@6f555d3`，2026-09-03 在 Ubuntu 22.04 通过正式脚本 CTest 240/240、0 失败、总耗时 75.24 秒、退出码 0；标签统计为 brpc 104、config 8、es 9、etcd 3、gateway 21、odb 13、rabbitmq 3、redis 9。
+
+首轮完整回归曾有一项消息 Elasticsearch 集成测试瞬时失败；显式设置 `IM_ES_HOST` 后该用例真实单跑通过，未修改代码再次完整回归即全部通过。自动验收因此关闭，但它只证明客户端逻辑、自注册改动和服务器回归成立；真实用户服务是否出现在 Etcd、网关能否发现节点，以及 Windows Qt 是否完成注册/登录往返，仍需下一步端到端联调确认。
+
 ## 参考资料
 
 - [Qt 6.8 QLineEdit](https://doc.qt.io/qt-6.8/qlineedit.html)

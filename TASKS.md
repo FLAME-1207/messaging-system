@@ -6,15 +6,15 @@
 
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
-| 用户 | 已独立复验 Qt-3 Windows CTest 7/7 | 按建议顺序阅读 Qt-3 实现并准备云端联调 | 等待真实网关闭环 |
-| Codex | 补齐 Qt-3 真实联调所需的用户服务 Etcd 自注册 | `services/user/`、联调测试、CMake 及交接文档 | 最小注册修复实现与 Linux 验收中 |
+| 用户 | 已独立复验 Qt-3 Windows CTest 7/7 和 Linux CTest 240/240 | 准备运行云端用户服务、网关与 Windows Qt 客户端 | 等待真实网关闭环 |
+| Codex | 推进 Qt-3 云端真实用户名注册与登录联调 | 服务运行配置、联调诊断及交接文档 | 自注册前置修复已通过 Linux 回归 |
 | 另一个 AI | 暂未分配；不得修改当前任务文件 | 暂不修改 | 待分配 |
 
 ## 当前项目位置
 
 老师最终仓库包含网关、用户、好友、文件、语音、消息转发和消息存储 7 个服务。当前项目还没有进入这些服务的完整联调阶段，真实位置是：
 
-> 基础构建与 RPC 能力已验证，`base.proto`、用户、文件、语音、消息转发、消息存储、好友 RPC、WebSocket 通知协议、网关整理和 Qt 生成入口均已完成闭环；UUID/ID（CTest 83/83）、Etcd 注册发现（CTest 86/86）、brpc Channel 管理（CTest 89/89）、统一服务骨架（CTest 93/93）、可替换语音识别模拟服务（CTest 98/98）、文件存储服务（CTest 103/103）、三项独立数据层、用户服务 11 个 RPC（CTest 164/164）、1B + 2B 消息转发（CTest 173/173）、消息存储（CTest 192/192）、好友管理（CTest 216/216）与网关 1A + 2A（CTest 240/240）已通过 Linux 验收。Qt 完整路线冻结为 1A + 2A；Qt-0、Qt-1 与 Qt-2 均已在 Windows 验收。Qt-3 已在 `feature/qt-username-auth` 以 471 行新增非空生产 C++ 完成用户名登录/注册实现，并通过 Windows 干净构建和 CTest 7/7；尚待连接云端真实网关完成最终闭环。好友 1A + 2A 与网关 2B 保留在 `improve.md`。
+> 基础构建与 RPC 能力已验证，`base.proto`、用户、文件、语音、消息转发、消息存储、好友 RPC、WebSocket 通知协议、网关整理和 Qt 生成入口均已完成闭环；UUID/ID（CTest 83/83）、Etcd 注册发现（CTest 86/86）、brpc Channel 管理（CTest 89/89）、统一服务骨架（CTest 93/93）、可替换语音识别模拟服务（CTest 98/98）、文件存储服务（CTest 103/103）、三项独立数据层、用户服务 11 个 RPC（CTest 164/164）、1B + 2B 消息转发（CTest 173/173）、消息存储（CTest 192/192）、好友管理（CTest 216/216）与网关 1A + 2A（CTest 240/240）已通过 Linux 验收。Qt 完整路线冻结为 1A + 2A；Qt-0、Qt-1 与 Qt-2 均已在 Windows 验收。Qt-3 已在 `feature/qt-username-auth` 以 471 行新增非空生产 C++ 完成用户名登录/注册实现，并通过 Windows 干净构建和 CTest 7/7；正式用户服务的 Etcd 自注册前置修复也已在该分支通过 Linux CTest 240/240，尚待连接云端真实网关完成最终闭环。好友 1A + 2A 与网关 2B 保留在 `improve.md`。
 
 已经完成：
 
@@ -67,7 +67,7 @@
 - [ ] Qt 客户端逐业务闭环
 - [ ] 课程 7 个服务完整联调和 Docker 部署
 
-## 当前唯一任务：Qt-3 用户名登录与注册（Windows 验收完成）
+## 当前唯一任务：Qt-3 用户名登录与注册（自动验收完成，待真实联调）
 
 目标：在约 400～550 行手写生产代码内，用 1A 分层和 2A 简化视觉完成用户名登录/注册表单、输入校验、模式切换、重复提交保护、两条真实网关 API 与内存 Session；不提前实现手机号认证或 WebSocket。
 
@@ -80,7 +80,7 @@
 - [x] 实现 `AuthPage → AuthController → UserApi → ProtobufHttpClient` 最小闭环
 - [x] 覆盖成功、失败、空输入、长度/字符边界、密码不一致、重复点击和失败不污染 Session
 - [x] 完成 Windows `--fresh` 干净构建、全量编译和 CTest 7/7；用户再次复验 7/7、0 失败
-- [ ] 补齐正式用户服务实例的 Etcd 自注册并完成对应 Linux 验收（已实现，待服务器验证）
+- [x] 补齐正式用户服务实例的 Etcd 自注册，并在 Ubuntu 22.04 完成 CTest 240/240、0 失败回归
 - [ ] 完成云端真实注册、重复注册、错误密码和正确登录联调
 
 范围边界：
@@ -109,6 +109,9 @@
 - 用户于 2026-09-03 独立复验 CTest 7/7、0 失败、总耗时 1.86 秒；Windows 自动验收已关闭
 - 联调前核对发现 `services/user/src/main.cpp` 尚未像文件、语音、转发等正式入口一样持有 Etcd Registry；必须先补齐实例自注册，否则网关无法通过服务发现选择用户节点
 - 自注册修复冻结为 `services/user/src/main.cpp` 与用户服务链接关系：保留现有监听地址配置，复用公共 `Registry`、`BuildServiceKey`、3 秒租约和统一 `instance_name/access_host` 参数，不修改协议或认证语义
+- `feature/qt-username-auth@6f555d3` 于 2026-09-03 在 Ubuntu 22.04 通过正式脚本完整回归：CTest 240/240、0 失败、总耗时 75.24 秒、退出码 0；标签为 brpc 104、config 8、es 9、etcd 3、gateway 21、odb 13、rabbitmq 3、redis 9
+- 首轮完整回归仅 `EsMessageIndexIntegrationTest.CreateUpsertAndSearchRoundTrip` 瞬时失败；设置 `IM_ES_HOST` 后该用例真实单跑 1/1 通过，未改代码再次执行正式脚本即 240/240，验收轮次无意外 Skip
+- 该回归确认自注册改动能够在完整 Linux 依赖环境编译并且既有行为未回退；真实 Etcd key 出现、网关发现以及 Qt 请求往返仍由下一步云端端到端联调验收
 
 ## 最近完成任务：Qt-2 HTTP/Protobuf 基础
 
