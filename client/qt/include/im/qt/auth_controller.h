@@ -25,6 +25,7 @@ public:
     [[nodiscard]] const QString& sessionId() const;
 
     void toggleMode();
+    void invalidateSession(QString message);
     void submit(const QString& nickname,
                 const QString& password,
                 const QString& confirmation = {});

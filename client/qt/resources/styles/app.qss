@@ -99,3 +99,22 @@ QLabel#websocketEndpointValue {
 QLabel#nextStageHint {
     color: #687487;
 }
+
+QLabel#realtimeStatusLabel {
+    color: #2d7a46;
+    font-weight: 600;
+    min-height: 24px;
+}
+
+QLabel#realtimeStatusLabel[error="true"] {
+    color: #b42318;
+}
+
+QPushButton#realtimeRetryButton {
+    min-height: 34px;
+    padding: 0 18px;
+    color: #ffffff;
+    background: #1769aa;
+    border: 0;
+    border-radius: 6px;
+}

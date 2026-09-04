@@ -154,11 +154,11 @@ ui         Widgets 页面和用户交互
 
 - [x] 通过 `docs/qt-websocket-auth-learning.md` 核对三层成功、首帧协议、连接状态机、代次与 Session 断线语义。
 - [x] 补装并验证 Qt 6.8.3 MSVC 2022 64-bit 的 Qt WebSockets 组件。
-- [ ] 实现 WebSocket 建连、首帧鉴权和显式连接状态机。
-- [ ] 解析并验证 `ClientAuthenticationRsp`，鉴权成功后才允许业务通知。
-- [ ] 学习 `QWebSocket`、`QTimer` 和异步状态机。
-- [ ] 验收：成功/失败、5 秒超时、文本/畸形帧、重复响应、鉴权前通知和断线注销。
-- [ ] 明确不做：暂不应用五类业务通知，不伪装成透明无损重连。
+- [x] 实现 WebSocket 建连、首帧鉴权和显式连接状态机。
+- [x] 解析并验证 `ClientAuthenticationRsp`，鉴权成功后才允许业务通知。
+- [x] 学习 `QWebSocket`、`QTimer` 和异步状态机。
+- [x] 验收：成功/失败、5 秒生产超时、文本/畸形帧、重复终止、鉴权前通知和断线注销；Windows CTest 9/9 通过。
+- [x] 明确不做：暂不应用五类业务通知，不伪装成透明无损重连。
 
 #### Qt-5：个人资料只读（预计 350～500 行生产代码）
 

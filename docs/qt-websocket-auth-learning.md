@@ -1,6 +1,6 @@
 # Qt-4 WebSocket 建连与首帧鉴权学习说明
 
-> 阶段状态：学习门槛与 Qt WebSockets 6.8.3 环境验收已通过，Qt-4 已进入实现阶段。
+> 阶段状态：学习门槛、Qt WebSockets 6.8.3 环境验收、实现和 Windows CTest 9/9 已通过；剩余云端真实首帧联调。
 
 ## 1. 本阶段到底要解决什么
 
@@ -223,6 +223,8 @@ Qt-3 的 `AuthController` 仍然只负责登录和内存 Session。WebSocket 层
 2026-09-04 用户已确认：`connected()` 之后仍需等待网关使用 Redis 校验 Session，并由客户端验证鉴权响应后才能进入 Ready；已经 Ready 的当前连接断开时，网关会删除 Redis Session/Status，旧 Session 不能继续被当成有效在线身份，应返回登录页。还需保留的客户端检查是：鉴权响应必须能够反序列化、`request_id` 必须对应本次请求且 `success=true`。
 
 同日完成 Qt WebSockets 6.8.3 安装验收并冻结实现范围：生产代码只增加可替换 transport、显式鉴权状态机、概览页状态展示与现有认证状态清理；测试覆盖 fake 状态机和真实本地 WebSocket 往返。鉴权前失败只提供人工重试，Ready 后断线才清除本地 Session 并返回登录。
+
+实现落在 `feature/qt-websocket-auth`：生产超时保持 5 秒，测试用可注入短超时验证边界；每次连接递增代次，错误与断开只完成一次。Windows Qt 6.8.3 + MSVC 19.44 已完成 `--fresh` 配置、完整构建和 CTest 9/9，本地 `QWebSocketServer` 的真实握手与二进制往返通过。服务端和公共协议没有修改，最终仅待通过 SSH 隧道验证云端真实 Ready 与断线返回登录。
 
 ## 参考资料
 

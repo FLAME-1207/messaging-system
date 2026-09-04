@@ -3,6 +3,8 @@
 #include "im/qt/auth_controller.h"
 #include "im/qt/protobuf_http_client.h"
 #include "im/qt/qt_http_transport.h"
+#include "im/qt/qt_websocket_transport.h"
+#include "im/qt/realtime_controller.h"
 #include "im/qt/user_api.h"
 
 #include <QApplication>
@@ -25,7 +27,7 @@ void ApplyClientStyle(QApplication& application) {
 int main(int argc, char* argv[]) {
     QApplication application(argc, argv);
     QApplication::setApplicationName(QStringLiteral("im_qt_client"));
-    QApplication::setApplicationVersion(QStringLiteral("0.3"));
+    QApplication::setApplicationVersion(QStringLiteral("0.4"));
 
     QString error_message;
     const auto config = im::qt::AppConfig::fromArguments(
@@ -42,7 +44,9 @@ int main(int argc, char* argv[]) {
     im::qt::ProtobufHttpClient httpClient(config->httpBaseUrl(), &transport);
     im::qt::UserApi userApi(&httpClient);
     im::qt::AuthController authController(&userApi);
-    im::qt::AppWindow window(*config, &authController);
+    im::qt::QtWebSocketTransport websocketTransport;
+    im::qt::RealtimeController realtimeController(&websocketTransport);
+    im::qt::AppWindow window(*config, &authController, &realtimeController);
     window.show();
     return application.exec();
-} // main：创建 QApplication、校验地址配置、显示主窗口并进入 Qt 事件循环
+} // main：组装 HTTP 认证与 WebSocket 鉴权对象、显示主窗口并进入事件循环

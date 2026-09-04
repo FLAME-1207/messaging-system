@@ -1,10 +1,15 @@
+#include "gateway.qpb.h"
 #include "im/qt/app_config.h"
 #include "im/qt/app_window.h"
 #include "im/qt/auth_controller.h"
 #include "im/qt/auth_page.h"
 #include "im/qt/auth_service.h"
+#include "im/qt/realtime_controller.h"
+#include "im/qt/websocket_transport.h"
 
+#include <QLabel>
 #include <QLineEdit>
+#include <QProtobufSerializer>
 #include <QPushButton>
 #include <QSignalSpy>
 #include <QTest>
@@ -68,6 +73,50 @@ private:
     int _register_count = 0;
 };
 
+class FakeWebSocketTransport final : public im::qt::WebSocketTransport {
+public:
+    void open(const QUrl&, im::qt::WebSocketCallbacks callbacks) override {
+        _callbacks = std::move(callbacks);
+        ++_open_count;
+    } // open：保存窗口联调测试所需的当前连接回调
+
+    bool sendBinaryMessage(const QByteArray& message) override {
+        _message = message;
+        return true;
+    } // sendBinaryMessage：记录窗口触发的鉴权首帧并模拟发送成功
+
+    void close() override {
+    } // close：窗口联调 fake 无需真实关闭套接字
+
+    void authenticateSuccessfully() {
+        _callbacks.connected();
+        bite_im::ClientAuthenticationReq request;
+        QProtobufSerializer serializer;
+        request.deserialize(&serializer, _message);
+        bite_im::ClientAuthenticationRsp response;
+        response.setRequestId(request.requestId());
+        response.setSuccess(true);
+        _callbacks.binaryMessageReceived(response.serialize(&serializer));
+    } // authenticateSuccessfully：根据客户端请求号构造匹配的成功鉴权响应
+
+    void disconnect() {
+        _callbacks.disconnected();
+    } // disconnect：模拟已经 Ready 的网关连接断开
+
+    void failConnection() {
+        _callbacks.errorOccurred(QStringLiteral("连接被拒绝"));
+    } // failConnection：模拟鉴权前的网络连接失败
+
+    [[nodiscard]] int openCount() const {
+        return _open_count;
+    } // openCount：返回窗口登录后实际发起的 WebSocket 连接次数
+
+private:
+    im::qt::WebSocketCallbacks _callbacks;
+    QByteArray _message;
+    int _open_count = 0;
+};
+
 class AuthFlowTest final : public QObject {
     Q_OBJECT
 
@@ -78,6 +127,7 @@ private slots:
     void registrationReturnsToLoginWithoutSession();
     void pageReflectsModeBusyAndRegistrationCompletion();
     void windowShowsOverviewAfterLogin();
+    void windowAuthenticatesRealtimeAndReturnsAfterDisconnect();
 };
 
 void AuthFlowTest::rejectsInvalidInputWithoutCallingService() {
@@ -205,6 +255,42 @@ void AuthFlowTest::windowShowsOverviewAfterLogin() {
     QCOMPARE(window.currentPageIndex(), 1);
     QCOMPARE(controller.sessionId(), QStringLiteral("session-id"));
 } // windowShowsOverviewAfterLogin：验证登录成功信号驱动主窗口进入概览页
+
+void AuthFlowTest::windowAuthenticatesRealtimeAndReturnsAfterDisconnect() {
+    FakeAuthService service;
+    FakeWebSocketTransport transport;
+    im::qt::AuthController auth_controller(&service);
+    im::qt::RealtimeController realtime_controller(&transport, 1000);
+    im::qt::AppWindow window(
+        im::qt::AppConfig::defaults(), &auth_controller, &realtime_controller);
+    auto* status =
+        window.findChild<QLabel*>(QStringLiteral("realtimeStatusLabel"));
+    auto* retry =
+        window.findChild<QPushButton*>(QStringLiteral("realtimeRetryButton"));
+    QVERIFY(status != nullptr);
+    QVERIFY(retry != nullptr);
+
+    auth_controller.submit(QStringLiteral("alice"), QStringLiteral("abc123"));
+    service.completeLogin(QStringLiteral("session-id"));
+    QCOMPARE(window.currentPageIndex(), 1);
+    QCOMPARE(transport.openCount(), 1);
+    QCOMPARE(status->text(), QStringLiteral("正在连接实时服务……"));
+
+    transport.failConnection();
+    QVERIFY(!retry->isHidden());
+    retry->click();
+    QCOMPARE(transport.openCount(), 2);
+
+    transport.authenticateSuccessfully();
+    QCOMPARE(realtime_controller.state(),
+             im::qt::RealtimeController::State::Ready);
+    QCOMPARE(status->text(), QStringLiteral("实时连接已就绪"));
+
+    transport.disconnect();
+    QCOMPARE(window.currentPageIndex(), 0);
+    QVERIFY(auth_controller.sessionId().isEmpty());
+    QVERIFY(auth_controller.messageIsError());
+} // windowAuthenticatesRealtimeAndReturnsAfterDisconnect：验证登录接线、Ready 展示和断线返回登录闭环
 
 } // namespace
 

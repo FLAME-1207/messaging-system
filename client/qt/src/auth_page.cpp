@@ -89,6 +89,8 @@ AuthPage::AuthPage(AuthController* controller, QWidget* parent)
                 this, &AuthPage::refresh);
         connect(_controller, &AuthController::registrationSucceeded,
                 this, &AuthPage::clearPasswords);
+        connect(_controller, &AuthController::authenticated,
+                this, &AuthPage::clearPasswords);
     }
     refresh();
 } // AuthPage：创建登录注册共用表单并连接用户动作与控制器状态

@@ -53,6 +53,14 @@ void AuthController::toggleMode() {
     emit stateChanged();
 } // toggleMode：在空闲时切换登录注册模式并清理旧提示
 
+void AuthController::invalidateSession(QString message) {
+    _session_id.clear();
+    _mode = Mode::Login;
+    _message = std::move(message);
+    _message_is_error = true;
+    emit stateChanged();
+} // invalidateSession：清除已失效的内存 Session 并恢复带错误提示的登录状态
+
 void AuthController::submit(const QString& nickname,
                             const QString& password,
                             const QString& confirmation) {

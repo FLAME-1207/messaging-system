@@ -80,8 +80,9 @@
 - [x] 用户回答学习说明末尾两个确认问题，理解连接成功不等于鉴权 Ready，以及 Ready 后断线的 Session 清理语义
 - [x] 补装并验证 Qt 6.8.3 MSVC 2022 64-bit 的 Qt WebSockets 组件（DLL、CMake config 均为 6.8.3）
 - [x] 冻结约 400～550 行生产代码、测试和排除项，再从当前 `master` 创建功能分支
-- [ ] 实现 `QWebSocket transport → 鉴权状态机 → AppWindow 状态展示` 最小闭环
-- [ ] 完成 Windows 干净构建/CTest 与云端真实首帧鉴权
+- [x] 实现 `QWebSocket transport → 鉴权状态机 → AppWindow 状态展示` 最小闭环
+- [x] 完成 Windows 干净构建/CTest 与本地真实 WebSocket 往返
+- [ ] 完成云端真实首帧鉴权与 Ready 后断线返回登录联调
 
 审计结论：
 
@@ -93,6 +94,16 @@
 - 冻结生产文件：新增 `websocket_transport`、`qt_websocket_transport`、`realtime_controller`，修改 `AuthController`、`AppWindow`、`main`、CMake 与 QSS；测试新增状态机 fake 与本地 `QWebSocketServer` 往返，并更新窗口/认证测试
 - 鉴权前失败保留 Session 且只提供人工重试；鉴权请求发出后的断线仍标记为结果不确定，不宣称 Session 有效；Ready 后断线清空本地 Session 并返回登录页
 - 明确排除：不解析五类 `NotifyMessage`，不实现自动重连、Session 持久化、TTL/续约、好友/会话/聊天页面，也不修改服务端或公共协议
+
+### 2026-09-04 - Codex - Qt-4 实现与 Windows 验收
+
+- 分支：`feature/qt-websocket-auth`，从包含范围冻结提交 `master@98ff309` 创建；受保护文件 `myrealize.md` 未读取、未修改、未暂存
+- 分层实现：`WebSocketTransport` 隔离测试接口，`QtWebSocketTransport` 只适配 `QWebSocket`，`RealtimeController` 负责五态、Protobuf 首帧、request_id、5 秒超时和连接代次，`AppWindow` 只展示状态并触发人工重试
+- 状态语义：握手成功只进入 `Authenticating`；响应可解析、请求号匹配且 `success=true` 后才 Ready；鉴权前失败保留 Session，Ready 后断开清空本地 Session 并返回登录
+- 范围统计：新增/修改约 500 行手写生产 C++、CMake 与 QSS，仍位于冻结的 400～550 行预算内；Ready 后二进制帧只原样转交，不解析五类通知
+- 自动测试：状态机 fake 覆盖空 Session、发送失败、畸形帧、错请求号、业务失败、文本帧、20ms 测试超时、迟到旧回调、重复终止、Ready 后通知与断线；本地 `QWebSocketServer` 覆盖真实握手、`/ws` 路径、二进制往返和正常关闭
+- Windows 验收：Qt 6.8.3 + MSVC 19.44 执行 `scripts/windows/verify_qt_client.ps1 -BuildDir D:\im-qt-build\qt-websocket-auth -BuildJobs 2`，`--fresh` 配置、完整构建和 CTest 9/9 通过，9 份 Qt Protobuf 源码及客户端 EXE 均生成
+- 服务端与 canonical 协议未修改，因此不重复运行 Ubuntu CTest 240/240；剩余唯一验收是复用 SSH 隧道完成云端真实首帧鉴权及 Ready 断线行为
 
 ## 最近完成任务：Qt-3 用户名登录与注册
 
