@@ -6,15 +6,15 @@
 
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
-| 用户 | 已独立复验 Qt-3 Windows CTest 7/7 和 Linux CTest 240/240 | 准备运行云端用户服务、网关与 Windows Qt 客户端 | 等待真实网关闭环 |
-| Codex | 推进 Qt-3 云端真实用户名注册与登录联调 | 服务运行配置、联调诊断及交接文档 | 自注册前置修复已通过 Linux 回归 |
+| 用户 | 已独立复验 Qt-3 Windows CTest 7/7、Linux CTest 240/240 和云端真实认证 | 等待 Qt-4 学习说明 | Qt-3 验收通过 |
+| Codex | Qt-3 已闭环，下一步准备 Qt-4 WebSocket 鉴权 | Qt-4 学习说明与后续冻结范围 | 等待用户进入下一步 |
 | 另一个 AI | 暂未分配；不得修改当前任务文件 | 暂不修改 | 待分配 |
 
 ## 当前项目位置
 
 老师最终仓库包含网关、用户、好友、文件、语音、消息转发和消息存储 7 个服务。当前项目还没有进入这些服务的完整联调阶段，真实位置是：
 
-> 基础构建与 RPC 能力已验证，`base.proto`、用户、文件、语音、消息转发、消息存储、好友 RPC、WebSocket 通知协议、网关整理和 Qt 生成入口均已完成闭环；UUID/ID（CTest 83/83）、Etcd 注册发现（CTest 86/86）、brpc Channel 管理（CTest 89/89）、统一服务骨架（CTest 93/93）、可替换语音识别模拟服务（CTest 98/98）、文件存储服务（CTest 103/103）、三项独立数据层、用户服务 11 个 RPC（CTest 164/164）、1B + 2B 消息转发（CTest 173/173）、消息存储（CTest 192/192）、好友管理（CTest 216/216）与网关 1A + 2A（CTest 240/240）已通过 Linux 验收。Qt 完整路线冻结为 1A + 2A；Qt-0、Qt-1 与 Qt-2 均已在 Windows 验收。Qt-3 已在 `feature/qt-username-auth` 以 471 行新增非空生产 C++ 完成用户名登录/注册实现，并通过 Windows 干净构建和 CTest 7/7；正式用户服务的 Etcd 自注册前置修复也已在该分支通过 Linux CTest 240/240，尚待连接云端真实网关完成最终闭环。好友 1A + 2A 与网关 2B 保留在 `improve.md`。
+> 基础构建与 RPC 能力已验证，`base.proto`、用户、文件、语音、消息转发、消息存储、好友 RPC、WebSocket 通知协议、网关整理和 Qt 生成入口均已完成闭环；UUID/ID（CTest 83/83）、Etcd 注册发现（CTest 86/86）、brpc Channel 管理（CTest 89/89）、统一服务骨架（CTest 93/93）、可替换语音识别模拟服务（CTest 98/98）、文件存储服务（CTest 103/103）、三项独立数据层、用户服务 11 个 RPC（CTest 164/164）、1B + 2B 消息转发（CTest 173/173）、消息存储（CTest 192/192）、好友管理（CTest 216/216）与网关 1A + 2A（CTest 240/240）已通过 Linux 验收。Qt 完整路线冻结为 1A + 2A；Qt-0、Qt-1 与 Qt-2 均已在 Windows 验收。Qt-3 以 471 行新增非空生产 C++ 完成用户名登录/注册实现，通过 Windows 干净构建 CTest 7/7、Linux CTest 240/240 和云端真实网关端到端联调；下一唯一任务是 Qt-4 WebSocket 建连与首帧鉴权。好友 1A + 2A 与网关 2B 保留在 `improve.md`。
 
 已经完成：
 
@@ -67,7 +67,13 @@
 - [ ] Qt 客户端逐业务闭环
 - [ ] 课程 7 个服务完整联调和 Docker 部署
 
-## 当前唯一任务：Qt-3 用户名登录与注册（自动验收完成，待真实联调）
+## 当前唯一任务：Qt-4 WebSocket 建连与首帧鉴权（尚未开始）
+
+目标：在约 400～550 行手写生产代码内，使用 Qt WebSockets 建立可测试连接状态机，以 Qt-3 保存的 Session 完成 `/ws` 首帧鉴权；先补学习说明并等待用户理解确认，不提前实现自动重连、好友通知或消息页面。
+
+当前状态：等待用户确认进入 Qt-4；尚未编写学习说明、生产代码或测试。
+
+## 最近完成任务：Qt-3 用户名登录与注册
 
 目标：在约 400～550 行手写生产代码内，用 1A 分层和 2A 简化视觉完成用户名登录/注册表单、输入校验、模式切换、重复提交保护、两条真实网关 API 与内存 Session；不提前实现手机号认证或 WebSocket。
 
@@ -83,8 +89,8 @@
 - [x] 补齐正式用户服务实例的 Etcd 自注册，并在 Ubuntu 22.04 完成 CTest 240/240、0 失败回归
 - [x] 云端联调环境将占用 6379 的 Redis 5.0.14 安全备份并切换为 systemd 管理的 6.0.16，12 个既有 Key 完整保留
 - [x] 根据当前 ODB 实体生成并核对生产表结构，补充无 `DROP TABLE` 的幂等 `create_user_table.sql`
-- [ ] 在云端创建 `im.user` 并核对乐观锁列、密码长度与唯一索引
-- [ ] 完成云端真实注册、重复注册、错误密码和正确登录联调
+- [x] 在云端创建 `im.user` 并核对乐观锁列、密码长度与唯一索引
+- [x] 完成云端真实注册、重复注册、错误密码和正确登录联调
 
 范围边界：
 
@@ -100,7 +106,7 @@
 - Qt 客户端提前校验只改善体验，服务器验证仍是安全边界
 - busy 状态确保同一时刻只有一个认证请求在途，避免乱序结果覆盖有效状态
 - 继续使用 Qt-2 的异步 callback 和统一错误，不嵌套 `QEventLoop::exec()` 阻塞 GUI
-- 自动测试使用 fake API 保证确定性，完成后仍需云端真实网关联调
+- 自动测试使用 fake API 保证确定性，并由云端真实网关联调补充端到端证据
 
 实现结论：
 
@@ -114,9 +120,12 @@
 - 自注册修复冻结为 `services/user/src/main.cpp` 与用户服务链接关系：保留现有监听地址配置，复用公共 `Registry`、`BuildServiceKey`、3 秒租约和统一 `instance_name/access_host` 参数，不修改协议或认证语义
 - `feature/qt-username-auth@6f555d3` 于 2026-09-03 在 Ubuntu 22.04 通过正式脚本完整回归：CTest 240/240、0 失败、总耗时 75.24 秒、退出码 0；标签为 brpc 104、config 8、es 9、etcd 3、gateway 21、odb 13、rabbitmq 3、redis 9
 - 首轮完整回归仅 `EsMessageIndexIntegrationTest.CreateUpsertAndSearchRoundTrip` 瞬时失败；设置 `IM_ES_HOST` 后该用例真实单跑 1/1 通过，未改代码再次执行正式脚本即 240/240，验收轮次无意外 Skip
-- 该回归确认自注册改动能够在完整 Linux 依赖环境编译并且既有行为未回退；真实 Etcd key 出现、网关发现以及 Qt 请求往返仍由下一步云端端到端联调验收
+- 该回归确认自注册改动能够在完整 Linux 依赖环境编译并且既有行为未回退；随后云端端到端联调已确认真实 Etcd key、网关发现和 Qt 请求往返
 - 云端运行依赖检查确认 MySQL、Etcd 和 Elasticsearch 7.17.21 健康；旧 Redis 5.0.14 占用 6379，经 `SAVE` 和独立 RDB 备份后切换到 Redis 6.0.16，`DBSIZE` 仍为 12
-- 生产 `im` 数据库尚未创建；ODB 现场生成的 SQL 含破坏性 `DROP TABLE`，因此项目另行提供只创建缺失 `user` 表的安全初始化脚本，待推送后在云端应用
+- 云端使用无 `DROP TABLE` 的幂等脚本创建 `im.user`，实表包含 ODB 乐观锁 `version`、`varchar(255)` 密码列以及 `user_id_i`、`nickname_i`、`phone_i` 三个唯一索引
+- 2026-09-04 以 `feature/qt-auth-integration@9e64db4` 完成真实联调：用户服务注册 `/service/user_service/instance-1 → 127.0.0.1:8000`，网关成功发现节点，Windows Qt 经 SSH 隧道访问本地映射的 9000/9001
+- 成功路径为新用户名注册后切回登录页、正确密码登录后进入 Overview；失败路径为重复注册提示用户名已存在、错误密码登录留在登录页
+- 登录前 Redis `DBSIZE=12`，登录后为 14，符合新增一条 `session_id → user_id` 与一条用户在线状态记录；检查过程未输出 Session、密码或请求正文
 
 ## 最近完成任务：Qt-2 HTTP/Protobuf 基础
 
@@ -812,7 +821,7 @@
 
 #### Qt 里程碑 B：用户首个纵向闭环
 
-- [ ] Qt-3 用户名登录与注册（预计 400～550 行）
+- [x] Qt-3 用户名登录与注册（471 行生产代码，Windows CTest 7/7、Linux CTest 240/240、云端真实联调通过）
 - [ ] Qt-4 WebSocket 建连与鉴权状态机（预计 400～550 行）
 - [ ] Qt-5 个人资料只读，关闭首条真实纵向链路（预计 350～500 行）
 - [ ] Qt-6 手机号验证码、注册与登录（预计 450～600 行）
@@ -857,6 +866,18 @@
 ## 任务交接记录
 
 每次交接追加：日期、负责人、分支、修改文件、验证命令、结果和剩余问题。禁止只写“已完成”。
+
+### 2026-09-04 - 用户/Codex - Qt-3 云端真实认证闭环
+
+- 分支与提交：云端和 Windows 联调使用 `feature/qt-auth-integration@9e64db4`；Qt-3 生产实现基线为 `c52c729`，用户服务 Etcd 自注册修复为 `6f555d3`
+- 数据初始化：云端全新 `im` 库应用 `scripts/sql/create_user_table.sql`，`SHOW CREATE TABLE im.user` 核对 `version`、`password varchar(255)` 及三个唯一索引，初始用户数为 0
+- 运行链路：用户服务监听 `127.0.0.1:8000` 并注册到 Etcd，网关监听 HTTP 9000/WebSocket 9001 并发现用户节点；Windows Qt 通过 SSH 本地端口转发访问网关
+- 成功路径：新用户 `qt0904a` 注册成功并切回登录页；正确密码登录成功、保存非空 Session 并切换到 Overview
+- 失败路径：同一用户名重复注册显示“用户名已存在”；错误密码显示“用户名或密码错误”，页面与认证状态未被污染
+- Redis 证据：登录前 `DBSIZE=12`，登录后 `DBSIZE=14`，符合 Session 映射与在线状态各新增一条；全程未输出密码或 Session 内容
+- 自动验收：Windows Qt 6.8.3 + MSVC 2022 CTest 7/7；Ubuntu 22.04 正式脚本 CTest 240/240、0 失败、75.24 秒、退出码 0且无意外 Skip
+- 本轮仅把真实联调结果补入文档，没有修改 C++、CMake 或公共协议，因此不重复运行已经通过的自动化测试；保护文件 `myrealize.md` 未读取、未修改、未暂存、未提交
+- 阶段结论：Qt-3 三层验收关闭；下一唯一任务为 Qt-4 WebSocket 建连与首帧鉴权，先写学习说明并等待用户理解确认
 
 ### 2026-08-26 - Codex - Qt-1 工程骨架 Windows 验收
 

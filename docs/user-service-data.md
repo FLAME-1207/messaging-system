@@ -66,7 +66,7 @@ CREATE TABLE `user` (
 ) ENGINE=InnoDB;
 ```
 
-`version` 是 `#pragma db object optimistic` 生成的乐观锁版本列；全新环境应执行 `scripts/sql/create_user_table.sql`，不能直接执行 ODB 生成且带有 `DROP TABLE` 的原始 SQL。已有课程旧表只按迁移说明升级，不用初始化脚本覆盖。
+`version` 是 `#pragma db object optimistic` 生成的乐观锁版本列；全新环境应执行 `scripts/sql/create_user_table.sql`，不能直接执行 ODB 生成且带有 `DROP TABLE` 的原始 SQL。已有课程旧表只按迁移说明升级，不用初始化脚本覆盖。2026-09-04 云端全新 `im` 库已应用该安全脚本，并通过 `SHOW CREATE TABLE` 核对上述列、长度和三个唯一索引；随后真实用户名注册与登录成功。
 
 ### 2.3 ODBFactory（`mysql.hpp`）——连接池
 

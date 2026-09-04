@@ -280,7 +280,17 @@ Qt-3 客户端已按 `AuthPage → AuthController → UserApi → ProtobufHttpCl
 
 真实联调前补齐了正式用户服务的 Etcd 自注册：服务监听成功后使用统一 `BuildServiceKey` 和 3 秒租约注册 `instance_name → access_host`，注册失败时停止服务并返回失败。该修复位于 `feature/qt-username-auth@6f555d3`，2026-09-03 在 Ubuntu 22.04 通过正式脚本 CTest 240/240、0 失败、总耗时 75.24 秒、退出码 0；标签统计为 brpc 104、config 8、es 9、etcd 3、gateway 21、odb 13、rabbitmq 3、redis 9。
 
-首轮完整回归曾有一项消息 Elasticsearch 集成测试瞬时失败；显式设置 `IM_ES_HOST` 后该用例真实单跑通过，未修改代码再次完整回归即全部通过。自动验收因此关闭，但它只证明客户端逻辑、自注册改动和服务器回归成立；真实用户服务是否出现在 Etcd、网关能否发现节点，以及 Windows Qt 是否完成注册/登录往返，仍需下一步端到端联调确认。
+首轮完整回归曾有一项消息 Elasticsearch 集成测试瞬时失败；显式设置 `IM_ES_HOST` 后该用例真实单跑通过，未修改代码再次完整回归即全部通过。
+
+## 12. 云端真实联调记录
+
+2026-09-04 在 `feature/qt-auth-integration@9e64db4` 完成 Qt-3 端到端联调。云端依赖为 MySQL、Etcd、Elasticsearch 7.17.21 与 Redis 6.0.16；全新 `im.user` 使用无 `DROP TABLE` 的 `scripts/sql/create_user_table.sql` 创建，实表核对了 ODB 乐观锁 `version`、`varchar(255)` 密码列以及 `user_id_i`、`nickname_i`、`phone_i` 三个唯一索引。
+
+用户服务监听 `127.0.0.1:8000`，并注册 `/service/user_service/instance-1 → 127.0.0.1:8000`；网关监听 HTTP 9000 和 WebSocket 9001，成功收到用户节点上线通知。Windows 通过 SSH 本地端口转发访问两条回环地址，避免把测试密码直接发送到公网明文 HTTP 端口。
+
+人工验收依次确认：新用户名注册成功并切回登录页；同一用户名重复注册提示已存在；错误密码登录失败且不跳页；正确密码登录后保存非空 Session 并进入 Overview。Redis 在登录前 `DBSIZE=12`、登录后 `DBSIZE=14`，与新增一条 `session_id → user_id` 映射和一条在线状态记录一致。核对过程未输出 Session、密码或完整请求正文。
+
+至此，Windows CTest 7/7 负责客户端确定性成功、失败与边界验证，Linux CTest 240/240 负责服务器完整回归，云端人工测试负责真实基础设施、Etcd 服务发现、网关转发和 Qt 往返验证，Qt-3 三层验收全部关闭。下一阶段为 Qt-4 WebSocket 建连与首帧鉴权。
 
 ## 参考资料
 
