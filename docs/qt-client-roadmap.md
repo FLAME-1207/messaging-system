@@ -153,7 +153,7 @@ ui         Widgets 页面和用户交互
 #### Qt-4：WebSocket 鉴权（预计 400～550 行生产代码）
 
 - [x] 通过 `docs/qt-websocket-auth-learning.md` 核对三层成功、首帧协议、连接状态机、代次与 Session 断线语义。
-- [ ] 补装并验证 Qt 6.8.3 MSVC 2022 64-bit 的 Qt WebSockets 组件。
+- [x] 补装并验证 Qt 6.8.3 MSVC 2022 64-bit 的 Qt WebSockets 组件。
 - [ ] 实现 WebSocket 建连、首帧鉴权和显式连接状态机。
 - [ ] 解析并验证 `ClientAuthenticationRsp`，鉴权成功后才允许业务通知。
 - [ ] 学习 `QWebSocket`、`QTimer` 和异步状态机。

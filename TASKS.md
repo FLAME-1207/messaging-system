@@ -6,8 +6,8 @@
 
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
-| 用户 | 为 Qt 6.8.3 MSVC 2022 64-bit 补装 Qt WebSockets | 本机 Qt 安装环境 | 等待环境验证 |
-| Codex | 核验 Qt WebSockets 组件并冻结 Qt-4 实现范围 | `TASKS.md`、Qt-4 后续功能分支 | 等待用户安装结果 |
+| 用户 | 阅读并复验 Qt-4 WebSocket 鉴权闭环 | Qt 客户端与云端联调 | 等待实现交接 |
+| Codex | 实现 Qt-4 WebSocket transport、鉴权状态机、界面接入与测试 | `client/qt/`、Windows Qt 验收脚本、Qt-4 文档 | 进行中 |
 | 另一个 AI | 暂未分配；不得修改当前任务文件 | 暂不修改 | 待分配 |
 
 ## 当前项目位置
@@ -67,7 +67,7 @@
 - [ ] Qt 客户端逐业务闭环
 - [ ] 课程 7 个服务完整联调和 Docker 部署
 
-## 当前唯一任务：Qt-4 WebSocket 建连与首帧鉴权（学习阶段）
+## 当前唯一任务：Qt-4 WebSocket 建连与首帧鉴权（实现阶段）
 
 目标：在约 400～550 行手写生产代码内，使用 Qt WebSockets 建立可测试连接状态机，以 Qt-3 保存的 Session 完成 `/ws` 首帧鉴权；先补学习说明并等待用户理解确认，不提前实现自动重连、好友通知或消息页面。
 
@@ -78,8 +78,8 @@
 - [x] 输出 `docs/qt-websocket-auth-learning.md`，讲清 HTTP/长连接区别、三层成功、状态机、代次和 Session 断线边界
 - [x] 确认当前 Qt 6.8.3 MSVC 2022 安装缺少 Qt WebSockets 组件，将补装作为编码前独立环境门槛
 - [x] 用户回答学习说明末尾两个确认问题，理解连接成功不等于鉴权 Ready，以及 Ready 后断线的 Session 清理语义
-- [ ] 补装并验证 Qt 6.8.3 MSVC 2022 64-bit 的 Qt WebSockets 组件
-- [ ] 冻结约 400～550 行生产代码、测试和排除项，再从当前 `master` 创建功能分支
+- [x] 补装并验证 Qt 6.8.3 MSVC 2022 64-bit 的 Qt WebSockets 组件（DLL、CMake config 均为 6.8.3）
+- [x] 冻结约 400～550 行生产代码、测试和排除项，再从当前 `master` 创建功能分支
 - [ ] 实现 `QWebSocket transport → 鉴权状态机 → AppWindow 状态展示` 最小闭环
 - [ ] 完成 Windows 干净构建/CTest 与云端真实首帧鉴权
 
@@ -89,7 +89,10 @@
 - 纯连接/握手失败时鉴权请求尚未被接受，可保留 Qt-3 Session 人工重试；鉴权请求发出后断开可能存在“服务端已接受但响应丢失”的竞态，不能宣称 Session 一定有效；Ready 后当前连接断开则必须退出在线状态
 - 沿用 1A 单连接所有权：新连接接管并关闭旧连接；客户端也使用连接代次忽略旧回调，防止迟到事件污染新状态
 - Qt-4 只转交 Ready 后的原始二进制通知，不解释五类业务载荷；自动重连、TTL/续约与离线补偿继续保留在 `improve.md`
-- 当前 `D:\Qt\6.8.3\msvc2022_64` 不包含 `Qt6WebSockets.dll` 或 `Qt6WebSocketsConfig.cmake`，现阶段不提前创建分支或伪写无法构建的代码
+- 环境门槛已通过：`D:\Qt\6.8.3\msvc2022_64` 中 `Qt6WebSockets.dll` 与 `Qt6WebSocketsConfig.cmake` 均存在，运行库版本为 6.8.3
+- 冻结生产文件：新增 `websocket_transport`、`qt_websocket_transport`、`realtime_controller`，修改 `AuthController`、`AppWindow`、`main`、CMake 与 QSS；测试新增状态机 fake 与本地 `QWebSocketServer` 往返，并更新窗口/认证测试
+- 鉴权前失败保留 Session 且只提供人工重试；鉴权请求发出后的断线仍标记为结果不确定，不宣称 Session 有效；Ready 后断线清空本地 Session 并返回登录页
+- 明确排除：不解析五类 `NotifyMessage`，不实现自动重连、Session 持久化、TTL/续约、好友/会话/聊天页面，也不修改服务端或公共协议
 
 ## 最近完成任务：Qt-3 用户名登录与注册
 

@@ -1,6 +1,6 @@
 # Qt-4 WebSocket 建连与首帧鉴权学习说明
 
-> 阶段状态：只读核对与学习说明。本文不代表 Qt-4 已编码完成；理解文末问题并补齐 Qt WebSockets 组件后，才创建功能分支。
+> 阶段状态：学习门槛与 Qt WebSockets 6.8.3 环境验收已通过，Qt-4 已进入实现阶段。
 
 ## 1. 本阶段到底要解决什么
 
@@ -93,7 +93,7 @@ find_package(Qt6 6.8 REQUIRED COMPONENTS WebSockets)
 target_link_libraries(... Qt6::WebSockets)
 ```
 
-当前机器尚未安装 `Qt6WebSockets.dll` 和 `Qt6WebSocketsConfig.cmake`。编码前需要使用 Qt MaintenanceTool 给 Qt 6.8.3 MSVC 2022 64-bit 补装 Qt WebSockets，这会作为独立环境步骤完成。
+2026-09-04 已使用 Qt MaintenanceTool 为 Qt 6.8.3 MSVC 2022 64-bit 补装 Qt WebSockets，并核对 `Qt6WebSockets.dll`、`Qt6WebSocketsConfig.cmake` 与 6.8.3 运行库版本，编码环境门槛已通过。
 
 ## 6. 为什么一定要有显式状态机
 
@@ -131,7 +131,7 @@ Disconnected → Connecting → Authenticating → Ready
 还要注意网关的关闭行为：
 
 - **连接或握手阶段失败**：鉴权请求还没有被网关接受，登录 Session 通常仍在；客户端可以保留 Session，让用户人工重试连接。
-- **已经发送鉴权请求但尚未收到响应时断开**：结果存在竞态——网关可能尚未接受，也可能已经登记成功但响应在途中丢失，并在关闭时清理了 Session。客户端应进入失败状态，允许人工重试或返回登录；不能宣称 Session 一定仍然有效。
+- **已经发送鉴权请求但尚未收到响应时断开**：结果存在竞态——网关可能尚未接受，也可能已经登记成功但响应在途中丢失，并在关闭时清理了 Session。客户端进入失败状态并允许人工重试，但不能宣称 Session 一定仍然有效，也不提供只清本地状态却无法同步 Redis 的伪退出路径。
 - **Ready 之后断开**：网关确认它是当前所有者后，会删除 Redis 中的 Session 与在线状态；客户端不能继续假装在线，也不能盲目用旧 Session 无限重连，应清除本地认证状态并返回登录页。
 - **同一账号在新客户端接管**：旧连接被关闭，旧客户端同样应退出实时在线状态。
 
@@ -158,7 +158,7 @@ QWebSocket
 - `WebSocketTransport`：抽象连接、发送和关闭事件，让测试可以注入 fake；
 - `QtWebSocketTransport`：只把 `QWebSocket` 信号转换为稳定事件，不解释 Session 或 Protobuf；
 - `RealtimeController`：保存连接状态，生成并核对鉴权请求，决定何时进入 Ready；
-- `AppWindow`：登录成功后启动连接，展示“连接中/鉴权中/已就绪/失败”，在鉴权完成前失败时提供人工重试与返回登录，在 Ready 后断线时返回登录。
+- `AppWindow`：登录成功后启动连接，展示“连接中/鉴权中/已就绪/失败”，在鉴权完成前失败时提供人工重试，在 Ready 后断线时清除本地 Session 并返回登录。
 
 Qt-3 的 `AuthController` 仍然只负责登录和内存 Session。WebSocket 层读取 Session，但不负责用户名密码。
 
@@ -216,11 +216,13 @@ Qt-3 的 `AuthController` 仍然只负责登录和内存 Session。WebSocket 层
 1. 为什么 `QWebSocket::connected()` 被触发后，还不能立刻把客户端标记为 `Ready`？
 2. 为什么纯连接/握手失败时通常还能保留 Session 人工重试，而 Ready 之后断线却应该返回登录页？
 
-回答后再安装 Qt WebSockets、冻结文件范围并创建 Qt-4 功能分支。
+回答、环境验收和范围冻结均已完成，随后从 `master@28b1726` 创建 Qt-4 功能分支。
 
 ## 13. 学习确认
 
 2026-09-04 用户已确认：`connected()` 之后仍需等待网关使用 Redis 校验 Session，并由客户端验证鉴权响应后才能进入 Ready；已经 Ready 的当前连接断开时，网关会删除 Redis Session/Status，旧 Session 不能继续被当成有效在线身份，应返回登录页。还需保留的客户端检查是：鉴权响应必须能够反序列化、`request_id` 必须对应本次请求且 `success=true`。
+
+同日完成 Qt WebSockets 6.8.3 安装验收并冻结实现范围：生产代码只增加可替换 transport、显式鉴权状态机、概览页状态展示与现有认证状态清理；测试覆盖 fake 状态机和真实本地 WebSocket 往返。鉴权前失败只提供人工重试，Ready 后断线才清除本地 Session 并返回登录。
 
 ## 参考资料
 
