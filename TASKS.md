@@ -6,8 +6,8 @@
 
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
-| 用户 | 学习 Qt-4 WebSocket 鉴权状态机并回答确认问题 | 不修改当前阶段文件 | 等待理解确认 |
-| Codex | 完成 Qt-4 课程链核对与零基础学习说明 | `docs/qt-websocket-auth-learning.md`、`TASKS.md`、路线入口 | 等待用户理解确认 |
+| 用户 | 为 Qt 6.8.3 MSVC 2022 64-bit 补装 Qt WebSockets | 本机 Qt 安装环境 | 等待环境验证 |
+| Codex | 核验 Qt WebSockets 组件并冻结 Qt-4 实现范围 | `TASKS.md`、Qt-4 后续功能分支 | 等待用户安装结果 |
 | 另一个 AI | 暂未分配；不得修改当前任务文件 | 暂不修改 | 待分配 |
 
 ## 当前项目位置
@@ -77,7 +77,7 @@
 - [x] 核对 Qt-3 `AuthController::sessionId()`、`authenticated` 信号、`AppWindow` 组装点与现有 CMake 依赖
 - [x] 输出 `docs/qt-websocket-auth-learning.md`，讲清 HTTP/长连接区别、三层成功、状态机、代次和 Session 断线边界
 - [x] 确认当前 Qt 6.8.3 MSVC 2022 安装缺少 Qt WebSockets 组件，将补装作为编码前独立环境门槛
-- [ ] 用户回答学习说明末尾两个确认问题
+- [x] 用户回答学习说明末尾两个确认问题，理解连接成功不等于鉴权 Ready，以及 Ready 后断线的 Session 清理语义
 - [ ] 补装并验证 Qt 6.8.3 MSVC 2022 64-bit 的 Qt WebSockets 组件
 - [ ] 冻结约 400～550 行生产代码、测试和排除项，再从当前 `master` 创建功能分支
 - [ ] 实现 `QWebSocket transport → 鉴权状态机 → AppWindow 状态展示` 最小闭环

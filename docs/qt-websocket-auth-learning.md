@@ -218,6 +218,10 @@ Qt-3 的 `AuthController` 仍然只负责登录和内存 Session。WebSocket 层
 
 回答后再安装 Qt WebSockets、冻结文件范围并创建 Qt-4 功能分支。
 
+## 13. 学习确认
+
+2026-09-04 用户已确认：`connected()` 之后仍需等待网关使用 Redis 校验 Session，并由客户端验证鉴权响应后才能进入 Ready；已经 Ready 的当前连接断开时，网关会删除 Redis Session/Status，旧 Session 不能继续被当成有效在线身份，应返回登录页。还需保留的客户端检查是：鉴权响应必须能够反序列化、`request_id` 必须对应本次请求且 `success=true`。
+
 ## 参考资料
 
 - [Qt 6.8 QWebSocket](https://doc.qt.io/qt-6.8/qwebsocket.html)
