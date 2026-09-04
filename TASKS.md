@@ -6,8 +6,8 @@
 
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
-| 用户 | 已独立复验 Qt-3 Windows CTest 7/7、Linux CTest 240/240 和云端真实认证 | 等待 Qt-4 学习说明 | Qt-3 验收通过 |
-| Codex | Qt-3 已闭环，下一步准备 Qt-4 WebSocket 鉴权 | Qt-4 学习说明与后续冻结范围 | 等待用户进入下一步 |
+| 用户 | 学习 Qt-4 WebSocket 鉴权状态机并回答确认问题 | 不修改当前阶段文件 | 等待理解确认 |
+| Codex | 完成 Qt-4 课程链核对与零基础学习说明 | `docs/qt-websocket-auth-learning.md`、`TASKS.md`、路线入口 | 等待用户理解确认 |
 | 另一个 AI | 暂未分配；不得修改当前任务文件 | 暂不修改 | 待分配 |
 
 ## 当前项目位置
@@ -67,11 +67,29 @@
 - [ ] Qt 客户端逐业务闭环
 - [ ] 课程 7 个服务完整联调和 Docker 部署
 
-## 当前唯一任务：Qt-4 WebSocket 建连与首帧鉴权（尚未开始）
+## 当前唯一任务：Qt-4 WebSocket 建连与首帧鉴权（学习阶段）
 
 目标：在约 400～550 行手写生产代码内，使用 Qt WebSockets 建立可测试连接状态机，以 Qt-3 保存的 Session 完成 `/ws` 首帧鉴权；先补学习说明并等待用户理解确认，不提前实现自动重连、好友通知或消息页面。
 
-当前状态：等待用户确认进入 Qt-4；尚未编写学习说明、生产代码或测试。
+当前推进状态：
+
+- [x] 只读核对老师固定提交 `0238559` 的 Qt `QWebSocket` 首帧行为、当前 canonical 鉴权协议和网关关闭语义
+- [x] 核对 Qt-3 `AuthController::sessionId()`、`authenticated` 信号、`AppWindow` 组装点与现有 CMake 依赖
+- [x] 输出 `docs/qt-websocket-auth-learning.md`，讲清 HTTP/长连接区别、三层成功、状态机、代次和 Session 断线边界
+- [x] 确认当前 Qt 6.8.3 MSVC 2022 安装缺少 Qt WebSockets 组件，将补装作为编码前独立环境门槛
+- [ ] 用户回答学习说明末尾两个确认问题
+- [ ] 补装并验证 Qt 6.8.3 MSVC 2022 64-bit 的 Qt WebSockets 组件
+- [ ] 冻结约 400～550 行生产代码、测试和排除项，再从当前 `master` 创建功能分支
+- [ ] 实现 `QWebSocket transport → 鉴权状态机 → AppWindow 状态展示` 最小闭环
+- [ ] 完成 Windows 干净构建/CTest 与云端真实首帧鉴权
+
+审计结论：
+
+- `connected()` 只代表网络和 WebSocket 握手完成；只有鉴权响应能解析、`request_id` 匹配且 `success=true` 才进入 Ready
+- 纯连接/握手失败时鉴权请求尚未被接受，可保留 Qt-3 Session 人工重试；鉴权请求发出后断开可能存在“服务端已接受但响应丢失”的竞态，不能宣称 Session 一定有效；Ready 后当前连接断开则必须退出在线状态
+- 沿用 1A 单连接所有权：新连接接管并关闭旧连接；客户端也使用连接代次忽略旧回调，防止迟到事件污染新状态
+- Qt-4 只转交 Ready 后的原始二进制通知，不解释五类业务载荷；自动重连、TTL/续约与离线补偿继续保留在 `improve.md`
+- 当前 `D:\Qt\6.8.3\msvc2022_64` 不包含 `Qt6WebSockets.dll` 或 `Qt6WebSocketsConfig.cmake`，现阶段不提前创建分支或伪写无法构建的代码
 
 ## 最近完成任务：Qt-3 用户名登录与注册
 

@@ -147,11 +147,13 @@ ui         Widgets 页面和用户交互
 - [x] 接入用户名登录、用户名注册两条真实网关 API，并只在内存保存 Session。
 - [x] 学习 Widgets 布局、输入控件、validator 和页面切换。
 - [x] 补齐正式用户服务 Etcd 自注册前置条件，并在 Ubuntu 22.04 完成 CTest 240/240 回归。
-- [ ] 验收：成功/失败、空输入、重复点击、失败不污染 Session，以及真实用户服务联调。
-- [ ] 明确不做：不保存密码或 Session，不提前实现手机号认证。
+- [x] 验收：成功/失败、空输入、重复点击、失败不污染 Session，以及真实用户服务联调。
+- [x] 明确不做：不保存密码或 Session，不提前实现手机号认证。
 
 #### Qt-4：WebSocket 鉴权（预计 400～550 行生产代码）
 
+- [x] 通过 `docs/qt-websocket-auth-learning.md` 核对三层成功、首帧协议、连接状态机、代次与 Session 断线语义。
+- [ ] 补装并验证 Qt 6.8.3 MSVC 2022 64-bit 的 Qt WebSockets 组件。
 - [ ] 实现 WebSocket 建连、首帧鉴权和显式连接状态机。
 - [ ] 解析并验证 `ClientAuthenticationRsp`，鉴权成功后才允许业务通知。
 - [ ] 学习 `QWebSocket`、`QTimer` 和异步状态机。
