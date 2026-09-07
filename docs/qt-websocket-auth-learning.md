@@ -1,6 +1,6 @@
 # Qt-4 WebSocket 建连与首帧鉴权学习说明
 
-> 阶段状态：学习门槛、Qt WebSockets 6.8.3 环境验收、实现和 Windows CTest 9/9 已通过；剩余云端真实首帧联调。
+> 阶段状态：学习门槛、Qt WebSockets 6.8.3 环境验收、实现、Windows CTest 9/9、本地真实 WebSocket 与云端真实首帧鉴权/断线清理均已通过。
 
 ## 1. 本阶段到底要解决什么
 
@@ -224,7 +224,9 @@ Qt-3 的 `AuthController` 仍然只负责登录和内存 Session。WebSocket 层
 
 同日完成 Qt WebSockets 6.8.3 安装验收并冻结实现范围：生产代码只增加可替换 transport、显式鉴权状态机、概览页状态展示与现有认证状态清理；测试覆盖 fake 状态机和真实本地 WebSocket 往返。鉴权前失败只提供人工重试，Ready 后断线才清除本地 Session 并返回登录。
 
-实现落在 `feature/qt-websocket-auth`：生产超时保持 5 秒，测试用可注入短超时验证边界；每次连接递增代次，错误与断开只完成一次。Windows Qt 6.8.3 + MSVC 19.44 已完成 `--fresh` 配置、完整构建和 CTest 9/9，本地 `QWebSocketServer` 的真实握手与二进制往返通过。服务端和公共协议没有修改，最终仅待通过 SSH 隧道验证云端真实 Ready 与断线返回登录。
+实现落在 `feature/qt-websocket-auth`：生产超时保持 5 秒，测试用可注入短超时验证边界；每次连接递增代次，错误与断开只完成一次。Windows Qt 6.8.3 + MSVC 19.44 已完成 `--fresh` 配置、完整构建和 CTest 9/9，本地 `QWebSocketServer` 的真实握手与二进制往返通过。
+
+2026-09-07 又通过 SSH 隧道完成云端真实验收：Qt 登录后发送二进制鉴权首帧，只有收到 request_id 匹配的成功响应才显示 Ready；保持网关运行并终止隧道后，客户端返回登录页，Redis `DBSIZE` 从 18 降至 16，证明网关普通连接关闭路径删除了 Session 与在线状态。直接 `Ctrl+C` 终止网关不会等价触发该连接级清理，相关优雅关停与无 TTL 残留风险已单独登记在 `improve.md`，不扩大 Qt-4 实现范围。
 
 ## 参考资料
 

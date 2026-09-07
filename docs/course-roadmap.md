@@ -84,9 +84,9 @@ Qt 客户端通过 HTTP 向网关发起请求，通过 WebSocket 接收通知；
 - 1B + 2B 好友管理、用户搜索、申请/关系/会话持久化及用户/最近消息组合 RPC。
 - 1A + 2A 网关、28 条 HTTP 路由、Redis Session 鉴权、六服务转发、单连接所有权与五类 WebSocket 通知。
 
-`InMemoryUserRepository` 现在只作为快速 RPC 测试替身；正式用户服务已经组装 `DatabaseFactory -> UserTable -> OdbUserRepository`，并接入 Elasticsearch 尽力同步、Redis B1 登录与验证码原子状态层、资料元数据、头像文件适配器和可替换模拟短信。消息转发服务已接入 ODB 会话成员、用户资料 brpc 读取与 RabbitMQ/AMQP-CPP 发布；消息存储服务已接入 RabbitMQ 消费、ODB/MySQL、Elasticsearch 与用户/文件 brpc 读取；好友服务已接入 ODB/MySQL、Elasticsearch 与用户/最近消息 brpc 读取；网关已接入 cpp-httplib、websocketpp、Redis、Etcd 与六个业务服务。真实短信 SDK 和可运行 Qt 客户端仍未接入。
+`InMemoryUserRepository` 现在只作为快速 RPC 测试替身；正式用户服务已经组装 `DatabaseFactory -> UserTable -> OdbUserRepository`，并接入 Elasticsearch 尽力同步、Redis B1 登录与验证码原子状态层、资料元数据、头像文件适配器和可替换模拟短信。消息转发服务已接入 ODB 会话成员、用户资料 brpc 读取与 RabbitMQ/AMQP-CPP 发布；消息存储服务已接入 RabbitMQ 消费、ODB/MySQL、Elasticsearch 与用户/文件 brpc 读取；好友服务已接入 ODB/MySQL、Elasticsearch 与用户/最近消息 brpc 读取；网关已接入 cpp-httplib、websocketpp、Redis、Etcd 与六个业务服务。Qt-0 至 Qt-4 已形成可运行客户端、HTTP/Protobuf 用户认证和 WebSocket 首帧鉴权闭环；真实短信 SDK 与其余 Qt 业务页面仍未接入。
 
-> 七个服务器服务已形成课程最小业务闭环；网关在 Ubuntu 22.04 通过 CTest 240/240，下一步核对 Qt 首个最小纵向链路。
+> 七个服务器服务已形成课程最小业务闭环；网关在 Ubuntu 22.04 通过 CTest 240/240，Qt-3/Qt-4 已通过云端真实网关联调，下一步完成 Qt-5 个人资料只读并关闭首条最小纵向链路。
 
 ## 7. 从当前状态继续执行的顺序
 
