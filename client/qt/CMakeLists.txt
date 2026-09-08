@@ -32,6 +32,8 @@ add_library(im_qt_client_core STATIC
     include/im/qt/client_error.h
     include/im/qt/http_transport.h
     include/im/qt/protobuf_http_client.h
+    include/im/qt/profile_controller.h
+    include/im/qt/profile_service.h
     include/im/qt/qt_http_transport.h
     include/im/qt/qt_websocket_transport.h
     include/im/qt/realtime_controller.h
@@ -42,6 +44,7 @@ add_library(im_qt_client_core STATIC
     src/auth_controller.cpp
     src/auth_page.cpp
     src/protobuf_http_client.cpp
+    src/profile_controller.cpp
     src/qt_http_transport.cpp
     src/qt_websocket_transport.cpp
     src/realtime_controller.cpp
@@ -84,5 +87,6 @@ if(BUILD_TESTING)
     add_im_qt_test(im_qt_user_api_test tests/user_api_test.cpp)
     add_im_qt_test(im_qt_auth_flow_test tests/auth_flow_test.cpp)
     add_im_qt_test(im_qt_realtime_controller_test tests/realtime_controller_test.cpp)
+    add_im_qt_test(im_qt_profile_controller_test tests/profile_controller_test.cpp)
     add_im_qt_test(im_qt_websocket_transport_test tests/websocket_transport_test.cpp)
 endif()

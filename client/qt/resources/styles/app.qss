@@ -85,6 +85,51 @@ QFrame#endpointRow {
     border-radius: 8px;
 }
 
+QFrame#profileCard {
+    background: #ffffff;
+    border: 1px solid #dce2ea;
+    border-radius: 10px;
+}
+
+QLabel#profileAvatarLabel {
+    border: 0;
+}
+
+QLabel#profileFieldName {
+    color: #687487;
+    font-weight: 600;
+}
+
+QLabel#profileNicknameLabel {
+    color: #14213d;
+    font-size: 18px;
+    font-weight: 600;
+}
+
+QLabel#profileUserIdLabel,
+QLabel#profileDescriptionLabel,
+QLabel#profilePhoneLabel {
+    color: #344054;
+}
+
+QLabel#profileStatusLabel {
+    color: #596579;
+    min-height: 24px;
+}
+
+QLabel#profileStatusLabel[error="true"] {
+    color: #b42318;
+}
+
+QPushButton#profileRetryButton {
+    min-height: 32px;
+    padding: 0 16px;
+    color: #ffffff;
+    background: #1769aa;
+    border: 0;
+    border-radius: 6px;
+}
+
 QLabel#endpointName {
     color: #4d596b;
     font-weight: 600;

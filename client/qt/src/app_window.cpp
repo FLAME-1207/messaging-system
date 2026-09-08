@@ -3,11 +3,16 @@
 #include "im/qt/app_config.h"
 #include "im/qt/auth_controller.h"
 #include "im/qt/auth_page.h"
+#include "im/qt/profile_controller.h"
 #include "im/qt/realtime_controller.h"
 
+#include <QColor>
 #include <QFrame>
+#include <QGridLayout>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QPainter>
+#include <QPixmap>
 #include <QPushButton>
 #include <QStackedWidget>
 #include <QStyle>
@@ -16,13 +21,36 @@
 
 namespace im::qt {
 
+namespace {
+
+QPixmap MakeDefaultAvatarPixmap() {
+    QPixmap pixmap(88, 88);
+    pixmap.fill(Qt::transparent);
+    QPainter painter(&pixmap);
+    painter.setRenderHint(QPainter::Antialiasing);
+    painter.setPen(Qt::NoPen);
+    painter.setBrush(QColor(QStringLiteral("#dce6f1")));
+    painter.drawEllipse(pixmap.rect());
+    painter.setPen(QColor(QStringLiteral("#52657a")));
+    QFont font = painter.font();
+    font.setPixelSize(34);
+    font.setBold(true);
+    painter.setFont(font);
+    painter.drawText(pixmap.rect(), Qt::AlignCenter, QStringLiteral("人"));
+    return pixmap;
+} // MakeDefaultAvatarPixmap：绘制无需外部资源的本地默认头像
+
+} // namespace
+
 AppWindow::AppWindow(const AppConfig& config,
                      AuthController* authController,
                      RealtimeController* realtimeController,
+                     ProfileController* profileController,
                      QWidget* parent)
     : QMainWindow(parent),
       _auth_controller(authController),
       _realtime_controller(realtimeController),
+      _profile_controller(profileController),
       _websocket_url(config.websocketUrl()),
       _pages(new QStackedWidget(this)) {
     setObjectName(QStringLiteral("appWindow"));
@@ -38,6 +66,9 @@ AppWindow::AppWindow(const AppConfig& config,
     if (authController != nullptr) {
         connect(authController, &AuthController::authenticated,
                 this, [this](const QString& sessionId) {
+                    if (_profile_controller != nullptr) {
+                        _profile_controller->clear();
+                    }
                     showPage(Page::Overview);
                     if (_realtime_controller != nullptr) {
                         _realtime_controller->connectToGateway(
@@ -47,17 +78,28 @@ AppWindow::AppWindow(const AppConfig& config,
     }
     if (realtimeController != nullptr) {
         connect(realtimeController, &RealtimeController::stateChanged,
-                this, &AppWindow::refreshRealtimeStatus);
+                this, [this]() {
+                    refreshRealtimeStatus();
+                    loadProfileWhenReady();
+                });
         connect(realtimeController, &RealtimeController::authenticationLost,
                 this, [this](const QString& reason) {
+                    if (_profile_controller != nullptr) {
+                        _profile_controller->clear();
+                    }
                     if (_auth_controller != nullptr) {
                         _auth_controller->invalidateSession(reason);
                     }
                     showPage(Page::Auth);
                 });
     }
+    if (profileController != nullptr) {
+        connect(profileController, &ProfileController::stateChanged,
+                this, &AppWindow::refreshProfile);
+    }
     refreshRealtimeStatus();
-} // AppWindow：建立认证页与概览页并在登录成功后启动实时鉴权
+    refreshProfile();
+} // AppWindow：组装认证、实时鉴权与 Ready 后资料加载的页面协调流程
 
 int AppWindow::pageCount() const {
     return _pages->count();
@@ -84,12 +126,12 @@ QWidget* AppWindow::createOverviewPage(const AppConfig& config) {
     layout->setContentsMargins(48, 44, 48, 44);
     layout->setSpacing(18);
 
-    auto* title = new QLabel(QStringLiteral("Qt 客户端工程骨架已就绪"), page);
+    auto* title = new QLabel(QStringLiteral("当前用户资料"), page);
     title->setObjectName(QStringLiteral("pageTitle"));
     auto* description = new QLabel(
         QStringLiteral(
-            "用户名登录完成后，客户端会建立 WebSocket 并使用内存 Session 鉴权。\n"
-            "只有网关确认身份后，实时连接才会进入就绪状态。"),
+            "登录后先由 WebSocket 确认身份，再通过受保护的 HTTP 接口读取本人资料。\n"
+            "资料请求失败不会误清 Session，可在当前页面人工重试。"),
         page);
     description->setObjectName(QStringLiteral("pageDescription"));
     description->setWordWrap(true);
@@ -120,15 +162,70 @@ QWidget* AppWindow::createOverviewPage(const AppConfig& config) {
     });
     layout->addWidget(_realtime_status_label);
     layout->addWidget(_realtime_retry_button, 0, Qt::AlignLeft);
+    layout->addWidget(createProfileCard(page));
     layout->addStretch();
 
     auto* hint = new QLabel(
-        QStringLiteral("下一阶段：Qt-5 读取并展示当前用户资料。"),
+        QStringLiteral("本阶段仅只读展示；资料修改将在 Qt-7 接入。"),
         page);
     hint->setObjectName(QStringLiteral("nextStageHint"));
     layout->addWidget(hint);
     return page;
 } // createOverviewPage：创建包含网关地址、实时状态和人工重试入口的概览页
+
+QWidget* AppWindow::createProfileCard(QWidget* parent) {
+    auto* card = new QFrame(parent);
+    card->setObjectName(QStringLiteral("profileCard"));
+    auto* layout = new QGridLayout(card);
+    layout->setContentsMargins(20, 18, 20, 18);
+    layout->setHorizontalSpacing(18);
+    layout->setVerticalSpacing(10);
+
+    _profile_avatar_label = new QLabel(card);
+    _profile_avatar_label->setObjectName(QStringLiteral("profileAvatarLabel"));
+    _profile_avatar_label->setFixedSize(88, 88);
+    _profile_avatar_label->setPixmap(MakeDefaultAvatarPixmap());
+    _profile_avatar_label->setProperty("defaultAvatar", true);
+
+    auto add_row = [layout, card](int row, const QString& name,
+                                  const QString& objectName) {
+        auto* name_label = new QLabel(name, card);
+        name_label->setObjectName(QStringLiteral("profileFieldName"));
+        auto* value_label = new QLabel(QStringLiteral("—"), card);
+        value_label->setObjectName(objectName);
+        value_label->setTextInteractionFlags(Qt::TextSelectableByMouse);
+        layout->addWidget(name_label, row, 1);
+        layout->addWidget(value_label, row, 2);
+        return value_label;
+    }; // add_row：为资料卡创建一行可选择复制的名称和值控件
+
+    _profile_nickname_label = add_row(
+        0, QStringLiteral("昵称"), QStringLiteral("profileNicknameLabel"));
+    _profile_user_id_label = add_row(
+        1, QStringLiteral("用户 ID"), QStringLiteral("profileUserIdLabel"));
+    _profile_description_label = add_row(
+        2, QStringLiteral("个性签名"),
+        QStringLiteral("profileDescriptionLabel"));
+    _profile_phone_label = add_row(
+        3, QStringLiteral("手机号"), QStringLiteral("profilePhoneLabel"));
+
+    _profile_status_label = new QLabel(card);
+    _profile_status_label->setObjectName(QStringLiteral("profileStatusLabel"));
+    _profile_retry_button = new QPushButton(
+        QStringLiteral("重新加载资料"), card);
+    _profile_retry_button->setObjectName(QStringLiteral("profileRetryButton"));
+    connect(_profile_retry_button, &QPushButton::clicked, this, [this]() {
+        if (_profile_controller != nullptr) {
+            _profile_controller->retry();
+        }
+    });
+
+    layout->addWidget(_profile_avatar_label, 0, 0, 4, 1, Qt::AlignTop);
+    layout->addWidget(_profile_status_label, 4, 0, 1, 2);
+    layout->addWidget(_profile_retry_button, 4, 2, Qt::AlignRight);
+    layout->setColumnStretch(2, 1);
+    return card;
+} // createProfileCard：创建头像、只读资料字段、状态和失败重试入口
 
 QWidget* AppWindow::createEndpointRow(
     QWidget* parent,
@@ -168,5 +265,58 @@ void AppWindow::refreshRealtimeStatus() {
     _realtime_retry_button->setVisible(
         available && _realtime_controller->canRetry());
 } // refreshRealtimeStatus：把鉴权状态文本和可重试性同步到概览页控件
+
+void AppWindow::refreshProfile() {
+    if (_profile_status_label == nullptr || _profile_retry_button == nullptr) {
+        return;
+    }
+    const bool available = _profile_controller != nullptr;
+    const bool ready = available
+        && _profile_controller->state() == ProfileController::State::Ready;
+    const bool failed = available
+        && _profile_controller->state() == ProfileController::State::Failed;
+    _profile_status_label->setText(available
+        ? _profile_controller->statusText()
+        : QStringLiteral("个人资料服务尚未接入"));
+    _profile_status_label->setProperty("error", failed);
+    _profile_status_label->style()->unpolish(_profile_status_label);
+    _profile_status_label->style()->polish(_profile_status_label);
+    _profile_retry_button->setVisible(
+        available && _profile_controller->canRetry());
+
+    const UserProfile profile = ready
+        ? _profile_controller->profile() : UserProfile{};
+    _profile_user_id_label->setText(ready ? profile.userId : QStringLiteral("—"));
+    _profile_nickname_label->setText(ready ? profile.nickname : QStringLiteral("—"));
+    _profile_description_label->setText(!ready
+        ? QStringLiteral("—")
+        : profile.description.isEmpty()
+            ? QStringLiteral("暂无个性签名") : profile.description);
+    _profile_phone_label->setText(!ready
+        ? QStringLiteral("—")
+        : profile.phone.isEmpty()
+            ? QStringLiteral("未绑定手机号") : profile.phone);
+
+    QPixmap avatar;
+    const bool decoded = ready && !profile.avatar.isEmpty()
+        && avatar.loadFromData(profile.avatar);
+    _profile_avatar_label->setPixmap(
+        decoded
+            ? avatar.scaled(88, 88, Qt::KeepAspectRatioByExpanding,
+                            Qt::SmoothTransformation)
+            : MakeDefaultAvatarPixmap());
+    _profile_avatar_label->setProperty("defaultAvatar", !decoded);
+} // refreshProfile：按资料四态刷新字段、错误样式、重试入口和头像回退
+
+void AppWindow::loadProfileWhenReady() {
+    if (_profile_controller == nullptr || _realtime_controller == nullptr
+        || _auth_controller == nullptr
+        || _realtime_controller->state() != RealtimeController::State::Ready
+        || _profile_controller->state() != ProfileController::State::Idle
+        || _auth_controller->sessionId().isEmpty()) {
+        return;
+    }
+    _profile_controller->load(_auth_controller->sessionId());
+} // loadProfileWhenReady：只在实时鉴权 Ready 且资料仍空闲时发起一次本人查询
 
 } // namespace im::qt

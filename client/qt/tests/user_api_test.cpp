@@ -54,6 +54,29 @@ QByteArray RegisterResponse(bool success, const QString& message = {}) {
     return response.serialize(&serializer);
 } // RegisterResponse：生成成功或失败的用户名注册响应
 
+QByteArray ProfileResponse() {
+    bite_im::UserInfo user_info;
+    user_info.setUserId(QStringLiteral("user-42"));
+    user_info.setNickname(QStringLiteral("alice_42"));
+    user_info.setDescription(QStringLiteral("保持好奇"));
+    user_info.setPhone(QStringLiteral("13800138000"));
+    user_info.setAvatar(QByteArray("P\0G", 3));
+    bite_im::GetUserInfoRsp response;
+    response.setRequestId(QStringLiteral("auth-request"));
+    response.setSuccess(true);
+    response.setUserInfo(user_info);
+    QProtobufSerializer serializer;
+    return response.serialize(&serializer);
+} // ProfileResponse：生成包含完整本人资料和二进制头像的成功响应
+
+QByteArray ProfileResponseWithoutUserInfo() {
+    bite_im::GetUserInfoRsp response;
+    response.setRequestId(QStringLiteral("auth-request"));
+    response.setSuccess(true);
+    QProtobufSerializer serializer;
+    return response.serialize(&serializer);
+} // ProfileResponseWithoutUserInfo：生成业务成功但缺少资料消息的畸形响应
+
 im::qt::ProtobufHttpClient MakeClient(FakeHttpTransport* transport) {
     return im::qt::ProtobufHttpClient(
         QUrl(QStringLiteral("http://127.0.0.1:9000")), transport,
@@ -68,6 +91,8 @@ private slots:
     void loginMapsRouteFieldsAndSession();
     void registerMapsRouteAndKeepsLegacyFieldsEmpty();
     void registerForwardsBusinessFailure();
+    void profileMapsProtectedRouteSessionAndFields();
+    void profileRejectsSuccessfulResponseWithoutUserInfo();
 };
 
 void UserApiTest::loginMapsRouteFieldsAndSession() {
@@ -131,6 +156,51 @@ void UserApiTest::registerForwardsBusinessFailure() {
     QCOMPARE(received.error.message, QStringLiteral("用户名已存在"));
     QCOMPARE(transport.postCount(), 1);
 } // registerForwardsBusinessFailure：验证服务器注册错误原样交给认证控制器
+
+void UserApiTest::profileMapsProtectedRouteSessionAndFields() {
+    FakeHttpTransport transport;
+    transport.setNextResult({{}, ProfileResponse(), 200});
+    auto client = MakeClient(&transport);
+    im::qt::UserApi api(&client);
+    im::qt::ProfileResult received;
+
+    api.fetchCurrentProfile(QStringLiteral("session-42"),
+                            [&received](auto result) {
+                                received = std::move(result);
+                            });
+
+    QVERIFY(received.isOk());
+    QCOMPARE(transport.lastRequest().url.path(),
+             QStringLiteral("/service/user/get_user_info"));
+    bite_im::GetUserInfoReq request;
+    QProtobufSerializer serializer;
+    QVERIFY(request.deserialize(&serializer, transport.lastRequest().body));
+    QCOMPARE(request.sessionId(), QStringLiteral("session-42"));
+    QVERIFY(!request.hasUserId());
+    QCOMPARE(received.profile.userId, QStringLiteral("user-42"));
+    QCOMPARE(received.profile.nickname, QStringLiteral("alice_42"));
+    QCOMPARE(received.profile.description, QStringLiteral("保持好奇"));
+    QCOMPARE(received.profile.phone, QStringLiteral("13800138000"));
+    QCOMPARE(received.profile.avatar, QByteArray("P\0G", 3));
+} // profileMapsProtectedRouteSessionAndFields：验证本人资料只发 Session 并完整映射响应字段
+
+void UserApiTest::profileRejectsSuccessfulResponseWithoutUserInfo() {
+    FakeHttpTransport transport;
+    transport.setNextResult({{}, ProfileResponseWithoutUserInfo(), 200});
+    auto client = MakeClient(&transport);
+    im::qt::UserApi api(&client);
+    im::qt::ProfileResult received;
+
+    api.fetchCurrentProfile(QStringLiteral("session-42"),
+                            [&received](auto result) {
+                                received = std::move(result);
+                            });
+
+    QCOMPARE(received.error.code,
+             im::qt::ClientErrorCode::MalformedProtobuf);
+    QCOMPARE(received.error.message,
+             QStringLiteral("个人资料响应缺少 user_info"));
+} // profileRejectsSuccessfulResponseWithoutUserInfo：验证缺少嵌套资料的成功响应不会触发未定义访问
 
 } // namespace
 

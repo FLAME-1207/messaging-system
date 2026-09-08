@@ -6,8 +6,8 @@
 
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
-| 用户 | 阅读 Qt-5 学习说明并在实现期间补充回答确认问题 | Qt 客户端学习与云端联调 | 已授权先按推荐语义实现 |
-| Codex | 实现 Qt-5 个人资料只读最小闭环 | `client/qt/`、Qt 阶段文档与任务记录 | 范围已冻结，准备创建功能分支 |
+| 用户 | 阅读 Qt-5 学习说明、补答确认问题并准备云端联调 | Qt 客户端学习与云端联调 | 等待本轮实现交接 |
+| Codex | 完成 Qt-5 个人资料只读实现与 Windows 验收 | `client/qt/`、Qt 阶段文档与任务记录 | 自动验收通过，待云端真实联调 |
 | 另一个 AI | 暂未分配；不得修改当前任务文件 | 暂不修改 | 待分配 |
 
 ## 当前项目位置
@@ -95,6 +95,18 @@
 - 冻结生产范围：新增资料值对象/服务接口、`ProfileController`，扩展 `UserApi`、`AppWindow`、`main`、CMake 与 QSS；不修改服务端和公共 Protobuf
 - 冻结测试：扩展 `UserApi` 路由/字段映射测试和窗口纵向流程测试，新增资料控制器成功、失败、空 Session、重复请求、重试与迟到响应测试；正式 Windows 目标由 CTest 9/9 增至 10/10
 - 明确排除：资料修改、头像选择/上传/裁剪、好友/会话/消息、Session/资料持久化、中文 errmsg 分型、自动重连，以及服务端或协议修改
+
+### 2026-09-07 - Codex - Qt-5 实现与 Windows 自动验收
+
+- 分支：`feature/qt-profile-read`，从审计与范围冻结基线 `master@20ba41c` 创建；服务端和公共 Protobuf 未修改
+- API：`UserApi::fetchCurrentProfile` 只设置 Session 并映射本人资料；业务成功但缺少 `user_info` 时返回畸形协议错误，避免访问未设置的 Qt Protobuf message
+- 状态：新增 `ProfileController` 四态、单请求门禁、人工重试、必要身份字段校验和请求代次；`clear` 会作废旧回调，避免跨账号展示资料
+- 页面：`AppWindow` 只在 WebSocket `Ready` 后加载资料，展示用户 ID、昵称、签名、手机号和头像；空或不可解码头像使用本地默认头像，资料失败保留 Session，`authenticationLost` 仍统一清认证与资料
+- 测试：新增资料控制器测试程序并扩展 UserApi/窗口纵向测试，覆盖成功、空 Session、重复请求、业务失败重试、缺字段/缺 message、迟到回调、Ready 前不请求、不可解码头像回退和断线清理
+- Windows 验收：Qt 6.8.3 + MSVC 19.44，执行 `scripts/windows/verify_qt_client.ps1 -BuildDir D:\im-qt-build\qt-profile-read -BuildJobs 2`，`--fresh` 配置、完整构建、CTest 10/10、9 份协议生成和客户端 EXE 门禁全部通过
+- 首轮测试曾因单测直接读取未设置的 proto3 optional `user_id` 抛异常；改为检查 `hasUserId()==false` 后最终干净验收通过，生产代码未因测试缺陷改变
+- 服务端与协议未修改，不重复执行既有 Ubuntu CTest 240/240；剩余门槛为用户补答学习问题并复用 SSH 隧道完成云端真实资料显示、空头像与断线返回登录联调
+- 保护文件：`myrealize.md` 未读取、未修改、未暂存、未提交
 
 ## 最近完成任务：Qt-4 WebSocket 建连与首帧鉴权
 

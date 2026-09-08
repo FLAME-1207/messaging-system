@@ -19,7 +19,7 @@ function Assert-FileExists {
     )
 
     if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) {
-        throw "[Qt-4 failed] Missing ${Description}: $Path"
+        throw "[Qt client failed] Missing ${Description}: $Path"
     }
 }
 
@@ -37,7 +37,7 @@ Assert-FileExists -Path (Join-Path $VcpkgInstalledDir "x64-windows\tools\protobu
 
 $vsInstall = (& $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath).Trim()
 if ([string]::IsNullOrWhiteSpace($vsInstall)) {
-    throw "[Qt-4 failed] Visual Studio 2022 C++ x64 toolchain was not found."
+    throw "[Qt client failed] Visual Studio 2022 C++ x64 toolchain was not found."
 }
 
 $cmake = Join-Path $vsInstall "Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe"
@@ -60,26 +60,31 @@ $configureArgs = @(
 
 & $cmake @configureArgs
 if ($LASTEXITCODE -ne 0) {
-    throw "[Qt-4 failed] CMake configure failed with exit code $LASTEXITCODE."
+    throw "[Qt client failed] CMake configure failed with exit code $LASTEXITCODE."
 }
 
 & $cmake --build $BuildDir --config Release --parallel $BuildJobs
 if ($LASTEXITCODE -ne 0) {
-    throw "[Qt-4 failed] Build failed with exit code $LASTEXITCODE."
+    throw "[Qt client failed] Build failed with exit code $LASTEXITCODE."
 }
 
 $env:Path = "$(Join-Path $QtPrefix 'bin');$(Join-Path $VcpkgInstalledDir 'x64-windows\bin');$env:Path"
 & $ctest --test-dir $BuildDir -C Release --output-on-failure
 if ($LASTEXITCODE -ne 0) {
-    throw "[Qt-4 failed] CTest failed with exit code $LASTEXITCODE."
+    throw "[Qt client failed] CTest failed with exit code $LASTEXITCODE."
 }
 
 $generatedSources = @(Get-ChildItem -LiteralPath $BuildDir -Filter "*.qpb.cpp" -File)
 if ($generatedSources.Count -ne 9) {
-    throw "[Qt-4 failed] Expected 9 generated protocol sources, actual count: $($generatedSources.Count)"
+    throw "[Qt client failed] Expected 9 generated protocol sources, actual count: $($generatedSources.Count)"
+}
+
+$testExecutables = @(Get-ChildItem -LiteralPath (Join-Path $BuildDir "Release") -Filter "im_qt_*_test.exe" -File)
+if ($testExecutables.Count -ne 10) {
+    throw "[Qt client failed] Expected 10 test programs, actual count: $($testExecutables.Count)"
 }
 
 $clientExecutable = Join-Path $BuildDir "Release\im_qt_client.exe"
 Assert-FileExists -Path $clientExecutable -Description "Qt client executable"
 
-Write-Host "[Qt-4 passed] Clean configure, full build, 9 test programs, 9 protocols and client executable verified."
+Write-Host "[Qt-5 passed] Clean configure, full build, 10 test programs, 9 protocols and client executable verified."

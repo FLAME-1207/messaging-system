@@ -4,6 +4,8 @@
 #include "im/qt/auth_controller.h"
 #include "im/qt/auth_page.h"
 #include "im/qt/auth_service.h"
+#include "im/qt/profile_controller.h"
+#include "im/qt/profile_service.h"
 #include "im/qt/realtime_controller.h"
 #include "im/qt/websocket_transport.h"
 
@@ -117,6 +119,42 @@ private:
     int _open_count = 0;
 };
 
+class FakeProfileService final : public im::qt::ProfileService {
+public:
+    void fetchCurrentProfile(QString sessionId,
+                             im::qt::ProfileCallback callback) override {
+        _session_id = std::move(sessionId);
+        _callback = std::move(callback);
+        ++_request_count;
+    } // fetchCurrentProfile：记录窗口触发资料加载的时机和 Session
+
+    void complete(im::qt::UserProfile profile) {
+        auto callback = std::move(_callback);
+        callback({{}, std::move(profile)});
+    } // complete：使用指定资料成功完成窗口当前请求
+
+    void fail(QString message) {
+        im::qt::ProfileResult result;
+        result.error.code = im::qt::ClientErrorCode::Business;
+        result.error.message = std::move(message);
+        auto callback = std::move(_callback);
+        callback(std::move(result));
+    } // fail：使用业务错误完成窗口当前资料请求
+
+    [[nodiscard]] int requestCount() const {
+        return _request_count;
+    } // requestCount：返回窗口实际触发的资料请求数量
+
+    [[nodiscard]] const QString& sessionId() const {
+        return _session_id;
+    } // sessionId：返回窗口交给资料服务的内存 Session
+
+private:
+    QString _session_id;
+    im::qt::ProfileCallback _callback;
+    int _request_count = 0;
+};
+
 class AuthFlowTest final : public QObject {
     Q_OBJECT
 
@@ -128,6 +166,7 @@ private slots:
     void pageReflectsModeBusyAndRegistrationCompletion();
     void windowShowsOverviewAfterLogin();
     void windowAuthenticatesRealtimeAndReturnsAfterDisconnect();
+    void windowKeepsSessionWhenProfileFailsAndAllowsRetry();
 };
 
 void AuthFlowTest::rejectsInvalidInputWithoutCallingService() {
@@ -261,8 +300,11 @@ void AuthFlowTest::windowAuthenticatesRealtimeAndReturnsAfterDisconnect() {
     FakeWebSocketTransport transport;
     im::qt::AuthController auth_controller(&service);
     im::qt::RealtimeController realtime_controller(&transport, 1000);
+    FakeProfileService profile_service;
+    im::qt::ProfileController profile_controller(&profile_service);
     im::qt::AppWindow window(
-        im::qt::AppConfig::defaults(), &auth_controller, &realtime_controller);
+        im::qt::AppConfig::defaults(), &auth_controller, &realtime_controller,
+        &profile_controller);
     auto* status =
         window.findChild<QLabel*>(QStringLiteral("realtimeStatusLabel"));
     auto* retry =
@@ -275,6 +317,7 @@ void AuthFlowTest::windowAuthenticatesRealtimeAndReturnsAfterDisconnect() {
     QCOMPARE(window.currentPageIndex(), 1);
     QCOMPARE(transport.openCount(), 1);
     QCOMPARE(status->text(), QStringLiteral("正在连接实时服务……"));
+    QCOMPARE(profile_service.requestCount(), 0);
 
     transport.failConnection();
     QVERIFY(!retry->isHidden());
@@ -285,12 +328,57 @@ void AuthFlowTest::windowAuthenticatesRealtimeAndReturnsAfterDisconnect() {
     QCOMPARE(realtime_controller.state(),
              im::qt::RealtimeController::State::Ready);
     QCOMPARE(status->text(), QStringLiteral("实时连接已就绪"));
+    QCOMPARE(profile_service.requestCount(), 1);
+    QCOMPARE(profile_service.sessionId(), QStringLiteral("session-id"));
+
+    im::qt::UserProfile profile;
+    profile.userId = QStringLiteral("user-42");
+    profile.nickname = QStringLiteral("alice_42");
+    profile.avatar = QByteArrayLiteral("not-an-image");
+    profile_service.complete(std::move(profile));
+    QCOMPARE(window.findChild<QLabel*>(
+                 QStringLiteral("profileNicknameLabel"))->text(),
+             QStringLiteral("alice_42"));
+    QCOMPARE(window.findChild<QLabel*>(
+                 QStringLiteral("profileDescriptionLabel"))->text(),
+             QStringLiteral("暂无个性签名"));
+    QVERIFY(window.findChild<QLabel*>(
+                QStringLiteral("profileAvatarLabel"))
+                ->property("defaultAvatar").toBool());
 
     transport.disconnect();
     QCOMPARE(window.currentPageIndex(), 0);
     QVERIFY(auth_controller.sessionId().isEmpty());
     QVERIFY(auth_controller.messageIsError());
+    QCOMPARE(profile_controller.state(), im::qt::ProfileController::State::Idle);
 } // windowAuthenticatesRealtimeAndReturnsAfterDisconnect：验证登录接线、Ready 展示和断线返回登录闭环
+
+void AuthFlowTest::windowKeepsSessionWhenProfileFailsAndAllowsRetry() {
+    FakeAuthService auth_service;
+    FakeWebSocketTransport transport;
+    FakeProfileService profile_service;
+    im::qt::AuthController auth_controller(&auth_service);
+    im::qt::RealtimeController realtime_controller(&transport, 1000);
+    im::qt::ProfileController profile_controller(&profile_service);
+    im::qt::AppWindow window(
+        im::qt::AppConfig::defaults(), &auth_controller, &realtime_controller,
+        &profile_controller);
+
+    auth_controller.submit(QStringLiteral("alice"), QStringLiteral("abc123"));
+    auth_service.completeLogin(QStringLiteral("session-kept"));
+    transport.authenticateSuccessfully();
+    profile_service.fail(QStringLiteral("资料服务暂不可用"));
+
+    QCOMPARE(window.currentPageIndex(), 1);
+    QCOMPARE(auth_controller.sessionId(), QStringLiteral("session-kept"));
+    QCOMPARE(profile_controller.state(), im::qt::ProfileController::State::Failed);
+    auto* retry = window.findChild<QPushButton*>(
+        QStringLiteral("profileRetryButton"));
+    QVERIFY(retry != nullptr);
+    QVERIFY(!retry->isHidden());
+    retry->click();
+    QCOMPARE(profile_service.requestCount(), 2);
+} // windowKeepsSessionWhenProfileFailsAndAllowsRetry：验证资料故障不退出登录且页面重试有效
 
 } // namespace
 

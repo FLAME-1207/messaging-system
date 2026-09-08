@@ -12,6 +12,7 @@ namespace im::qt {
 
 class AppConfig;
 class AuthController;
+class ProfileController;
 class RealtimeController;
 
 class AppWindow final : public QMainWindow {
@@ -26,6 +27,7 @@ public:
     AppWindow(const AppConfig& config,
               AuthController* authController,
               RealtimeController* realtimeController = nullptr,
+              ProfileController* profileController = nullptr,
               QWidget* parent = nullptr);
 
     int pageCount() const;
@@ -34,19 +36,30 @@ public:
 
 private:
     QWidget* createOverviewPage(const AppConfig& config);
+    QWidget* createProfileCard(QWidget* parent);
     QWidget* createEndpointRow(
         QWidget* parent,
         const QString& name,
         const QString& value,
         const QString& value_object_name);
     void refreshRealtimeStatus();
+    void refreshProfile();
+    void loadProfileWhenReady();
 
     AuthController* _auth_controller;
     RealtimeController* _realtime_controller;
+    ProfileController* _profile_controller;
     QUrl _websocket_url;
     QStackedWidget* _pages{};
     QLabel* _realtime_status_label{};
     QPushButton* _realtime_retry_button{};
+    QLabel* _profile_avatar_label{};
+    QLabel* _profile_user_id_label{};
+    QLabel* _profile_nickname_label{};
+    QLabel* _profile_description_label{};
+    QLabel* _profile_phone_label{};
+    QLabel* _profile_status_label{};
+    QPushButton* _profile_retry_button{};
 };
 
 } // namespace im::qt
