@@ -41,7 +41,7 @@ require_command() {
         fail "缺少命令 ${command_name}，请先安装项目构建依赖。"
 } # require_command：确认项目 brpc 验证所需命令已经安装
 
-for required_command in git cmake ctest ninja protoc pkg-config awk curl grep redis-server redis-cli rabbitmqctl systemctl mktemp readlink ldd tail; do
+for required_command in git cmake ctest ninja protoc pkg-config awk curl grep redis-server redis-cli rabbitmqctl systemctl dpkg-query mktemp readlink ldd tail; do
     require_command "${required_command}"
 done
 
@@ -161,6 +161,11 @@ echo "[信息] Redis Server/CLI=${redis_server_version}，hiredis=${hiredis_vers
 [[ "$(systemctl is-active rabbitmq-server 2>/dev/null || true)" == "active" ]] ||
     fail "rabbitmq-server 未运行，请先启动课程 RabbitMQ 服务。"
 rabbitmq_version="$(rabbitmqctl version 2>/dev/null | tail -n 1 || true)"
+if [[ -z "${rabbitmq_version}" ]]; then
+    rabbitmq_package_version="$(dpkg-query -W -f='${Version}' rabbitmq-server 2>/dev/null || true)"
+    rabbitmq_package_version="${rabbitmq_package_version#*:}"
+    rabbitmq_version="${rabbitmq_package_version%%-*}"
+fi
 if [[ -z "${rabbitmq_version}" ]] && command -v sudo >/dev/null 2>&1; then
     rabbitmq_version="$(sudo -n rabbitmqctl version 2>/dev/null | tail -n 1 || true)"
 fi
