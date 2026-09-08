@@ -1,6 +1,6 @@
 # Qt-5 当前用户资料只读学习说明
 
-> 阶段状态：老师固定实现、当前协议和可信身份链已完成审计；用户授权先按推荐语义实现，`feature/qt-profile-read` 已完成 Windows 干净构建与 CTest 10/10，等待学习问题补答和云端真实联调。
+> 阶段状态：老师固定实现、当前协议和可信身份链已完成审计；推荐语义已由用户确认，`feature/qt-profile-read` 已完成 Windows 干净构建与 CTest 10/10，等待云端真实联调。
 
 ## 1. 本阶段要闭合哪条链路
 
@@ -201,6 +201,10 @@ QtHttpTransport
 - `success=true` 但缺少 `user_info`、资料缺少 user_id/nickname 均按畸形协议处理。
 
 Windows 使用 Qt 6.8.3、MSVC 19.44 和全新 `D:\im-qt-build\qt-profile-read` 完成 `--fresh` 配置、完整编译和 CTest 10/10，9 份 Qt Protobuf 源码及客户端 EXE 均已生成。服务端和公共协议未修改，因此不重复执行 Linux CTest 240/240；阶段关闭前仍需通过 SSH 隧道验证云端真实资料显示与空头像回退。
+
+## 12. 学习确认
+
+2026-09-08 用户确认：等待 WebSocket 鉴权进入 `Ready` 后再加载资料，可以让阶段顺序与错误归属更清楚；MySQL、头像文件或网络等资料读取故障可以通过重试补救，而且单次资料失败不足以证明 Session 已失效，因此不应直接退出登录。用户接受空头像或本地解码失败时使用默认头像、资料失败留在主页面人工重试，以及只由 Qt-4 `authenticationLost` 统一清 Session 并返回登录的语义。
 
 ## 参考位置
 
