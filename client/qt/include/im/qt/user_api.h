@@ -17,6 +17,16 @@ public:
     void registerUser(QString nickname,
                       QString password,
                       AuthCallback callback) override;
+    void requestPhoneCode(QString phone,
+                          PhoneCodeCallback callback) override;
+    void phoneLogin(QString phone,
+                    QString verifyCodeId,
+                    QString verifyCode,
+                    AuthCallback callback) override;
+    void phoneRegister(QString phone,
+                       QString verifyCodeId,
+                       QString verifyCode,
+                       AuthCallback callback) override;
     void fetchCurrentProfile(QString sessionId,
                              ProfileCallback callback) override;
 

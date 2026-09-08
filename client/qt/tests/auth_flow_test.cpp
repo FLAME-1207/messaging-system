@@ -40,6 +40,34 @@ public:
         ++_register_count;
     } // registerUser：记录注册参数并保留回调以控制完成时机
 
+    void requestPhoneCode(QString,
+                          im::qt::PhoneCodeCallback callback) override {
+        im::qt::PhoneCodeResult result;
+        result.error.code = im::qt::ClientErrorCode::InvalidRequest;
+        result.error.message = QStringLiteral("当前测试未配置手机号认证");
+        callback(std::move(result));
+    } // requestPhoneCode：为用户名认证测试提供不会悬空的手机号签发实现
+
+    void phoneLogin(QString,
+                    QString,
+                    QString,
+                    im::qt::AuthCallback callback) override {
+        im::qt::AuthResult result;
+        result.error.code = im::qt::ClientErrorCode::InvalidRequest;
+        result.error.message = QStringLiteral("当前测试未配置手机号认证");
+        callback(std::move(result));
+    } // phoneLogin：为用户名认证测试提供明确失败的手机号登录实现
+
+    void phoneRegister(QString,
+                       QString,
+                       QString,
+                       im::qt::AuthCallback callback) override {
+        im::qt::AuthResult result;
+        result.error.code = im::qt::ClientErrorCode::InvalidRequest;
+        result.error.message = QStringLiteral("当前测试未配置手机号认证");
+        callback(std::move(result));
+    } // phoneRegister：为用户名认证测试提供明确失败的手机号注册实现
+
     void completeLogin(QString sessionId) {
         auto callback = std::move(_login_callback);
         callback({{}, std::move(sessionId)});

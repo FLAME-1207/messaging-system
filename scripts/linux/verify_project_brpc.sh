@@ -318,14 +318,14 @@ friend_service_test_count="$(ctest --test-dir "${IM_BUILD_DIR}" -N \
 gateway_test_count="$(ctest --test-dir "${IM_BUILD_DIR}" -N -L gateway |
     awk '/Total Tests:/ {print $3}')"
 registration_test_count="$(ctest --test-dir "${IM_BUILD_DIR}" -N \
-    -R '^(PasswordHasherTest\.|UserRegistrationRpcTest\.|UserLoginRpcTest\.|UserProfileRpcTest\.|UserAvatarRpcTest\.|PhoneCodeRpcTest\.|PhoneRegistrationRpcTest\.|PhoneLoginRpcTest\.|PhoneRebindRpcTest\.|UserRegistrationMysqlTest\.|UserAvatarFileAdapterTest\.|UserAvatarFileIntegrationTest\.)' |
+    -R '^(DevelopmentPhoneCodeTest\.|PasswordHasherTest\.|UserRegistrationRpcTest\.|UserLoginRpcTest\.|UserProfileRpcTest\.|UserAvatarRpcTest\.|PhoneCodeRpcTest\.|PhoneRegistrationRpcTest\.|PhoneLoginRpcTest\.|PhoneRebindRpcTest\.|UserRegistrationMysqlTest\.|UserAvatarFileAdapterTest\.|UserAvatarFileIntegrationTest\.)' |
     awk '/Total Tests:/ {print $3}')"
-[[ "${all_test_count}" == "240" ]] ||
-    fail "CTest 注册数量=${all_test_count:-未知}，预期 240。"
+[[ "${all_test_count}" == "241" ]] ||
+    fail "CTest 注册数量=${all_test_count:-未知}，预期 241。"
 [[ "${redis_test_count}" == "9" ]] ||
     fail "Redis 测试数量=${redis_test_count:-未知}，预期 9。"
-[[ "${brpc_test_count}" == "104" ]] ||
-    fail "brpc 测试数量=${brpc_test_count:-未知}，预期 104。"
+[[ "${brpc_test_count}" == "105" ]] ||
+    fail "brpc 测试数量=${brpc_test_count:-未知}，预期 105。"
 [[ "${odb_test_count}" == "13" ]] ||
     fail "ODB/MySQL 测试数量=${odb_test_count:-未知}，预期 13。"
 [[ "${rabbitmq_test_count}" == "3" ]] ||
@@ -340,8 +340,8 @@ registration_test_count="$(ctest --test-dir "${IM_BUILD_DIR}" -N \
     fail "好友服务 1B + 2B 闭环测试数量=${friend_service_test_count:-未知}，预期 24。"
 [[ "${gateway_test_count}" == "21" ]] ||
     fail "网关 1A + 2A 闭环测试数量=${gateway_test_count:-未知}，预期 21。"
-[[ "${registration_test_count}" == "48" ]] ||
-    fail "真实注册、登录、资料、头像、手机号、索引同步与密码安全测试数量=${registration_test_count:-未知}，预期 48。"
+[[ "${registration_test_count}" == "49" ]] ||
+    fail "真实注册、登录、资料、头像、手机号、索引同步与密码安全测试数量=${registration_test_count:-未知}，预期 49。"
 ctest --test-dir "${IM_BUILD_DIR}" --output-on-failure
 
-echo "[通过] 项目 CMake 已接入 brpc ${IM_BRPC_VERSION}、Etcd、ODB/MySQL、Elasticsearch、Redis、RabbitMQ/AMQP-CPP、cpp-httplib 与 websocketpp；CTest 240/240 覆盖消息转发、消息存储、好友服务及网关 1A + 2A。"
+echo "[通过] 项目 CMake 已接入 brpc ${IM_BRPC_VERSION}、Etcd、ODB/MySQL、Elasticsearch、Redis、RabbitMQ/AMQP-CPP、cpp-httplib 与 websocketpp；CTest 241/241 覆盖用户服务开发配置、消息转发、消息存储、好友服务及网关 1A + 2A。"

@@ -3,6 +3,7 @@ if(NOT TARGET im_odb)
 endif()
 
 add_library(im_user_service STATIC
+    src/development_phone_code.cpp
     src/in_memory_user_repository.cpp
     src/mock_sms_sender.cpp
     src/odb_user_repository.cpp

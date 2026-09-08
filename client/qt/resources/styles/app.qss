@@ -53,10 +53,26 @@ QPushButton#authSubmitButton:disabled {
     background: #9ba9ba;
 }
 
-QPushButton#authSwitchButton {
+QPushButton#authSwitchButton,
+QPushButton#authMethodButton {
     color: #1769aa;
     background: transparent;
     border: 0;
+}
+
+QPushButton#phoneCodeButton {
+    min-height: 36px;
+    padding: 0 12px;
+    color: #1769aa;
+    background: #eef5fb;
+    border: 1px solid #b7d2e8;
+    border-radius: 6px;
+}
+
+QPushButton#phoneCodeButton:disabled {
+    color: #687487;
+    background: #edf0f4;
+    border-color: #d4dae2;
 }
 
 QLabel#authMessage {

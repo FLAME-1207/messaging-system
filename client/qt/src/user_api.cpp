@@ -15,6 +15,13 @@ im::qt::AuthResult InvalidClientResult() {
     return result;
 } // InvalidClientResult：构造协议客户端缺失时的统一认证错误
 
+im::qt::PhoneCodeResult InvalidPhoneCodeClientResult() {
+    im::qt::PhoneCodeResult result;
+    result.error.code = im::qt::ClientErrorCode::InvalidRequest;
+    result.error.message = QStringLiteral("用户 API 未正确初始化");
+    return result;
+} // InvalidPhoneCodeClientResult：构造协议客户端缺失时的验证码签发错误
+
 im::qt::ProfileResult InvalidProfileClientResult() {
     im::qt::ProfileResult result;
     result.error.code = im::qt::ClientErrorCode::InvalidRequest;
@@ -78,6 +85,84 @@ void UserApi::registerUser(QString nickname,
             callback(std::move(authResult));
         });
 } // registerUser：发送用户名注册请求并把统一结果返回给业务层
+
+void UserApi::requestPhoneCode(QString phone,
+                               PhoneCodeCallback callback) {
+    if (!callback) {
+        return;
+    }
+    if (_client == nullptr) {
+        callback(InvalidPhoneCodeClientResult());
+        return;
+    }
+
+    bite_im::PhoneVerifyCodeReq request;
+    request.setPhoneNumber(std::move(phone));
+    _client->post<bite_im::PhoneVerifyCodeReq, bite_im::PhoneVerifyCodeRsp>(
+        QStringLiteral("/service/user/get_phone_verify_code"),
+        std::move(request),
+        [callback = std::move(callback)](auto result) mutable {
+            PhoneCodeResult codeResult;
+            codeResult.error = std::move(result.error);
+            if (codeResult.isOk()) {
+                codeResult.verifyCodeId = result.response.verifyCodeId();
+            }
+            callback(std::move(codeResult));
+        });
+} // requestPhoneCode：请求手机号验证码并只映射非敏感的凭证 ID
+
+void UserApi::phoneLogin(QString phone,
+                         QString verifyCodeId,
+                         QString verifyCode,
+                         AuthCallback callback) {
+    if (!callback) {
+        return;
+    }
+    if (_client == nullptr) {
+        callback(InvalidClientResult());
+        return;
+    }
+
+    bite_im::PhoneLoginReq request;
+    request.setPhoneNumber(std::move(phone));
+    request.setVerifyCodeId(std::move(verifyCodeId));
+    request.setVerifyCode(std::move(verifyCode));
+    _client->post<bite_im::PhoneLoginReq, bite_im::PhoneLoginRsp>(
+        QStringLiteral("/service/user/phone_login"), std::move(request),
+        [callback = std::move(callback)](auto result) mutable {
+            AuthResult authResult;
+            authResult.error = std::move(result.error);
+            if (authResult.isOk()) {
+                authResult.sessionId = result.response.loginSessionId();
+            }
+            callback(std::move(authResult));
+        });
+} // phoneLogin：提交手机号通用凭证并提取成功响应中的统一 Session
+
+void UserApi::phoneRegister(QString phone,
+                            QString verifyCodeId,
+                            QString verifyCode,
+                            AuthCallback callback) {
+    if (!callback) {
+        return;
+    }
+    if (_client == nullptr) {
+        callback(InvalidClientResult());
+        return;
+    }
+
+    bite_im::PhoneRegisterReq request;
+    request.setPhoneNumber(std::move(phone));
+    request.setVerifyCodeId(std::move(verifyCodeId));
+    request.setVerifyCode(std::move(verifyCode));
+    _client->post<bite_im::PhoneRegisterReq, bite_im::PhoneRegisterRsp>(
+        QStringLiteral("/service/user/phone_register"), std::move(request),
+        [callback = std::move(callback)](auto result) mutable {
+            AuthResult authResult;
+            authResult.error = std::move(result.error);
+            callback(std::move(authResult));
+        });
+} // phoneRegister：提交手机号通用凭证并返回不含 Session 的注册结果
 
 void UserApi::fetchCurrentProfile(QString sessionId,
                                   ProfileCallback callback) {

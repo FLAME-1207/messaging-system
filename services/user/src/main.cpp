@@ -12,6 +12,7 @@
 #include "im/rpc/channel.h"
 #include "im/service/options.h"
 #include "im/user/brpc_user_avatar_storage.h"
+#include "im/user/development_phone_code.h"
 #include "im/user/mock_sms_sender.h"
 #include "im/user/odb_user_repository.h"
 #include "im/user/redis_phone_verification.h"
@@ -152,6 +153,14 @@ std::shared_ptr<im::user::UserLoginState> CreateUserLoginState() {
 
 std::shared_ptr<im::user::PhoneVerification> CreatePhoneVerification() {
     try {
+        std::string development_code_error;
+        const auto development_code = im::user::ParseDevelopmentPhoneCode(
+            std::getenv("IM_DEV_SMS_CODE"), &development_code_error);
+        if (!development_code_error.empty()) {
+            IM_LOG_ERROR("开发态短信验证码配置无效");
+            return nullptr;
+        }
+
         auto client = im::redis::RedisClientFactory::Create(
             FLAGS_redis_host,
             FLAGS_redis_port,
@@ -160,13 +169,22 @@ std::shared_ptr<im::user::PhoneVerification> CreatePhoneVerification() {
         auto store = std::make_shared<im::redis::VerificationCodeStore>(
             std::move(client));
         auto sms_sender = std::make_shared<im::user::MockSmsSender>();
+        if (development_code.has_value()) {
+            IM_LOG_WARN("已启用开发态固定短信验证码；明文不会写入日志或响应");
+            const auto code_generator = [code = *development_code]() {
+                return code;
+            }; // code_generator：为显式开发模式返回调用者已知但不记录的固定验证码
+            return std::make_shared<im::user::RedisPhoneVerification>(
+                std::move(store), std::move(sms_sender), nullptr,
+                code_generator);
+        }
         return std::make_shared<im::user::RedisPhoneVerification>(
             std::move(store), std::move(sms_sender));
     } catch (const std::exception& exception) {
         IM_LOG_ERROR("手机号验证码依赖配置无效: {}", exception.what());
         return nullptr;
     }
-} // CreatePhoneVerification：组装 Redis 验证码生命周期与静默模拟短信发送器
+} // CreatePhoneVerification：按显式开发配置或安全随机方式组装 Redis 验证码服务
 
 std::shared_ptr<im::user::UserAvatarStorage> CreateUserAvatarStorage(
     im::etcd::Discovery::ptr* discovery) {
@@ -252,7 +270,7 @@ int main(int argc, char* argv[]) {
     }
     auto phone_verification = CreatePhoneVerification();
     if (phone_verification == nullptr) {
-        IM_LOG_ERROR("手机号验证码服务配置错误，请检查 Redis 参数");
+        IM_LOG_ERROR("手机号验证码服务配置错误，请检查 Redis 参数和开发短信配置");
         im::logging::Shutdown();
         return EXIT_FAILURE;
     }

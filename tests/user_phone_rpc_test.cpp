@@ -1,3 +1,4 @@
+#include "im/user/development_phone_code.h"
 #include "im/user/phone_verification.h"
 #include "im/user/user_index_writer.h"
 #include "im/user/user_login_state.h"
@@ -22,6 +23,27 @@
 #include <vector>
 
 namespace {
+
+TEST(DevelopmentPhoneCodeTest, DistinguishesDisabledValidAndInvalidValues) {
+    std::string error_message = "stale";
+    EXPECT_FALSE(im::user::ParseDevelopmentPhoneCode(
+        nullptr, &error_message).has_value());
+    EXPECT_TRUE(error_message.empty());
+
+    const auto valid = im::user::ParseDevelopmentPhoneCode(
+        "4827", &error_message);
+    ASSERT_TRUE(valid.has_value());
+    EXPECT_EQ(*valid, "4827");
+    EXPECT_TRUE(error_message.empty());
+
+    EXPECT_FALSE(im::user::ParseDevelopmentPhoneCode(
+        "", &error_message).has_value());
+    EXPECT_FALSE(error_message.empty());
+    EXPECT_FALSE(im::user::ParseDevelopmentPhoneCode(
+        "12a4", &error_message).has_value());
+    EXPECT_FALSE(im::user::ParseDevelopmentPhoneCode(
+        "12345", &error_message).has_value());
+} // DistinguishesDisabledValidAndInvalidValues：验证开发验证码默认关闭且只接受严格四位数字
 
 class ControlledPhoneVerification final : public im::user::PhoneVerification {
 public:

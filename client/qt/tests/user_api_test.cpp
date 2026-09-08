@@ -54,6 +54,32 @@ QByteArray RegisterResponse(bool success, const QString& message = {}) {
     return response.serialize(&serializer);
 } // RegisterResponse：生成成功或失败的用户名注册响应
 
+QByteArray PhoneCodeResponse(const QString& verifyCodeId) {
+    bite_im::PhoneVerifyCodeRsp response;
+    response.setRequestId(QStringLiteral("auth-request"));
+    response.setSuccess(true);
+    response.setVerifyCodeId(verifyCodeId);
+    QProtobufSerializer serializer;
+    return response.serialize(&serializer);
+} // PhoneCodeResponse：生成包含验证码凭证 ID 的成功响应
+
+QByteArray PhoneLoginResponse(const QString& sessionId) {
+    bite_im::PhoneLoginRsp response;
+    response.setRequestId(QStringLiteral("auth-request"));
+    response.setSuccess(true);
+    response.setLoginSessionId(sessionId);
+    QProtobufSerializer serializer;
+    return response.serialize(&serializer);
+} // PhoneLoginResponse：生成包含统一 Session 的手机号登录成功响应
+
+QByteArray PhoneRegisterResponse() {
+    bite_im::PhoneRegisterRsp response;
+    response.setRequestId(QStringLiteral("auth-request"));
+    response.setSuccess(true);
+    QProtobufSerializer serializer;
+    return response.serialize(&serializer);
+} // PhoneRegisterResponse：生成不包含 Session 的手机号注册成功响应
+
 QByteArray ProfileResponse() {
     bite_im::UserInfo user_info;
     user_info.setUserId(QStringLiteral("user-42"));
@@ -91,6 +117,9 @@ private slots:
     void loginMapsRouteFieldsAndSession();
     void registerMapsRouteAndKeepsLegacyFieldsEmpty();
     void registerForwardsBusinessFailure();
+    void phoneCodeMapsRoutePhoneAndCredentialId();
+    void phoneLoginMapsCredentialAndSession();
+    void phoneRegisterMapsCredentialWithoutSession();
     void profileMapsProtectedRouteSessionAndFields();
     void profileRejectsSuccessfulResponseWithoutUserInfo();
 };
@@ -156,6 +185,76 @@ void UserApiTest::registerForwardsBusinessFailure() {
     QCOMPARE(received.error.message, QStringLiteral("用户名已存在"));
     QCOMPARE(transport.postCount(), 1);
 } // registerForwardsBusinessFailure：验证服务器注册错误原样交给认证控制器
+
+void UserApiTest::phoneCodeMapsRoutePhoneAndCredentialId() {
+    FakeHttpTransport transport;
+    transport.setNextResult(
+        {{}, PhoneCodeResponse(QStringLiteral("code-id-42")), 200});
+    auto client = MakeClient(&transport);
+    im::qt::UserApi api(&client);
+    im::qt::PhoneCodeResult received;
+
+    api.requestPhoneCode(QStringLiteral("13800138000"),
+                         [&received](auto result) {
+                             received = std::move(result);
+                         });
+
+    QVERIFY(received.isOk());
+    QCOMPARE(received.verifyCodeId, QStringLiteral("code-id-42"));
+    QCOMPARE(transport.lastRequest().url.path(),
+             QStringLiteral("/service/user/get_phone_verify_code"));
+    bite_im::PhoneVerifyCodeReq request;
+    QProtobufSerializer serializer;
+    QVERIFY(request.deserialize(&serializer, transport.lastRequest().body));
+    QCOMPARE(request.phoneNumber(), QStringLiteral("13800138000"));
+} // phoneCodeMapsRoutePhoneAndCredentialId：验证验证码路由、手机号和凭证 ID 映射
+
+void UserApiTest::phoneLoginMapsCredentialAndSession() {
+    FakeHttpTransport transport;
+    transport.setNextResult(
+        {{}, PhoneLoginResponse(QStringLiteral("phone-session")), 200});
+    auto client = MakeClient(&transport);
+    im::qt::UserApi api(&client);
+    im::qt::AuthResult received;
+
+    api.phoneLogin(QStringLiteral("13800138000"),
+                   QStringLiteral("code-id-42"), QStringLiteral("4827"),
+                   [&received](auto result) { received = std::move(result); });
+
+    QVERIFY(received.isOk());
+    QCOMPARE(received.sessionId, QStringLiteral("phone-session"));
+    QCOMPARE(transport.lastRequest().url.path(),
+             QStringLiteral("/service/user/phone_login"));
+    bite_im::PhoneLoginReq request;
+    QProtobufSerializer serializer;
+    QVERIFY(request.deserialize(&serializer, transport.lastRequest().body));
+    QCOMPARE(request.phoneNumber(), QStringLiteral("13800138000"));
+    QCOMPARE(request.verifyCodeId(), QStringLiteral("code-id-42"));
+    QCOMPARE(request.verifyCode(), QStringLiteral("4827"));
+} // phoneLoginMapsCredentialAndSession：验证手机号登录凭证字段与统一 Session 映射
+
+void UserApiTest::phoneRegisterMapsCredentialWithoutSession() {
+    FakeHttpTransport transport;
+    transport.setNextResult({{}, PhoneRegisterResponse(), 200});
+    auto client = MakeClient(&transport);
+    im::qt::UserApi api(&client);
+    im::qt::AuthResult received;
+
+    api.phoneRegister(QStringLiteral("13900139000"),
+                      QStringLiteral("register-id"), QStringLiteral("1936"),
+                      [&received](auto result) { received = std::move(result); });
+
+    QVERIFY(received.isOk());
+    QVERIFY(received.sessionId.isEmpty());
+    QCOMPARE(transport.lastRequest().url.path(),
+             QStringLiteral("/service/user/phone_register"));
+    bite_im::PhoneRegisterReq request;
+    QProtobufSerializer serializer;
+    QVERIFY(request.deserialize(&serializer, transport.lastRequest().body));
+    QCOMPARE(request.phoneNumber(), QStringLiteral("13900139000"));
+    QCOMPARE(request.verifyCodeId(), QStringLiteral("register-id"));
+    QCOMPARE(request.verifyCode(), QStringLiteral("1936"));
+} // phoneRegisterMapsCredentialWithoutSession：验证手机号注册字段且成功不产生 Session
 
 void UserApiTest::profileMapsProtectedRouteSessionAndFields() {
     FakeHttpTransport transport;

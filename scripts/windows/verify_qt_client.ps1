@@ -3,7 +3,7 @@ param(
     [string]$QtPrefix = "D:\Qt\6.8.3\msvc2022_64",
     [string]$VcpkgRoot = "D:\vcpkg-current",
     [string]$VcpkgInstalledDir = "D:\vcpkg-current\installed\im-qt-client",
-    [string]$BuildDir = "D:\im-qt-build\qt-websocket-auth",
+    [string]$BuildDir = "D:\im-qt-build\qt-phone-auth",
     [int]$BuildJobs = 2
 )
 
@@ -80,11 +80,11 @@ if ($generatedSources.Count -ne 9) {
 }
 
 $testExecutables = @(Get-ChildItem -LiteralPath (Join-Path $BuildDir "Release") -Filter "im_qt_*_test.exe" -File)
-if ($testExecutables.Count -ne 10) {
-    throw "[Qt client failed] Expected 10 test programs, actual count: $($testExecutables.Count)"
+if ($testExecutables.Count -ne 11) {
+    throw "[Qt client failed] Expected 11 test programs, actual count: $($testExecutables.Count)"
 }
 
 $clientExecutable = Join-Path $BuildDir "Release\im_qt_client.exe"
 Assert-FileExists -Path $clientExecutable -Description "Qt client executable"
 
-Write-Host "[Qt-5 passed] Clean configure, full build, 10 test programs, 9 protocols and client executable verified."
+Write-Host "[Qt-6 passed] Clean configure, full build, 11 test programs, 9 protocols and client executable verified."
