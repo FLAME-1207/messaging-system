@@ -1,6 +1,6 @@
 # Qt-5 当前用户资料只读学习说明
 
-> 阶段状态：老师固定实现、当前协议和可信身份链已完成审计；推荐语义已由用户确认，`feature/qt-profile-read` 已完成 Windows 干净构建与 CTest 10/10，等待云端真实联调。
+> 阶段状态：老师固定实现、当前协议和可信身份链已完成审计；推荐语义已由用户确认，`feature/qt-profile-read` 已完成 Windows 干净构建、CTest 10/10 与云端真实资料联调，Qt-5 阶段已关闭。
 
 ## 1. 本阶段要闭合哪条链路
 
@@ -200,11 +200,17 @@ QtHttpTransport
 - 头像为空或 `QPixmap::loadFromData` 无法解码时显示本地绘制的默认头像；
 - `success=true` 但缺少 `user_info`、资料缺少 user_id/nickname 均按畸形协议处理。
 
-Windows 使用 Qt 6.8.3、MSVC 19.44 和全新 `D:\im-qt-build\qt-profile-read` 完成 `--fresh` 配置、完整编译和 CTest 10/10，9 份 Qt Protobuf 源码及客户端 EXE 均已生成。服务端和公共协议未修改，因此不重复执行 Linux CTest 240/240；阶段关闭前仍需通过 SSH 隧道验证云端真实资料显示与空头像回退。
+Windows 使用 Qt 6.8.3、MSVC 19.44 和全新 `D:\im-qt-build\qt-profile-read` 完成 `--fresh` 配置、完整编译和 CTest 10/10，9 份 Qt Protobuf 源码及客户端 EXE 均已生成。服务端和公共协议未修改，因此不重复执行 Linux CTest 240/240。
 
 ## 12. 学习确认
 
 2026-09-08 用户确认：等待 WebSocket 鉴权进入 `Ready` 后再加载资料，可以让阶段顺序与错误归属更清楚；MySQL、头像文件或网络等资料读取故障可以通过重试补救，而且单次资料失败不足以证明 Session 已失效，因此不应直接退出登录。用户接受空头像或本地解码失败时使用默认头像、资料失败留在主页面人工重试，以及只由 Qt-4 `authenticationLost` 统一清 Session 并返回登录的语义。
+
+## 13. 云端真实联调
+
+2026-09-08，云端 MySQL、Redis、Etcd、Elasticsearch、用户服务和网关就绪后，Windows Qt 通过 SSH 隧道依次完成用户名登录、WebSocket 首帧鉴权和受保护的 `get_user_info` 请求。页面进入“个人资料已加载”，真实显示昵称与用户 ID；空头像回退为本地“人”头像，空签名和空手机号分别显示约定占位文字。
+
+首次尝试曾在登录阶段返回“登录服务暂不可用”。用户服务日志将原因精确定位为 MySQL `1045 Access denied`；使用已验证的运行时密码重启用户服务后，同一套客户端、网关和代码立即通过，故归类为环境凭据错误。资料失败重试和 Session 失效则已由 Windows 自动测试覆盖。本轮没有修改服务端、公共协议或生产代码，无需重复执行既有 Ubuntu CTest 240/240 与 Windows CTest 10/10。
 
 ## 参考位置
 
