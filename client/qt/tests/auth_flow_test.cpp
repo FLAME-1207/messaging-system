@@ -10,6 +10,7 @@
 #include "im/qt/websocket_transport.h"
 
 #include <QLabel>
+#include <QDialog>
 #include <QLineEdit>
 #include <QProtobufSerializer>
 #include <QPushButton>
@@ -155,6 +156,31 @@ public:
         _callback = std::move(callback);
         ++_request_count;
     } // fetchCurrentProfile：记录窗口触发资料加载的时机和 Session
+
+    void requestProfilePhoneCode(
+        QString, im::qt::PhoneCodeCallback callback) override {
+        callback({});
+    } // requestProfilePhoneCode：为窗口旧流程测试提供未使用的验证码实现
+
+    void setNickname(QString, QString,
+                     im::qt::ProfileMutationCallback callback) override {
+        callback({});
+    } // setNickname：为窗口旧流程测试提供未使用的昵称修改实现
+
+    void setDescription(QString, QString,
+                        im::qt::ProfileMutationCallback callback) override {
+        callback({});
+    } // setDescription：为窗口旧流程测试提供未使用的签名修改实现
+
+    void setAvatar(QString, QByteArray,
+                   im::qt::ProfileMutationCallback callback) override {
+        callback({});
+    } // setAvatar：为窗口旧流程测试提供未使用的头像修改实现
+
+    void setPhone(QString, QString, QString, QString,
+                  im::qt::ProfileMutationCallback callback) override {
+        callback({});
+    } // setPhone：为窗口旧流程测试提供未使用的手机号换绑实现
 
     void complete(im::qt::UserProfile profile) {
         auto callback = std::move(_callback);
@@ -373,6 +399,16 @@ void AuthFlowTest::windowAuthenticatesRealtimeAndReturnsAfterDisconnect() {
     QVERIFY(window.findChild<QLabel*>(
                 QStringLiteral("profileAvatarLabel"))
                 ->property("defaultAvatar").toBool());
+    auto* edit = window.findChild<QPushButton*>(
+        QStringLiteral("profileEditButton"));
+    QVERIFY(edit != nullptr);
+    QVERIFY(edit->isEnabled());
+    QTest::mouseClick(edit, Qt::LeftButton);
+    auto* dialog = window.findChild<QDialog*>(
+        QStringLiteral("profileEditDialog"));
+    QVERIFY(dialog != nullptr);
+    QVERIFY(dialog->isVisible());
+    dialog->close();
 
     transport.disconnect();
     QCOMPARE(window.currentPageIndex(), 0);

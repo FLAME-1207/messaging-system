@@ -137,12 +137,92 @@ QLabel#profileStatusLabel[error="true"] {
     color: #b42318;
 }
 
-QPushButton#profileRetryButton {
+QPushButton#profileRetryButton,
+QPushButton#profileEditButton,
+QPushButton#profileNicknameButton,
+QPushButton#profileDescriptionButton,
+QPushButton#profileAvatarUploadButton,
+QPushButton#profilePhoneButton {
     min-height: 32px;
     padding: 0 16px;
     color: #ffffff;
     background: #1769aa;
     border: 0;
+    border-radius: 6px;
+}
+
+QPushButton#profileEditButton:disabled,
+QPushButton#profileNicknameButton:disabled,
+QPushButton#profileDescriptionButton:disabled,
+QPushButton#profileAvatarUploadButton:disabled,
+QPushButton#profilePhoneButton:disabled {
+    background: #9ba9ba;
+}
+
+QDialog#profileEditDialog {
+    color: #18212f;
+    background: #f4f6f8;
+    font-family: "Microsoft YaHei UI";
+    font-size: 14px;
+}
+
+QLabel#profileEditTitle {
+    color: #14213d;
+    font-size: 22px;
+    font-weight: 600;
+}
+
+QGroupBox#profileEditGroup {
+    margin-top: 12px;
+    padding: 14px 12px 12px 12px;
+    background: #ffffff;
+    border: 1px solid #dce2ea;
+    border-radius: 8px;
+    font-weight: 600;
+}
+
+QGroupBox#profileEditGroup::title {
+    subcontrol-origin: margin;
+    left: 12px;
+    padding: 0 5px;
+}
+
+QTextEdit#profileDescriptionEdit {
+    padding: 8px;
+    border: 1px solid #c9d2df;
+    border-radius: 6px;
+    background: #ffffff;
+}
+
+QLabel#profileAvatarPreview {
+    color: #687487;
+    background: #eef2f6;
+    border: 1px solid #dce2ea;
+    border-radius: 8px;
+}
+
+QLabel#profileNicknameStatus,
+QLabel#profileDescriptionStatus,
+QLabel#profileAvatarStatus,
+QLabel#profilePhoneStatus {
+    color: #2d7a46;
+    min-height: 20px;
+}
+
+QLabel#profileNicknameStatus[error="true"],
+QLabel#profileDescriptionStatus[error="true"],
+QLabel#profileAvatarStatus[error="true"],
+QLabel#profilePhoneStatus[error="true"] {
+    color: #b42318;
+}
+
+QPushButton#profileAvatarSelectButton,
+QPushButton#profilePhoneCodeButton {
+    min-height: 32px;
+    padding: 0 12px;
+    color: #1769aa;
+    background: #eef5fb;
+    border: 1px solid #b7d2e8;
     border-radius: 6px;
 }
 

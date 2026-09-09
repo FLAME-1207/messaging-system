@@ -103,6 +103,17 @@ QByteArray ProfileResponseWithoutUserInfo() {
     return response.serialize(&serializer);
 } // ProfileResponseWithoutUserInfo：生成业务成功但缺少资料消息的畸形响应
 
+template <typename Response>
+QByteArray ProfileMutationResponse(bool success = true,
+                                   const QString& message = {}) {
+    Response response;
+    response.setRequestId(QStringLiteral("auth-request"));
+    response.setSuccess(success);
+    response.setErrmsg(message);
+    QProtobufSerializer serializer;
+    return response.serialize(&serializer);
+} // ProfileMutationResponse：生成四类资料修改共用的成功或业务失败响应
+
 im::qt::ProtobufHttpClient MakeClient(FakeHttpTransport* transport) {
     return im::qt::ProtobufHttpClient(
         QUrl(QStringLiteral("http://127.0.0.1:9000")), transport,
@@ -122,6 +133,8 @@ private slots:
     void phoneRegisterMapsCredentialWithoutSession();
     void profileMapsProtectedRouteSessionAndFields();
     void profileRejectsSuccessfulResponseWithoutUserInfo();
+    void profilePhoneCodeReusesPublicRoute();
+    void profileMutationsMapProtectedRoutesWithoutUserId();
 };
 
 void UserApiTest::loginMapsRouteFieldsAndSession() {
@@ -300,6 +313,88 @@ void UserApiTest::profileRejectsSuccessfulResponseWithoutUserInfo() {
     QCOMPARE(received.error.message,
              QStringLiteral("个人资料响应缺少 user_info"));
 } // profileRejectsSuccessfulResponseWithoutUserInfo：验证缺少嵌套资料的成功响应不会触发未定义访问
+
+void UserApiTest::profilePhoneCodeReusesPublicRoute() {
+    FakeHttpTransport transport;
+    transport.setNextResult(
+        {{}, PhoneCodeResponse(QStringLiteral("profile-code-id")), 200});
+    auto client = MakeClient(&transport);
+    im::qt::UserApi api(&client);
+    im::qt::PhoneCodeResult received;
+
+    api.requestProfilePhoneCode(
+        QStringLiteral("13900139000"),
+        [&received](auto result) { received = std::move(result); });
+
+    QVERIFY(received.isOk());
+    QCOMPARE(received.verifyCodeId, QStringLiteral("profile-code-id"));
+    QCOMPARE(transport.lastRequest().url.path(),
+             QStringLiteral("/service/user/get_phone_verify_code"));
+} // profilePhoneCodeReusesPublicRoute：验证资料页验证码复用公开签发接口
+
+void UserApiTest::profileMutationsMapProtectedRoutesWithoutUserId() {
+    FakeHttpTransport transport;
+    auto client = MakeClient(&transport);
+    im::qt::UserApi api(&client);
+    im::qt::ProfileMutationResult received;
+    QProtobufSerializer serializer;
+
+    transport.setNextResult({{}, ProfileMutationResponse<
+        bite_im::SetUserNicknameRsp>(), 200});
+    api.setNickname(QStringLiteral("session-42"), QStringLiteral("alice_new"),
+                    [&received](auto result) { received = std::move(result); });
+    QVERIFY(received.isOk());
+    QCOMPARE(transport.lastRequest().url.path(),
+             QStringLiteral("/service/user/set_nickname"));
+    bite_im::SetUserNicknameReq nickname;
+    QVERIFY(nickname.deserialize(&serializer, transport.lastRequest().body));
+    QCOMPARE(nickname.sessionId(), QStringLiteral("session-42"));
+    QCOMPARE(nickname.nickname(), QStringLiteral("alice_new"));
+    QVERIFY(!nickname.hasUserId());
+
+    transport.setNextResult({{}, ProfileMutationResponse<
+        bite_im::SetUserDescriptionRsp>(), 200});
+    api.setDescription(QStringLiteral("session-42"), QString{},
+                       [&received](auto result) { received = std::move(result); });
+    bite_im::SetUserDescriptionReq description;
+    QVERIFY(description.deserialize(&serializer, transport.lastRequest().body));
+    QCOMPARE(transport.lastRequest().url.path(),
+             QStringLiteral("/service/user/set_description"));
+    QCOMPARE(description.sessionId(), QStringLiteral("session-42"));
+    QCOMPARE(description.description(), QString{});
+    QVERIFY(!description.hasUserId());
+
+    const QByteArray avatar("I\0M", 3);
+    transport.setNextResult({{}, ProfileMutationResponse<
+        bite_im::SetUserAvatarRsp>(), 200});
+    api.setAvatar(QStringLiteral("session-42"), avatar,
+                  [&received](auto result) { received = std::move(result); });
+    bite_im::SetUserAvatarReq avatarRequest;
+    QVERIFY(avatarRequest.deserialize(&serializer, transport.lastRequest().body));
+    QCOMPARE(transport.lastRequest().url.path(),
+             QStringLiteral("/service/user/set_avatar"));
+    QCOMPARE(avatarRequest.sessionId(), QStringLiteral("session-42"));
+    QCOMPARE(avatarRequest.avatar(), avatar);
+    QVERIFY(!avatarRequest.hasUserId());
+
+    transport.setNextResult({{}, ProfileMutationResponse<
+        bite_im::SetUserPhoneNumberRsp>(false, QStringLiteral("手机号已被使用")),
+        200});
+    api.setPhone(QStringLiteral("session-42"), QStringLiteral("13900139000"),
+                 QStringLiteral("phone-code-id"), QStringLiteral("4827"),
+                 [&received](auto result) { received = std::move(result); });
+    bite_im::SetUserPhoneNumberReq phone;
+    QVERIFY(phone.deserialize(&serializer, transport.lastRequest().body));
+    QCOMPARE(transport.lastRequest().url.path(),
+             QStringLiteral("/service/user/set_phone"));
+    QCOMPARE(phone.sessionId(), QStringLiteral("session-42"));
+    QCOMPARE(phone.phoneNumber(), QStringLiteral("13900139000"));
+    QCOMPARE(phone.phoneVerifyCodeId(), QStringLiteral("phone-code-id"));
+    QCOMPARE(phone.phoneVerifyCode(), QStringLiteral("4827"));
+    QVERIFY(!phone.hasUserId());
+    QCOMPARE(received.error.code, im::qt::ClientErrorCode::Business);
+    QCOMPARE(received.error.message, QStringLiteral("手机号已被使用"));
+} // profileMutationsMapProtectedRoutesWithoutUserId：验证四条修改只发送 Session 与业务字段并转发失败
 
 } // namespace
 

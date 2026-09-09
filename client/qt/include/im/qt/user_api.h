@@ -29,6 +29,22 @@ public:
                        AuthCallback callback) override;
     void fetchCurrentProfile(QString sessionId,
                              ProfileCallback callback) override;
+    void requestProfilePhoneCode(QString phone,
+                                 PhoneCodeCallback callback) override;
+    void setNickname(QString sessionId,
+                     QString nickname,
+                     ProfileMutationCallback callback) override;
+    void setDescription(QString sessionId,
+                        QString description,
+                        ProfileMutationCallback callback) override;
+    void setAvatar(QString sessionId,
+                   QByteArray avatar,
+                   ProfileMutationCallback callback) override;
+    void setPhone(QString sessionId,
+                  QString phone,
+                  QString verifyCodeId,
+                  QString verifyCode,
+                  ProfileMutationCallback callback) override;
 
 private:
     const ProtobufHttpClient* _client;

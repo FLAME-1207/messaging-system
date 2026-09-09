@@ -4,6 +4,7 @@
 #include "im/qt/auth_controller.h"
 #include "im/qt/auth_page.h"
 #include "im/qt/profile_controller.h"
+#include "im/qt/profile_edit_dialog.h"
 #include "im/qt/realtime_controller.h"
 
 #include <QColor>
@@ -96,6 +97,8 @@ AppWindow::AppWindow(const AppConfig& config,
     if (profileController != nullptr) {
         connect(profileController, &ProfileController::stateChanged,
                 this, &AppWindow::refreshProfile);
+        connect(profileController, &ProfileController::editStateChanged,
+                this, &AppWindow::refreshProfile);
     }
     refreshRealtimeStatus();
     refreshProfile();
@@ -166,7 +169,7 @@ QWidget* AppWindow::createOverviewPage(const AppConfig& config) {
     layout->addStretch();
 
     auto* hint = new QLabel(
-        QStringLiteral("本阶段仅只读展示；资料修改将在 Qt-7 接入。"),
+        QStringLiteral("资料修改已接入；好友与会话将在后续阶段逐步加入。"),
         page);
     hint->setObjectName(QStringLiteral("nextStageHint"));
     layout->addWidget(hint);
@@ -219,10 +222,18 @@ QWidget* AppWindow::createProfileCard(QWidget* parent) {
             _profile_controller->retry();
         }
     });
+    _profile_edit_button = new QPushButton(
+        QStringLiteral("编辑资料"), card);
+    _profile_edit_button->setObjectName(QStringLiteral("profileEditButton"));
+    connect(_profile_edit_button, &QPushButton::clicked,
+            this, &AppWindow::openProfileEditor);
 
     layout->addWidget(_profile_avatar_label, 0, 0, 4, 1, Qt::AlignTop);
     layout->addWidget(_profile_status_label, 4, 0, 1, 2);
-    layout->addWidget(_profile_retry_button, 4, 2, Qt::AlignRight);
+    auto* actions = new QHBoxLayout;
+    actions->addWidget(_profile_retry_button);
+    actions->addWidget(_profile_edit_button);
+    layout->addLayout(actions, 4, 2, Qt::AlignRight);
     layout->setColumnStretch(2, 1);
     return card;
 } // createProfileCard：创建头像、只读资料字段、状态和失败重试入口
@@ -283,6 +294,8 @@ void AppWindow::refreshProfile() {
     _profile_status_label->style()->polish(_profile_status_label);
     _profile_retry_button->setVisible(
         available && _profile_controller->canRetry());
+    _profile_edit_button->setEnabled(
+        ready && !_profile_controller->isEditBusy());
 
     const UserProfile profile = ready
         ? _profile_controller->profile() : UserProfile{};
@@ -318,5 +331,16 @@ void AppWindow::loadProfileWhenReady() {
     }
     _profile_controller->load(_auth_controller->sessionId());
 } // loadProfileWhenReady：只在实时鉴权 Ready 且资料仍空闲时发起一次本人查询
+
+void AppWindow::openProfileEditor() {
+    if (_profile_controller == nullptr
+        || _profile_controller->state() != ProfileController::State::Ready
+        || _profile_controller->isEditBusy()) {
+        return;
+    }
+    auto* dialog = new ProfileEditDialog(_profile_controller, this);
+    dialog->setAttribute(Qt::WA_DeleteOnClose);
+    dialog->open();
+} // openProfileEditor：仅在资料就绪且无编辑请求在途时打开模态资料编辑对话框
 
 } // namespace im::qt

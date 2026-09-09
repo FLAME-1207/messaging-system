@@ -29,6 +29,13 @@ im::qt::ProfileResult InvalidProfileClientResult() {
     return result;
 } // InvalidProfileClientResult：构造协议客户端缺失时的统一资料错误
 
+im::qt::ProfileMutationResult InvalidProfileMutationClientResult() {
+    im::qt::ProfileMutationResult result;
+    result.error.code = im::qt::ClientErrorCode::InvalidRequest;
+    result.error.message = QStringLiteral("用户 API 未正确初始化");
+    return result;
+} // InvalidProfileMutationClientResult：构造协议客户端缺失时的统一资料修改错误
+
 } // namespace
 
 namespace im::qt {
@@ -196,5 +203,108 @@ void UserApi::fetchCurrentProfile(QString sessionId,
             callback(std::move(profileResult));
         });
 } // fetchCurrentProfile：只携带 Session 查询本人资料并映射文字与头像字段
+
+void UserApi::requestProfilePhoneCode(QString phone,
+                                      PhoneCodeCallback callback) {
+    requestPhoneCode(std::move(phone), std::move(callback));
+} // requestProfilePhoneCode：复用公开验证码路由为资料页签发手机号换绑凭证
+
+void UserApi::setNickname(QString sessionId,
+                          QString nickname,
+                          ProfileMutationCallback callback) {
+    if (!callback) {
+        return;
+    }
+    if (_client == nullptr) {
+        callback(InvalidProfileMutationClientResult());
+        return;
+    }
+
+    bite_im::SetUserNicknameReq request;
+    request.setSessionId(std::move(sessionId));
+    request.setNickname(std::move(nickname));
+    _client->post<bite_im::SetUserNicknameReq, bite_im::SetUserNicknameRsp>(
+        QStringLiteral("/service/user/set_nickname"), std::move(request),
+        [callback = std::move(callback)](auto result) mutable {
+            ProfileMutationResult mutationResult;
+            mutationResult.error = std::move(result.error);
+            callback(std::move(mutationResult));
+        });
+} // setNickname：只携带 Session 和新昵称调用受保护的昵称修改路由
+
+void UserApi::setDescription(QString sessionId,
+                             QString description,
+                             ProfileMutationCallback callback) {
+    if (!callback) {
+        return;
+    }
+    if (_client == nullptr) {
+        callback(InvalidProfileMutationClientResult());
+        return;
+    }
+
+    bite_im::SetUserDescriptionReq request;
+    request.setSessionId(std::move(sessionId));
+    request.setDescription(std::move(description));
+    _client->post<bite_im::SetUserDescriptionReq,
+                  bite_im::SetUserDescriptionRsp>(
+        QStringLiteral("/service/user/set_description"), std::move(request),
+        [callback = std::move(callback)](auto result) mutable {
+            ProfileMutationResult mutationResult;
+            mutationResult.error = std::move(result.error);
+            callback(std::move(mutationResult));
+        });
+} // setDescription：只携带 Session 和可为空的新签名调用受保护修改路由
+
+void UserApi::setAvatar(QString sessionId,
+                        QByteArray avatar,
+                        ProfileMutationCallback callback) {
+    if (!callback) {
+        return;
+    }
+    if (_client == nullptr) {
+        callback(InvalidProfileMutationClientResult());
+        return;
+    }
+
+    bite_im::SetUserAvatarReq request;
+    request.setSessionId(std::move(sessionId));
+    request.setAvatar(std::move(avatar));
+    _client->post<bite_im::SetUserAvatarReq, bite_im::SetUserAvatarRsp>(
+        QStringLiteral("/service/user/set_avatar"), std::move(request),
+        [callback = std::move(callback)](auto result) mutable {
+            ProfileMutationResult mutationResult;
+            mutationResult.error = std::move(result.error);
+            callback(std::move(mutationResult));
+        });
+} // setAvatar：只携带 Session 和原始头像字节调用受保护的头像修改路由
+
+void UserApi::setPhone(QString sessionId,
+                       QString phone,
+                       QString verifyCodeId,
+                       QString verifyCode,
+                       ProfileMutationCallback callback) {
+    if (!callback) {
+        return;
+    }
+    if (_client == nullptr) {
+        callback(InvalidProfileMutationClientResult());
+        return;
+    }
+
+    bite_im::SetUserPhoneNumberReq request;
+    request.setSessionId(std::move(sessionId));
+    request.setPhoneNumber(std::move(phone));
+    request.setPhoneVerifyCodeId(std::move(verifyCodeId));
+    request.setPhoneVerifyCode(std::move(verifyCode));
+    _client->post<bite_im::SetUserPhoneNumberReq,
+                  bite_im::SetUserPhoneNumberRsp>(
+        QStringLiteral("/service/user/set_phone"), std::move(request),
+        [callback = std::move(callback)](auto result) mutable {
+            ProfileMutationResult mutationResult;
+            mutationResult.error = std::move(result.error);
+            callback(std::move(mutationResult));
+        });
+} // setPhone：提交 Session、新手机号和绑定凭证调用受保护的换绑路由
 
 } // namespace im::qt

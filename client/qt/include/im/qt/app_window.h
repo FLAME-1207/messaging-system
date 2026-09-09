@@ -45,6 +45,7 @@ private:
     void refreshRealtimeStatus();
     void refreshProfile();
     void loadProfileWhenReady();
+    void openProfileEditor();
 
     AuthController* _auth_controller;
     RealtimeController* _realtime_controller;
@@ -60,6 +61,7 @@ private:
     QLabel* _profile_phone_label{};
     QLabel* _profile_status_label{};
     QPushButton* _profile_retry_button{};
+    QPushButton* _profile_edit_button{};
 };
 
 } // namespace im::qt

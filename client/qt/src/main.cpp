@@ -28,7 +28,7 @@ void ApplyClientStyle(QApplication& application) {
 int main(int argc, char* argv[]) {
     QApplication application(argc, argv);
     QApplication::setApplicationName(QStringLiteral("im_qt_client"));
-    QApplication::setApplicationVersion(QStringLiteral("0.6"));
+    QApplication::setApplicationVersion(QStringLiteral("0.7"));
 
     QString error_message;
     const auto config = im::qt::AppConfig::fromArguments(
