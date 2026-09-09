@@ -1,6 +1,6 @@
 # Qt-7 个人资料修改学习说明
 
-> 阶段状态：已完成老师固定提交、当前公共协议、网关可信身份覆盖、用户服务四条修改链路，以及 Qt-5 资料状态的只读审计。用户已于 2026-09-09 确认 `1A + 2A + 3A`；`feature/qt-profile-edit@fbf96fb` 已完成实现和 Windows CTest 12/12，等待云端真实网关联调。
+> 阶段状态：用户已确认并验收 `1A + 2A + 3A`。Qt-7 实现、Windows CTest 12/12、旧提示隔离回归，以及昵称、空签名、头像、手机号换绑和换绑后重新登录的云端真实链路均已通过。
 
 ## 1. 本阶段要闭合哪条链路
 
@@ -260,9 +260,20 @@ Windows 自动测试至少覆盖：
 
 ## 12. 建议阅读顺序
 
-1. 先读本文第 1～4 节，理解四条业务路径、Session 可信身份和服务端真实边界；再看第 8 节区分“写成功”与“重新查询成功”。
-2. 读 `client/qt/proto/user.proto` 的四个 `SetUser*Req/Rsp` 与 `PhoneVerifyCodeReq/Rsp`，确认 Qt 只需要现有协议；然后看 `services/gateway/src/http_processor.cpp` 的受保护路由和 `Forward<true>`。
-3. 读 `services/user/src/user_service_impl.cpp` 的 `SetUserNickname`、`SetUserDescription`、`SetUserAvatar`、`SetUserPhoneNumber`，把输入校验、MySQL 权威、文件服务和验证码消费对应到本文第 4 节。
-4. 读 `client/qt/include/im/qt/profile_service.h`、`profile_controller.h` 与 `src/profile_controller.cpp`，理解 Qt-5 的资料唯一来源、请求代次和失败重试；随后再看第 6 节为何推荐扩展独立编辑状态而不复制资料缓存。
-5. 读 `client/qt/src/user_api.cpp` 的 `fetchCurrentProfile`，再看 `app_window.cpp` 的 `createProfileCard` 和 `refreshProfile`，理解未来五条 API 如何复用 HTTP/Protobuf 层，以及编辑成功如何回到当前资料卡。
-6. 最后读 `docs/user-profile.md`、`docs/user-avatar.md` 和 `docs/user-phone.md`，分别复习字段级更新、头像跨服务半成功和验证码消费后不恢复；再回答本文第 11 节三个问题。
+1. 从 `client/qt/include/im/qt/profile_service.h:32` 开始读修改结果和五个服务接口，再从 `profile_controller.h:25` 读编辑操作、状态和凭证字段；两处都是在 Qt-5 既有接口上的本轮新增入口。
+2. 从 `client/qt/src/user_api.cpp:207` 开始读五条 HTTP/Protobuf 映射，确认受保护请求只发送 Session 与业务字段；随后进入控制器理解调用后的状态变化。
+3. 从 `client/qt/src/profile_controller.cpp:139` 读四类提交，再跳到 `:367` 的统一进入编辑、`:413` 的成功应用和 `:490` 的权威刷新；这是 1A + 2A + 3A 的核心实现。
+4. `client/qt/include/im/qt/profile_edit_dialog.h` 与 `src/profile_edit_dialog.cpp` 是本轮新增文件，从第 1 行开始；重点跳到实现的 `:211` 头像门禁、`:246` 状态渲染和 `:279` 当前对话框反馈隔离。反馈隔离成员是后续修复，新增起点为头文件 `:46`、实现 `:160`。
+5. 从 `client/qt/include/im/qt/app_window.h:48` 和 `src/app_window.cpp:225` 读编辑入口、按钮使能与对话框创建；它把控制器和新对话框接回既有资料卡。
+6. 成功路径先读新增文件 `client/qt/tests/profile_edit_dialog_test.cpp` 第 1 行；其中空签名从 `:107`、重开不显示旧提示从 `:130`、头像从 `:163`、手机号从 `:190` 开始。
+7. 失败和边界再从 `client/qt/tests/profile_controller_test.cpp:247` 阅读本地门禁、头像边界、写成功读回失败、手机号凭证与迟到响应；最后从 `user_api_test.cpp:317` 核对公开验证码路由和四条受保护路由的可信身份边界。
+8. 最后看 `client/qt/CMakeLists.txt:36`、`resources/styles/app.qss:140` 和 `scripts/windows/verify_qt_client.ps1:6` 的构建、样式与 12 项正式验收接线。
+
+## 13. 实现与验收结果
+
+- 实现提交 `fbf96fb` 完成五条 API、独立编辑状态、单资料编辑对话框、字段门禁、手机号凭证与 3A 权威重查；修复提交 `74938d1` 让修改反馈只属于发起操作的当前对话框，重新打开不显示旧成功或失败提示，但不清除资料、冷却和凭证。
+- Windows 使用 Qt 6.8.3、MSVC 19.44 执行 `scripts/windows/verify_qt_client.ps1 -BuildDir D:\im-qt-build\qt-profile-edit -BuildJobs 2`，完成 `--fresh` 配置、完整 Release 构建和 CTest 12/12，0 失败，总测试时间 4.08 秒；12 个测试程序、9 份协议生成与客户端 EXE 门禁通过。
+- 云端启动文件服务、用户服务和网关，Windows 经 SSH 隧道真实完成昵称修改、非空签名后清空、可解码头像上传及权威下载、手机号换绑，以及关闭客户端后使用新手机号重新签发验证码、登录、WebSocket Ready 和资料加载。
+- 首次头像上传因联调启动参数使用的嵌套存储目录尚未创建而失败；显式创建可写目录后，同一客户端和服务器代码重试成功，确认是运行目录前置而非图片大小或协议缺陷。当前 `LocalFileStorage` 只创建单级目录，部署时应预先创建嵌套目录。
+- 公共 Protobuf、网关与服务器业务代码未变，因此不重复运行服务器完整回归；正式 Linux 稳定基线仍为 CTest 241/241。验收记录不包含真实手机号、验证码、验证码 ID 或 Session。
+- Qt-7 全部门槛关闭，下一唯一任务是 Qt-8 好友列表、搜索与申请的课程和现状只读审计。
