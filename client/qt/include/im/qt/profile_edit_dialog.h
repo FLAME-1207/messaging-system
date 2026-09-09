@@ -43,6 +43,7 @@ private:
     QPushButton* _phone_button{};
     QByteArray _avatar_bytes;
     bool _avatar_submission_pending = false;
+    bool _has_local_edit_action = false;
 };
 
 } // namespace im::qt

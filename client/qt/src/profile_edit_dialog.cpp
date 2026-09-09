@@ -157,11 +157,13 @@ ProfileEditDialog::ProfileEditDialog(ProfileController* controller,
 
     connect(_nickname_button, &QPushButton::clicked, this, [this]() {
         if (_controller != nullptr) {
+            _has_local_edit_action = true;
             _controller->submitNickname(_nickname_edit->text());
         }
     }); // clicked：把昵称输入交给资料控制器校验和提交
     connect(_description_button, &QPushButton::clicked, this, [this]() {
         if (_controller != nullptr) {
+            _has_local_edit_action = true;
             _controller->submitDescription(_description_edit->toPlainText());
         }
     }); // clicked：把允许为空的纯文本签名交给资料控制器提交
@@ -175,6 +177,7 @@ ProfileEditDialog::ProfileEditDialog(ProfileController* controller,
     }); // clicked：打开本地图片选择器并使用统一加载门禁生成预览
     connect(_avatar_upload_button, &QPushButton::clicked, this, [this]() {
         if (_controller != nullptr) {
+            _has_local_edit_action = true;
             _avatar_submission_pending = true;
             _controller->submitAvatar(_avatar_bytes);
         }
@@ -187,11 +190,13 @@ ProfileEditDialog::ProfileEditDialog(ProfileController* controller,
             }); // textChanged：手机号变化时立即作废不匹配的本地验证码凭证
     connect(_phone_code_button, &QPushButton::clicked, this, [this]() {
         if (_controller != nullptr) {
+            _has_local_edit_action = true;
             _controller->requestPhoneCode(_phone_edit->text());
         }
     }); // clicked：为当前输入手机号请求换绑验证码
     connect(_phone_button, &QPushButton::clicked, this, [this]() {
         if (_controller != nullptr) {
+            _has_local_edit_action = true;
             _controller->submitPhone(
                 _phone_edit->text(), _verify_code_edit->text());
         }
@@ -271,6 +276,7 @@ void ProfileEditDialog::refreshUi() {
     _description_status->clear();
     _phone_status->clear();
     if (_controller == nullptr
+        || !_has_local_edit_action
         || _controller->editOperation() == ProfileController::EditOperation::None) {
         return;
     }

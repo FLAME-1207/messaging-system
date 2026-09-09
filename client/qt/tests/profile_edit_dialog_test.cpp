@@ -99,6 +99,7 @@ class ProfileEditDialogTest final : public QObject {
 
 private slots:
     void createsFieldsAndAllowsClearingDescription();
+    void hidesPreviousFeedbackWhenDialogReopens();
     void validatesAndUploadsDecodableAvatarFile();
     void bindsPhoneCodeAndSubmitsRebind();
 };
@@ -125,6 +126,39 @@ void ProfileEditDialogTest::createsFieldsAndAllowsClearingDescription() {
     QCOMPARE(service.lastDescription(), QString{});
     QCOMPARE(controller.profile().description, QString{});
 } // createsFieldsAndAllowsClearingDescription：验证单对话框展示当前资料且 2A 空签名可提交
+
+void ProfileEditDialogTest::hidesPreviousFeedbackWhenDialogReopens() {
+    ImmediateProfileService service;
+    im::qt::ProfileController controller(&service);
+    controller.load(QStringLiteral("session-7"));
+
+    {
+        im::qt::ProfileEditDialog firstDialog(&controller);
+        auto* nickname = firstDialog.findChild<QLineEdit*>(
+            QStringLiteral("profileNicknameEdit"));
+        auto* saveNickname = firstDialog.findChild<QPushButton*>(
+            QStringLiteral("profileNicknameButton"));
+        auto* nicknameStatus = firstDialog.findChild<QLabel*>(
+            QStringLiteral("profileNicknameStatus"));
+        QVERIFY(nickname && saveNickname && nicknameStatus);
+        nickname->setText(QStringLiteral("alice_new"));
+        QTest::mouseClick(saveNickname, Qt::LeftButton);
+        QCOMPARE(nicknameStatus->text(), QStringLiteral("修改成功，资料已刷新"));
+    }
+
+    im::qt::ProfileEditDialog reopenedDialog(&controller);
+    auto* nicknameStatus = reopenedDialog.findChild<QLabel*>(
+        QStringLiteral("profileNicknameStatus"));
+    auto* descriptionStatus = reopenedDialog.findChild<QLabel*>(
+        QStringLiteral("profileDescriptionStatus"));
+    auto* phoneStatus = reopenedDialog.findChild<QLabel*>(
+        QStringLiteral("profilePhoneStatus"));
+    QVERIFY(nicknameStatus && descriptionStatus && phoneStatus);
+    QVERIFY(nicknameStatus->text().isEmpty());
+    QVERIFY(descriptionStatus->text().isEmpty());
+    QVERIFY(phoneStatus->text().isEmpty());
+    QCOMPARE(controller.profile().nickname, QStringLiteral("alice_new"));
+} // hidesPreviousFeedbackWhenDialogReopens：验证重新打开对话框不展示旧结果且保留已修改资料
 
 void ProfileEditDialogTest::validatesAndUploadsDecodableAvatarFile() {
     ImmediateProfileService service;
