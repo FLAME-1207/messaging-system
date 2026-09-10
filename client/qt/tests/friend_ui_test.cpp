@@ -6,7 +6,9 @@
 
 #include <QLabel>
 #include <QListView>
+#include <QListWidget>
 #include <QPushButton>
+#include <QTabWidget>
 #include <QTest>
 
 namespace {
@@ -23,6 +25,19 @@ public:
     void sendFriendApplication(
         QString, QString, im::qt::FriendMutationCallback) override {
     } // sendFriendApplication：为纯界面测试保留不完成的申请请求
+
+    void fetchPendingApplications(
+        QString, im::qt::PendingFriendListCallback) override {
+    } // fetchPendingApplications：为纯界面测试保留不完成的待处理列表请求
+
+    void processFriendApplication(
+        QString, QString, QString, bool,
+        im::qt::FriendMutationCallback) override {
+    } // processFriendApplication：为纯界面测试保留不完成的申请处理请求
+
+    void removeFriend(QString, QString,
+                      im::qt::FriendMutationCallback) override {
+    } // removeFriend：为纯界面测试保留不完成的删除好友请求
 };
 
 im::qt::FriendUser User(QString id, QString nickname) {
@@ -63,6 +78,9 @@ void FriendUiTest::pageAndSearchExposeExpectedObjectTree() {
 
     QVERIFY(page.findChild<QListView*>(QStringLiteral("friendListView")));
     QVERIFY(page.findChild<QPushButton*>(QStringLiteral("friendSearchButton")));
+    QVERIFY(page.findChild<QTabWidget*>(QStringLiteral("friendTabs")));
+    QVERIFY(page.findChild<QListWidget*>(
+        QStringLiteral("pendingApplicationList")));
     QVERIFY(search.findChild<QListView*>(
         QStringLiteral("friendSearchResultView")));
     QVERIFY(search.findChild<QLabel*>(QStringLiteral("friendSearchStatus")));
@@ -78,15 +96,23 @@ void FriendUiTest::detailSeparatesFriendAndCandidateActions() {
         QStringLiteral("friendApplicationButton"));
     auto* candidate_button = candidate_detail.findChild<QPushButton*>(
         QStringLiteral("friendApplicationButton"));
+    auto* friend_remove_button = friend_detail.findChild<QPushButton*>(
+        QStringLiteral("friendRemoveButton"));
+    auto* candidate_remove_button = candidate_detail.findChild<QPushButton*>(
+        QStringLiteral("friendRemoveButton"));
 
     QVERIFY(friend_button != nullptr);
     QVERIFY(candidate_button != nullptr);
+    QVERIFY(friend_remove_button != nullptr);
+    QVERIFY(candidate_remove_button != nullptr);
     QVERIFY(friend_button->isHidden());
     QVERIFY(!candidate_button->isHidden());
+    QVERIFY(!friend_remove_button->isHidden());
+    QVERIFY(candidate_remove_button->isHidden());
     QCOMPARE(candidate_detail.findChild<QLabel*>(
                  QStringLiteral("userDetailNickname"))->text(),
              QStringLiteral("Carol"));
-} // detailSeparatesFriendAndCandidateActions：验证好友详情只读且候选详情提供申请入口
+} // detailSeparatesFriendAndCandidateActions：验证好友删除与候选申请入口严格分离
 
 } // namespace
 

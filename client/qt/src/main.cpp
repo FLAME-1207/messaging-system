@@ -3,6 +3,7 @@
 #include "im/qt/auth_controller.h"
 #include "im/qt/friend_api.h"
 #include "im/qt/friend_controller.h"
+#include "im/qt/friend_notification_router.h"
 #include "im/qt/protobuf_http_client.h"
 #include "im/qt/profile_controller.h"
 #include "im/qt/qt_http_transport.h"
@@ -30,7 +31,7 @@ void ApplyClientStyle(QApplication& application) {
 int main(int argc, char* argv[]) {
     QApplication application(argc, argv);
     QApplication::setApplicationName(QStringLiteral("im_qt_client"));
-    QApplication::setApplicationVersion(QStringLiteral("0.8"));
+    QApplication::setApplicationVersion(QStringLiteral("0.9"));
 
     QString error_message;
     const auto config = im::qt::AppConfig::fromArguments(
@@ -50,11 +51,13 @@ int main(int argc, char* argv[]) {
     im::qt::AuthController authController(&userApi);
     im::qt::ProfileController profileController(&userApi);
     im::qt::FriendController friendController(&friendApi);
+    im::qt::FriendNotificationRouter friendNotificationRouter(
+        &friendController);
     im::qt::QtWebSocketTransport websocketTransport;
     im::qt::RealtimeController realtimeController(&websocketTransport);
     im::qt::AppWindow window(
         *config, &authController, &realtimeController, &profileController,
-        &friendController);
+        &friendController, &friendNotificationRouter);
     window.show();
     return application.exec();
-} // main：组装认证、实时鉴权、资料与好友域对象并进入事件循环
+} // main：组装认证、资料、好友与实时通知对象并进入事件循环

@@ -61,6 +61,7 @@ private slots:
     void mapsFriendListRouteAndUsers();
     void mapsSearchAndKeepsSuccessfulEmptyList();
     void mapsApplicationAndRequiresEventId();
+    void mapsPendingProcessAndRemoveRoutes();
 };
 
 void FriendApiTest::mapsFriendListRouteAndUsers() {
@@ -148,6 +149,68 @@ void FriendApiTest::mapsApplicationAndRequiresEventId() {
     QCOMPARE(request.respondentId(), QStringLiteral("user-3"));
     QVERIFY(!request.hasUserId());
 } // mapsApplicationAndRequiresEventId：验证申请目标与成功事件 ID 闭环
+
+void FriendApiTest::mapsPendingProcessAndRemoveRoutes() {
+    FakeHttpTransport transport;
+    auto client = MakeClient(&transport);
+    im::qt::FriendApi api(&client);
+
+    bite_im::FriendEvent event;
+    event.setEventId(QStringLiteral("event-9"));
+    event.setSender(User(QStringLiteral("applicant-9"),
+                         QStringLiteral("Carol")));
+    bite_im::GetPendingFriendEventListRsp pending_response;
+    pending_response.setRequestId(QStringLiteral("friend-request"));
+    pending_response.setSuccess(true);
+    pending_response.setEvent({event});
+    transport.setNextResult({{}, Serialize(pending_response), 200});
+    im::qt::PendingFriendListResult pending;
+    api.fetchPendingApplications(
+        QStringLiteral("session-9"),
+        [&pending](auto result) { pending = std::move(result); });
+    QVERIFY(pending.isOk());
+    QCOMPARE(pending.applications.front().eventId,
+             QStringLiteral("event-9"));
+    QCOMPARE(transport.lastRequest().url.path(),
+             QStringLiteral("/service/friend/get_pending_friend_events"));
+
+    bite_im::FriendAddProcessRsp process_response;
+    process_response.setRequestId(QStringLiteral("friend-request"));
+    process_response.setSuccess(true);
+    transport.setNextResult({{}, Serialize(process_response), 200});
+    im::qt::FriendMutationResult mutation;
+    api.processFriendApplication(
+        QStringLiteral("session-9"), QStringLiteral("event-9"),
+        QStringLiteral("applicant-9"), true,
+        [&mutation](auto result) { mutation = std::move(result); });
+    QVERIFY(mutation.isOk());
+    QCOMPARE(transport.lastRequest().url.path(),
+             QStringLiteral("/service/friend/add_friend_process"));
+    bite_im::FriendAddProcessReq process_request;
+    QProtobufSerializer serializer;
+    QVERIFY(process_request.deserialize(
+        &serializer, transport.lastRequest().body));
+    QCOMPARE(process_request.notifyEventId(), QStringLiteral("event-9"));
+    QCOMPARE(process_request.applyUserId(), QStringLiteral("applicant-9"));
+    QVERIFY(process_request.agree());
+    QVERIFY(!process_request.hasUserId());
+
+    bite_im::FriendRemoveRsp remove_response;
+    remove_response.setRequestId(QStringLiteral("friend-request"));
+    remove_response.setSuccess(true);
+    transport.setNextResult({{}, Serialize(remove_response), 200});
+    api.removeFriend(
+        QStringLiteral("session-9"), QStringLiteral("friend-9"),
+        [&mutation](auto result) { mutation = std::move(result); });
+    QVERIFY(mutation.isOk());
+    QCOMPARE(transport.lastRequest().url.path(),
+             QStringLiteral("/service/friend/remove_friend"));
+    bite_im::FriendRemoveReq remove_request;
+    QVERIFY(remove_request.deserialize(
+        &serializer, transport.lastRequest().body));
+    QCOMPARE(remove_request.peerId(), QStringLiteral("friend-9"));
+    QVERIFY(!remove_request.hasUserId());
+} // mapsPendingProcessAndRemoveRoutes：验证三条 Qt-9 路由、字段和正确处理响应类型
 
 } // namespace
 

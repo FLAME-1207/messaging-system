@@ -68,7 +68,8 @@ QLabel#friendSearchHint {
 }
 
 QListView#friendListView,
-QListView#friendSearchResultView {
+QListView#friendSearchResultView,
+QListWidget#pendingApplicationList {
     color: #18212f;
     background: #f8fafc;
     border: 1px solid #dce2ea;
@@ -78,7 +79,8 @@ QListView#friendSearchResultView {
 }
 
 QListView#friendListView::item,
-QListView#friendSearchResultView::item {
+QListView#friendSearchResultView::item,
+QListWidget#pendingApplicationList::item {
     min-height: 58px;
     padding: 8px 10px;
     border-radius: 8px;
@@ -97,8 +99,10 @@ QListView#friendSearchResultView::item:selected {
 
 QPushButton#friendSearchButton,
 QPushButton#friendListRetryButton,
+QPushButton#pendingFriendRetryButton,
 QPushButton#friendSearchRetryButton,
-QPushButton#friendApplicationButton {
+QPushButton#friendApplicationButton,
+QPushButton#pendingAcceptButton {
     min-height: 36px;
     padding: 0 18px;
     color: #ffffff;
@@ -111,17 +115,39 @@ QPushButton#friendApplicationButton {
 QPushButton#friendApplicationButton:disabled {
     background: #91a4b8;
 }
+QPushButton#pendingRejectButton,
+QPushButton#friendRemoveButton {
+    min-height: 36px;
+    padding: 0 18px;
+    color: #b42318;
+    background: #fff4f2;
+    border: 1px solid #f1b5ad;
+    border-radius: 7px;
+    font-weight: 600;
+}
+QPushButton#pendingAcceptButton:disabled,
+QPushButton#pendingRejectButton:disabled,
+QPushButton#friendRemoveButton:disabled {
+    color: #687487;
+    background: #edf0f4;
+    border-color: #d4dae2;
+}
 
 QLabel#friendListStatus,
+QLabel#pendingFriendStatus,
+QLabel#friendEventStatus,
 QLabel#friendSearchStatus,
-QLabel#friendApplicationStatus {
+QLabel#friendApplicationStatus,
+QLabel#friendRemovalStatus {
     color: #52657a;
     min-height: 22px;
 }
 
 QLabel#friendListStatus[error="true"],
+QLabel#pendingFriendStatus[error="true"],
 QLabel#friendSearchStatus[error="true"],
-QLabel#friendApplicationStatus[error="true"] {
+QLabel#friendApplicationStatus[error="true"],
+QLabel#friendRemovalStatus[error="true"] {
     color: #b42318;
 }
 
@@ -140,6 +166,44 @@ QLabel#userDetailAvatar {
 QLabel#userDetailFieldName {
     color: #687487;
     font-weight: 600;
+}
+QTabWidget#friendTabs::pane {
+    border: 1px solid #dce2ea;
+    border-radius: 10px;
+    background: #ffffff;
+}
+QTabWidget#friendTabs QTabBar::tab {
+    min-width: 120px;
+    min-height: 38px;
+    padding: 0 14px;
+    color: #687487;
+    background: #eef2f6;
+    border: 0;
+}
+QTabWidget#friendTabs QTabBar::tab:selected {
+    color: #1769aa;
+    background: #ffffff;
+    font-weight: 700;
+}
+QFrame#pendingApplicationCard {
+    color: #18212f;
+    background: #ffffff;
+    border: 1px solid #e1e6ed;
+    border-radius: 9px;
+}
+QLabel#pendingApplicationNickname {
+    color: #14213d;
+    font-size: 16px;
+    font-weight: 700;
+}
+QLabel#pendingApplicationDetail {
+    color: #687487;
+}
+QLabel#friendEventStatus {
+    color: #2d7a46;
+    background: #edf8f0;
+    border-radius: 7px;
+    padding: 8px 12px;
 }
 
 QWidget#authPage {

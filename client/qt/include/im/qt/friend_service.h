@@ -32,11 +32,27 @@ struct FriendMutationResult {
 
     [[nodiscard]] bool isOk() const {
         return error.isOk();
-    } // isOk：判断好友申请请求是否成功
+    } // isOk：判断好友写操作请求是否成功
+};
+
+struct PendingFriendApplication {
+    QString eventId;
+    FriendUser sender;
+};
+
+struct PendingFriendListResult {
+    ClientError error;
+    QList<PendingFriendApplication> applications;
+
+    [[nodiscard]] bool isOk() const {
+        return error.isOk();
+    } // isOk：判断待处理好友申请列表请求是否成功
 };
 
 using FriendListCallback = std::function<void(FriendListResult)>;
 using FriendMutationCallback = std::function<void(FriendMutationResult)>;
+using PendingFriendListCallback =
+    std::function<void(PendingFriendListResult)>;
 
 class FriendService {
 public:
@@ -51,6 +67,18 @@ public:
         QString sessionId,
         QString respondentId,
         FriendMutationCallback callback) = 0;
+    virtual void fetchPendingApplications(
+        QString sessionId,
+        PendingFriendListCallback callback) = 0;
+    virtual void processFriendApplication(
+        QString sessionId,
+        QString eventId,
+        QString applicantId,
+        bool agree,
+        FriendMutationCallback callback) = 0;
+    virtual void removeFriend(QString sessionId,
+                              QString peerId,
+                              FriendMutationCallback callback) = 0;
 };
 
 } // namespace im::qt

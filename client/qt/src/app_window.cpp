@@ -4,6 +4,7 @@
 #include "im/qt/auth_controller.h"
 #include "im/qt/auth_page.h"
 #include "im/qt/friend_controller.h"
+#include "im/qt/friend_notification_router.h"
 #include "im/qt/friend_page.h"
 #include "im/qt/profile_controller.h"
 #include "im/qt/profile_edit_dialog.h"
@@ -50,12 +51,14 @@ AppWindow::AppWindow(const AppConfig& config,
                      RealtimeController* realtimeController,
                      ProfileController* profileController,
                      FriendController* friendController,
+                     FriendNotificationRouter* friendNotificationRouter,
                      QWidget* parent)
     : QMainWindow(parent),
       _auth_controller(authController),
       _realtime_controller(realtimeController),
       _profile_controller(profileController),
       _friend_controller(friendController),
+      _friend_notification_router(friendNotificationRouter),
       _websocket_url(config.websocketUrl()),
       _pages(new QStackedWidget(this)) {
     setObjectName(QStringLiteral("appWindow"));
@@ -103,6 +106,12 @@ AppWindow::AppWindow(const AppConfig& config,
                     }
                     showPage(Page::Auth);
                 });
+        if (_friend_notification_router != nullptr) {
+            connect(realtimeController,
+                    &RealtimeController::notificationReceived,
+                    _friend_notification_router,
+                    &FriendNotificationRouter::handlePayload);
+        }
     }
     if (profileController != nullptr) {
         connect(profileController, &ProfileController::stateChanged,
@@ -112,7 +121,7 @@ AppWindow::AppWindow(const AppConfig& config,
     }
     refreshRealtimeStatus();
     refreshProfile();
-} // AppWindow：组装认证、实时鉴权与 Ready 后资料和好友加载的主界面流程
+} // AppWindow：组装认证、实时鉴权、好友通知与 Ready 后数据加载流程
 
 int AppWindow::pageCount() const {
     return _pages->count();

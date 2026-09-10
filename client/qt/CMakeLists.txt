@@ -33,6 +33,7 @@ add_library(im_qt_client_core STATIC
     include/im/qt/client_error.h
     include/im/qt/friend_api.h
     include/im/qt/friend_controller.h
+    include/im/qt/friend_notification_router.h
     include/im/qt/friend_page.h
     include/im/qt/friend_search_dialog.h
     include/im/qt/friend_service.h
@@ -54,6 +55,7 @@ add_library(im_qt_client_core STATIC
     src/auth_page.cpp
     src/friend_api.cpp
     src/friend_controller.cpp
+    src/friend_notification_router.cpp
     src/friend_page.cpp
     src/friend_search_dialog.cpp
     src/protobuf_http_client.cpp
@@ -109,5 +111,6 @@ if(BUILD_TESTING)
     add_im_qt_test(im_qt_websocket_transport_test tests/websocket_transport_test.cpp)
     add_im_qt_test(im_qt_friend_api_test tests/friend_api_test.cpp)
     add_im_qt_test(im_qt_friend_controller_test tests/friend_controller_test.cpp)
+    add_im_qt_test(im_qt_friend_notification_router_test tests/friend_notification_router_test.cpp)
     add_im_qt_test(im_qt_friend_ui_test tests/friend_ui_test.cpp)
 endif()

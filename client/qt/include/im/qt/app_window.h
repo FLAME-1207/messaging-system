@@ -13,6 +13,7 @@ namespace im::qt {
 class AppConfig;
 class AuthController;
 class FriendController;
+class FriendNotificationRouter;
 class FriendPage;
 class ProfileController;
 class RealtimeController;
@@ -31,6 +32,7 @@ public:
               RealtimeController* realtimeController = nullptr,
               ProfileController* profileController = nullptr,
               FriendController* friendController = nullptr,
+              FriendNotificationRouter* friendNotificationRouter = nullptr,
               QWidget* parent = nullptr);
 
     int pageCount() const;
@@ -54,6 +56,7 @@ private:
     RealtimeController* _realtime_controller;
     ProfileController* _profile_controller;
     FriendController* _friend_controller;
+    FriendNotificationRouter* _friend_notification_router;
     QUrl _websocket_url;
     QStackedWidget* _pages{};
     QLabel* _realtime_status_label{};

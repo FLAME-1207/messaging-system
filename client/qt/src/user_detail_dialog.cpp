@@ -5,6 +5,7 @@
 #include <QColor>
 #include <QGridLayout>
 #include <QLabel>
+#include <QMessageBox>
 #include <QPainter>
 #include <QPixmap>
 #include <QPushButton>
@@ -108,11 +109,22 @@ UserDetailDialog::UserDetailDialog(FriendController* controller,
     _application_status->setVisible(_can_apply);
     _application_button->setVisible(_can_apply);
 
+    _removal_status = new QLabel(this);
+    _removal_status->setObjectName(QStringLiteral("friendRemovalStatus"));
+    _removal_button = new QPushButton(QStringLiteral("删除好友"), this);
+    _removal_button->setObjectName(QStringLiteral("friendRemoveButton"));
+    root->addWidget(_removal_status);
+    root->addWidget(_removal_button);
+    _removal_status->setVisible(!_can_apply);
+    _removal_button->setVisible(!_can_apply);
+
     connect(_application_button, &QPushButton::clicked, this, [this]() {
         if (_controller != nullptr) {
             _controller->sendApplication(_user.userId);
         }
     });
+    connect(_removal_button, &QPushButton::clicked,
+            this, &UserDetailDialog::confirmRemoval);
     if (_controller != nullptr) {
         connect(_controller, &FriendController::applicationStateChanged,
                 this, [this](const QString& userId) {
@@ -120,9 +132,23 @@ UserDetailDialog::UserDetailDialog(FriendController* controller,
                         refreshApplication();
                     }
                 });
+        connect(_controller, &FriendController::removalStateChanged,
+                this, [this](const QString& userId) {
+                    if (userId == _user.userId) {
+                        refreshRemoval();
+                    }
+                });
+        connect(_controller, &FriendController::friendsChanged,
+                this, [this]() {
+                    if (!_can_apply
+                        && !_controller->isFriend(_user.userId)) {
+                        accept();
+                    }
+                });
     }
     refreshApplication();
-} // UserDetailDialog：展示课程用户资料并按服务器确认更新申请按钮
+    refreshRemoval();
+} // UserDetailDialog：展示用户资料并区分申请与删除好友操作
 
 void UserDetailDialog::refreshApplication() {
     if (!_can_apply || _application_button == nullptr
@@ -151,5 +177,47 @@ void UserDetailDialog::refreshApplication() {
                 ? QStringLiteral("申请已发送")
                 : QStringLiteral("发送好友申请"));
 } // refreshApplication：把当前候选用户的提交、成功和失败状态同步到详情页
+
+void UserDetailDialog::refreshRemoval() {
+    if (_can_apply || _removal_button == nullptr
+        || _removal_status == nullptr) {
+        return;
+    }
+    const auto state = _controller == nullptr
+        ? FriendController::MutationState::Idle
+        : _controller->removalState(_user.userId);
+    _removal_status->setText(_controller == nullptr
+        ? QStringLiteral("好友服务尚未接入")
+        : _controller->removalMessage(_user.userId));
+    _removal_status->setProperty(
+        "error", state == FriendController::MutationState::Failed);
+    _removal_status->style()->unpolish(_removal_status);
+    _removal_status->style()->polish(_removal_status);
+    _removal_button->setEnabled(
+        _controller != nullptr
+        && state != FriendController::MutationState::Submitting
+        && state != FriendController::MutationState::Succeeded);
+    _removal_button->setText(
+        state == FriendController::MutationState::Submitting
+            ? QStringLiteral("正在删除…") : QStringLiteral("删除好友"));
+    if (state == FriendController::MutationState::Succeeded) {
+        accept();
+    }
+} // refreshRemoval：同步删除好友的提交、失败与成功关闭状态
+
+void UserDetailDialog::confirmRemoval() {
+    if (_controller == nullptr
+        || _controller->removalState(_user.userId)
+            == FriendController::MutationState::Submitting) {
+        return;
+    }
+    const auto answer = QMessageBox::question(
+        this, QStringLiteral("删除好友"),
+        QStringLiteral("确定删除好友“%1”吗？").arg(_user.nickname),
+        QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+    if (answer == QMessageBox::Yes) {
+        _controller->removeFriend(_user.userId);
+    }
+} // confirmRemoval：二次确认后才向控制器提交删除好友请求
 
 } // namespace im::qt

@@ -22,12 +22,16 @@ public:
 
 private:
     void refreshApplication();
+    void refreshRemoval();
+    void confirmRemoval();
 
     FriendController* _controller;
     FriendUser _user;
     bool _can_apply;
     QLabel* _application_status{};
     QPushButton* _application_button{};
+    QLabel* _removal_status{};
+    QPushButton* _removal_button{};
 };
 
 } // namespace im::qt
