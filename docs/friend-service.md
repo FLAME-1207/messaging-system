@@ -118,6 +118,8 @@ MySQL 是好友、申请、会话和成员的权威数据。用户资料与最�
 - `FriendServiceImpl`：实现 9 个 RPC，只接受网关注入的当前用户 ID；
 - `services/friend/main.cpp`：装配 MySQL、ES、Etcd/Channel 和 brpc Server。
 
+首次启动正式好友服务前，应先对目标 MySQL 数据库依次执行 `scripts/sql/create_friend_tables.sql` 与 `scripts/sql/create_chat_session_member.sql`。脚本使用 `CREATE TABLE IF NOT EXISTS`，缺表时补齐 `relation`、`friend_apply`、`chat_session` 和 `chat_session_member`；若遗漏，服务可以启动并注册，但首个好友列表请求会以存储故障失败。
+
 首轮不包含网关 HTTP/WebSocket、Qt、RabbitMQ 改造、历史消息删除、头像缓存或 Docker 编排。
 
 ## 6. 已选择的失败与补偿边界

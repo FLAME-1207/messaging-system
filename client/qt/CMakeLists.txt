@@ -8,6 +8,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 find_package(Qt6 6.8 REQUIRED COMPONENTS Network Protobuf WebSockets Widgets)
 qt_standard_project_setup(REQUIRES 6.8)
+set(CMAKE_AUTORCC ON)
 
 include(CTest)
 if(BUILD_TESTING)

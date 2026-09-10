@@ -1,6 +1,6 @@
 # Qt-8 好友列表、用户搜索与发送申请学习说明
 
-> 阶段状态：用户已确认 `1A + 2A`。Qt-8 实现已通过 Windows 干净配置、完整 Release 构建和 CTest 15/15；服务器与协议未修改，Ubuntu 稳定基线仍为 CTest 241/241。当前等待云端双账号真实验收。本文不复制课程完整实现，也不记录账号、手机号、验证码或 Session。
+> 阶段状态：用户已确认并验收 `1A + 2A`。Qt-8 实现、Windows CTest 15/15、双账号好友搜索、用户详情、成功/重复申请、成功空搜索和跨账号状态隔离均已通过；服务器与协议未修改，Ubuntu 稳定基线仍为 CTest 241/241。本文不复制课程完整实现，也不记录账号、手机号、验证码或 Session。
 
 ## 1. 本阶段在系统中的位置
 
@@ -141,13 +141,31 @@ UI 测试验证好友内容页、空态/错误态、搜索结果、详情对话�
 - `FriendApi` 接入三条受保护路由，不发送可伪造的用户 ID，并拒绝缺少稳定身份或申请事件 ID 的成功响应；
 - `FriendController` 管理好友列表四态、300 毫秒搜索防抖与请求代际，以及按目标用户隔离的申请状态；
 - 主窗口按 1A 改为个人侧栏与好友内容区，搜索对话框按 2A 从候选列表进入统一用户详情；
-- 本阶段 Git 新增生产实现 1,429 行，其中手写 C++ 1,280 行、QSS 133 行、CMake 16 行；另新增 433 行自动测试；
-- Windows 使用 Qt 6.8.3、MSVC 19.44 执行 `scripts/windows/verify_qt_client.ps1 -BuildDir D:\im-qt-build\qt-friend-discovery -BuildJobs 2`，完成 `--fresh` 配置、完整 Release 构建和 CTest 15/15，0 失败，总测试时间 3.63 秒；15 个测试程序、9 份协议生成与客户端 EXE 门禁通过；
+- 本阶段 Git 新增生产实现 1,438 行，其中手写 C++ 1,288 行、QSS 133 行、CMake 17 行；另新增 444 行自动测试；
+- 最终 Windows 使用 Qt 6.8.3、MSVC 19.44 执行 `scripts/windows/verify_qt_client.ps1 -BuildDir D:\im-qt-build\qt-friend-discovery-ui-fix -BuildJobs 2`，完成 `--fresh` 配置、完整 Release 构建和 CTest 15/15，0 失败，总测试时间 4.34 秒；15 个测试程序、9 份协议生成与客户端 EXE 门禁通过；
 - 编译测试曾暴露 C++17 同一调用中参数读取与移动捕获顺序未指定的问题；实现已改为调用前保存回调关键词副本，确保不同编译器都不会发送空搜索词。
+- 最终视觉复核发现 `client.qrc` 未被 RCC 编译，导致此前 QSS 从未生效；启用 `CMAKE_AUTORCC` 后构建明确生成 `qrc_client.cpp`，同时加宽侧栏并为长资料字段和网关地址提供完整内容提示。
 
-当前只剩云端双账号真实验收；通过前不把 Qt-8 标记为完整闭环，也不进入 Qt-9 生产实现。
+## 11. 云端真实验收
 
-## 11. 课程参考入口
+- 首次加载明确暴露“好友关系数据库暂不可用”；TCP 检查确认正式 `im` 库缺少好友四表，执行仓库内两个幂等建表脚本后无需重启服务即可恢复；
+- 账号 A 能搜索非好友账号 B、打开完整详情并在服务器确认后显示“好友申请已发送”，好友列表保持空；
+- 重启客户端后账号 A 再次申请，服务器返回“同方向好友申请已存在”，按钮恢复可重试且不误显示成功；
+- 不存在的关键词显示成功空态“未找到符合条件的用户”，不出现故障重试入口；
+- 重启并登录账号 B 后，搜索框、结果和账号 A 的申请状态均未泄漏。
+
+首次真实环境在启动好友服务前必须确保执行：
+
+```bash
+mysql --protocol=TCP -h 127.0.0.1 -P 3306 -u im_test -p im \
+    < scripts/sql/create_friend_tables.sql
+mysql --protocol=TCP -h 127.0.0.1 -P 3306 -u im_test -p im \
+    < scripts/sql/create_chat_session_member.sql
+```
+
+Qt-8 至此关闭；下一阶段只先审计 Qt-9 的申请处理、删除好友和三类好友通知，不提前实现生产代码。
+
+## 12. 课程参考入口
 
 - [老师固定提交](https://gitee.com/bitedu-tech/cpp-chatsystem/commit/0238559de87edc8abf2206df2144abecde98c8b3)
 - [老师主窗口](https://gitee.com/bitedu-tech/cpp-chatsystem/blob/0238559/code/client/ChatClient/mainwidget.cpp)

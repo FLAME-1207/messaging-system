@@ -141,7 +141,7 @@ QWidget* AppWindow::createOverviewPage(const AppConfig& config) {
 
     auto* sidebar = new QFrame(page);
     sidebar->setObjectName(QStringLiteral("mainSidebar"));
-    sidebar->setFixedWidth(310);
+    sidebar->setFixedWidth(390);
     auto* sidebar_layout = new QVBoxLayout(sidebar);
     sidebar_layout->setContentsMargins(20, 22, 20, 22);
     sidebar_layout->setSpacing(14);
@@ -203,6 +203,7 @@ QWidget* AppWindow::createProfileCard(QWidget* parent) {
         auto* value_label = new QLabel(QStringLiteral("—"), card);
         value_label->setObjectName(objectName);
         value_label->setTextInteractionFlags(Qt::TextSelectableByMouse);
+        value_label->setWordWrap(true);
         layout->addWidget(name_label, row, 1);
         layout->addWidget(value_label, row, 2);
         return value_label;
@@ -259,7 +260,7 @@ QWidget* AppWindow::createEndpointRow(
     auto* value_label = new QLabel(value, row);
     value_label->setObjectName(value_object_name);
     value_label->setTextInteractionFlags(Qt::TextSelectableByMouse);
-    value_label->setWordWrap(true);
+    value_label->setToolTip(value);
 
     layout->addWidget(name_label);
     layout->addStretch();
@@ -316,6 +317,11 @@ void AppWindow::refreshProfile() {
         ? QStringLiteral("—")
         : profile.phone.isEmpty()
             ? QStringLiteral("未绑定手机号") : profile.phone);
+    _profile_user_id_label->setToolTip(ready ? profile.userId : QString{});
+    _profile_nickname_label->setToolTip(ready ? profile.nickname : QString{});
+    _profile_description_label->setToolTip(
+        ready ? profile.description : QString{});
+    _profile_phone_label->setToolTip(ready ? profile.phone : QString{});
 
     QPixmap avatar;
     const bool decoded = ready && !profile.avatar.isEmpty()

@@ -27,7 +27,15 @@ void AppWindowTest::createsAndShowsOverviewObjectTree() {
     QVERIFY(window.findChild<QWidget*>(QStringLiteral("authPage")));
     QVERIFY(window.findChild<QWidget*>(QStringLiteral("overviewPage")));
     QVERIFY(window.findChild<QWidget*>(QStringLiteral("friendPage")));
-    QVERIFY(window.findChild<QWidget*>(QStringLiteral("mainSidebar")));
+    const auto* sidebar =
+        window.findChild<QWidget*>(QStringLiteral("mainSidebar"));
+    const auto* user_id =
+        window.findChild<QLabel*>(QStringLiteral("profileUserIdLabel"));
+    QVERIFY(sidebar != nullptr);
+    QVERIFY(user_id != nullptr);
+    QCOMPARE(sidebar->minimumWidth(), 390);
+    QCOMPARE(sidebar->maximumWidth(), 390);
+    QVERIFY(user_id->wordWrap());
 } // createsAndShowsOverviewObjectTree：验证窗口默认显示认证页且对象树持有两个页面
 
 void AppWindowTest::showsInjectedAddresses() {
@@ -48,6 +56,8 @@ void AppWindowTest::showsInjectedAddresses() {
     QVERIFY(websocket_label != nullptr);
     QCOMPARE(http_label->text(), QStringLiteral("https://chat.example.com"));
     QCOMPARE(websocket_label->text(), QStringLiteral("wss://chat.example.com/ws"));
+    QCOMPARE(http_label->toolTip(), http_label->text());
+    QCOMPARE(websocket_label->toolTip(), websocket_label->text());
 } // showsInjectedAddresses：验证概览页展示的是注入配置而不是源码硬编码副本
 
 void AppWindowTest::keepsValidPageSelection() {
