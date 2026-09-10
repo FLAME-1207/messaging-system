@@ -4,9 +4,12 @@
 #include "im/qt/user_detail_dialog.h"
 #include "im/qt/user_list_model.h"
 
+#include <QApplication>
+#include <QFile>
 #include <QLabel>
 #include <QListView>
 #include <QListWidget>
+#include <QPalette>
 #include <QPushButton>
 #include <QTabWidget>
 #include <QTest>
@@ -55,6 +58,7 @@ private slots:
     void modelDeduplicatesStableUsers();
     void pageAndSearchExposeExpectedObjectTree();
     void detailSeparatesFriendAndCandidateActions();
+    void detailValuesRemainReadableWithDarkSystemPalette();
 };
 
 void FriendUiTest::modelDeduplicatesStableUsers() {
@@ -113,6 +117,40 @@ void FriendUiTest::detailSeparatesFriendAndCandidateActions() {
                  QStringLiteral("userDetailNickname"))->text(),
              QStringLiteral("Carol"));
 } // detailSeparatesFriendAndCandidateActions：验证好友删除与候选申请入口严格分离
+
+void FriendUiTest::detailValuesRemainReadableWithDarkSystemPalette() {
+    const QPalette originalPalette = QApplication::palette();
+    const QString originalStyleSheet = qApp->styleSheet();
+    QPalette darkPalette = originalPalette;
+    darkPalette.setColor(QPalette::WindowText, QColor(QStringLiteral("#f5f7fa")));
+    QApplication::setPalette(darkPalette);
+
+    QFile styleFile(QStringLiteral(":/styles/app.qss"));
+    QVERIFY(styleFile.open(QIODevice::ReadOnly | QIODevice::Text));
+    qApp->setStyleSheet(QString::fromUtf8(styleFile.readAll()));
+
+    NullFriendService service;
+    im::qt::FriendController controller(&service);
+    im::qt::UserDetailDialog detail(
+        &controller, User(QStringLiteral("user-4"), QStringLiteral("Dora")),
+        false);
+    detail.show();
+    QCoreApplication::processEvents();
+
+    auto* nickname = detail.findChild<QLabel*>(
+        QStringLiteral("userDetailNickname"));
+    auto* userId = detail.findChild<QLabel*>(
+        QStringLiteral("userDetailUserId"));
+    QVERIFY(nickname != nullptr);
+    QVERIFY(userId != nullptr);
+    QCOMPARE(nickname->palette().color(QPalette::WindowText),
+             QColor(QStringLiteral("#18212f")));
+    QCOMPARE(userId->palette().color(QPalette::WindowText),
+             QColor(QStringLiteral("#18212f")));
+
+    qApp->setStyleSheet(originalStyleSheet);
+    QApplication::setPalette(originalPalette);
+} // detailValuesRemainReadableWithDarkSystemPalette：验证深色系统调色板下用户详情值文字仍与浅色背景保持对比
 
 } // namespace
 

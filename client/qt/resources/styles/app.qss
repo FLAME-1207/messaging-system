@@ -54,6 +54,8 @@ QWidget#friendPage {
     border-radius: 14px;
 }
 
+QDialog#userDetailDialog QLabel { color: #18212f; }
+
 QLabel#friendPageTitle,
 QLabel#friendSearchTitle,
 QLabel#userDetailTitle {
@@ -153,7 +155,6 @@ QLabel#friendRemovalStatus[error="true"] {
 
 QDialog#friendSearchDialog,
 QDialog#userDetailDialog {
-    color: #18212f;
     background: #f4f6f8;
     font-family: "Microsoft YaHei UI";
     font-size: 14px;
