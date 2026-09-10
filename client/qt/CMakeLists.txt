@@ -30,6 +30,11 @@ add_library(im_qt_client_core STATIC
     include/im/qt/auth_page.h
     include/im/qt/auth_service.h
     include/im/qt/client_error.h
+    include/im/qt/friend_api.h
+    include/im/qt/friend_controller.h
+    include/im/qt/friend_page.h
+    include/im/qt/friend_search_dialog.h
+    include/im/qt/friend_service.h
     include/im/qt/http_transport.h
     include/im/qt/protobuf_http_client.h
     include/im/qt/profile_controller.h
@@ -39,11 +44,17 @@ add_library(im_qt_client_core STATIC
     include/im/qt/qt_websocket_transport.h
     include/im/qt/realtime_controller.h
     include/im/qt/user_api.h
+    include/im/qt/user_detail_dialog.h
+    include/im/qt/user_list_model.h
     include/im/qt/websocket_transport.h
     src/app_config.cpp
     src/app_window.cpp
     src/auth_controller.cpp
     src/auth_page.cpp
+    src/friend_api.cpp
+    src/friend_controller.cpp
+    src/friend_page.cpp
+    src/friend_search_dialog.cpp
     src/protobuf_http_client.cpp
     src/profile_controller.cpp
     src/profile_edit_dialog.cpp
@@ -51,6 +62,8 @@ add_library(im_qt_client_core STATIC
     src/qt_websocket_transport.cpp
     src/realtime_controller.cpp
     src/user_api.cpp
+    src/user_detail_dialog.cpp
+    src/user_list_model.cpp
 )
 target_include_directories(im_qt_client_core PUBLIC include)
 target_link_libraries(im_qt_client_core PUBLIC
@@ -93,4 +106,7 @@ if(BUILD_TESTING)
     add_im_qt_test(im_qt_profile_controller_test tests/profile_controller_test.cpp)
     add_im_qt_test(im_qt_profile_edit_dialog_test tests/profile_edit_dialog_test.cpp)
     add_im_qt_test(im_qt_websocket_transport_test tests/websocket_transport_test.cpp)
+    add_im_qt_test(im_qt_friend_api_test tests/friend_api_test.cpp)
+    add_im_qt_test(im_qt_friend_controller_test tests/friend_controller_test.cpp)
+    add_im_qt_test(im_qt_friend_ui_test tests/friend_ui_test.cpp)
 endif()

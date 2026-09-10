@@ -12,6 +12,8 @@ namespace im::qt {
 
 class AppConfig;
 class AuthController;
+class FriendController;
+class FriendPage;
 class ProfileController;
 class RealtimeController;
 
@@ -28,6 +30,7 @@ public:
               AuthController* authController,
               RealtimeController* realtimeController = nullptr,
               ProfileController* profileController = nullptr,
+              FriendController* friendController = nullptr,
               QWidget* parent = nullptr);
 
     int pageCount() const;
@@ -44,12 +47,13 @@ private:
         const QString& value_object_name);
     void refreshRealtimeStatus();
     void refreshProfile();
-    void loadProfileWhenReady();
+    void loadDataWhenReady();
     void openProfileEditor();
 
     AuthController* _auth_controller;
     RealtimeController* _realtime_controller;
     ProfileController* _profile_controller;
+    FriendController* _friend_controller;
     QUrl _websocket_url;
     QStackedWidget* _pages{};
     QLabel* _realtime_status_label{};
@@ -62,6 +66,7 @@ private:
     QLabel* _profile_status_label{};
     QPushButton* _profile_retry_button{};
     QPushButton* _profile_edit_button{};
+    FriendPage* _friend_page{};
 };
 
 } // namespace im::qt

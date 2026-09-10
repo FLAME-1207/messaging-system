@@ -80,11 +80,11 @@ if ($generatedSources.Count -ne 9) {
 }
 
 $testExecutables = @(Get-ChildItem -LiteralPath (Join-Path $BuildDir "Release") -Filter "im_qt_*_test.exe" -File)
-if ($testExecutables.Count -ne 12) {
-    throw "[Qt client failed] Expected 12 test programs, actual count: $($testExecutables.Count)"
+if ($testExecutables.Count -ne 15) {
+    throw "[Qt client failed] Expected 15 test programs, actual count: $($testExecutables.Count)"
 }
 
 $clientExecutable = Join-Path $BuildDir "Release\im_qt_client.exe"
 Assert-FileExists -Path $clientExecutable -Description "Qt client executable"
 
-Write-Host "[Qt-7 passed] Clean configure, full build, 12 test programs, 9 protocols and client executable verified."
+Write-Host "[Qt-8 passed] Clean configure, full build, 15 test programs, 9 protocols and client executable verified."

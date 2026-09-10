@@ -1,0 +1,95 @@
+#include "im/qt/friend_controller.h"
+#include "im/qt/friend_page.h"
+#include "im/qt/friend_search_dialog.h"
+#include "im/qt/user_detail_dialog.h"
+#include "im/qt/user_list_model.h"
+
+#include <QLabel>
+#include <QListView>
+#include <QPushButton>
+#include <QTest>
+
+namespace {
+
+class NullFriendService final : public im::qt::FriendService {
+public:
+    void fetchFriends(QString, im::qt::FriendListCallback) override {
+    } // fetchFriends：为纯界面测试保留不完成的好友请求
+
+    void searchUsers(QString, QString,
+                     im::qt::FriendListCallback) override {
+    } // searchUsers：为纯界面测试保留不完成的搜索请求
+
+    void sendFriendApplication(
+        QString, QString, im::qt::FriendMutationCallback) override {
+    } // sendFriendApplication：为纯界面测试保留不完成的申请请求
+};
+
+im::qt::FriendUser User(QString id, QString nickname) {
+    im::qt::FriendUser user;
+    user.userId = std::move(id);
+    user.nickname = std::move(nickname);
+    user.description = QStringLiteral("签名");
+    return user;
+} // User：构造列表模型与详情页测试用户
+
+class FriendUiTest final : public QObject {
+    Q_OBJECT
+
+private slots:
+    void modelDeduplicatesStableUsers();
+    void pageAndSearchExposeExpectedObjectTree();
+    void detailSeparatesFriendAndCandidateActions();
+};
+
+void FriendUiTest::modelDeduplicatesStableUsers() {
+    im::qt::UserListModel model;
+    model.setUsers({User(QStringLiteral("user-1"), QStringLiteral("Alice")),
+                    User(QStringLiteral("user-1"), QStringLiteral("重复")),
+                    User(QStringLiteral("user-2"), QStringLiteral("Bob"))});
+    QCOMPARE(model.rowCount(), 2);
+    QCOMPARE(model.data(model.index(0), im::qt::UserListModel::UserIdRole),
+             QVariant(QStringLiteral("user-1")));
+    QCOMPARE(model.data(model.index(1), Qt::DisplayRole).toString(),
+             QStringLiteral("Bob\n签名"));
+    QVERIFY(model.userAt(-1) == nullptr);
+} // modelDeduplicatesStableUsers：验证模型按用户 ID 去重并安全处理越界访问
+
+void FriendUiTest::pageAndSearchExposeExpectedObjectTree() {
+    NullFriendService service;
+    im::qt::FriendController controller(&service);
+    im::qt::FriendPage page(&controller);
+    im::qt::FriendSearchDialog search(&controller);
+
+    QVERIFY(page.findChild<QListView*>(QStringLiteral("friendListView")));
+    QVERIFY(page.findChild<QPushButton*>(QStringLiteral("friendSearchButton")));
+    QVERIFY(search.findChild<QListView*>(
+        QStringLiteral("friendSearchResultView")));
+    QVERIFY(search.findChild<QLabel*>(QStringLiteral("friendSearchStatus")));
+} // pageAndSearchExposeExpectedObjectTree：验证 1A 好友页与 2A 搜索窗口的关键控件
+
+void FriendUiTest::detailSeparatesFriendAndCandidateActions() {
+    NullFriendService service;
+    im::qt::FriendController controller(&service);
+    const auto user = User(QStringLiteral("user-3"), QStringLiteral("Carol"));
+    im::qt::UserDetailDialog friend_detail(&controller, user, false);
+    im::qt::UserDetailDialog candidate_detail(&controller, user, true);
+    auto* friend_button = friend_detail.findChild<QPushButton*>(
+        QStringLiteral("friendApplicationButton"));
+    auto* candidate_button = candidate_detail.findChild<QPushButton*>(
+        QStringLiteral("friendApplicationButton"));
+
+    QVERIFY(friend_button != nullptr);
+    QVERIFY(candidate_button != nullptr);
+    QVERIFY(friend_button->isHidden());
+    QVERIFY(!candidate_button->isHidden());
+    QCOMPARE(candidate_detail.findChild<QLabel*>(
+                 QStringLiteral("userDetailNickname"))->text(),
+             QStringLiteral("Carol"));
+} // detailSeparatesFriendAndCandidateActions：验证好友详情只读且候选详情提供申请入口
+
+} // namespace
+
+QTEST_MAIN(FriendUiTest)
+
+#include "friend_ui_test.moc"

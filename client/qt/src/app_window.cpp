@@ -3,6 +3,8 @@
 #include "im/qt/app_config.h"
 #include "im/qt/auth_controller.h"
 #include "im/qt/auth_page.h"
+#include "im/qt/friend_controller.h"
+#include "im/qt/friend_page.h"
 #include "im/qt/profile_controller.h"
 #include "im/qt/profile_edit_dialog.h"
 #include "im/qt/realtime_controller.h"
@@ -47,16 +49,18 @@ AppWindow::AppWindow(const AppConfig& config,
                      AuthController* authController,
                      RealtimeController* realtimeController,
                      ProfileController* profileController,
+                     FriendController* friendController,
                      QWidget* parent)
     : QMainWindow(parent),
       _auth_controller(authController),
       _realtime_controller(realtimeController),
       _profile_controller(profileController),
+      _friend_controller(friendController),
       _websocket_url(config.websocketUrl()),
       _pages(new QStackedWidget(this)) {
     setObjectName(QStringLiteral("appWindow"));
     setWindowTitle(QStringLiteral("即时通讯客户端"));
-    setMinimumSize(720, 480);
+    setMinimumSize(960, 640);
 
     _pages->setObjectName(QStringLiteral("pageContainer"));
     _pages->addWidget(new AuthPage(authController, _pages));
@@ -70,6 +74,9 @@ AppWindow::AppWindow(const AppConfig& config,
                     if (_profile_controller != nullptr) {
                         _profile_controller->clear();
                     }
+                    if (_friend_controller != nullptr) {
+                        _friend_controller->clear();
+                    }
                     showPage(Page::Overview);
                     if (_realtime_controller != nullptr) {
                         _realtime_controller->connectToGateway(
@@ -81,12 +88,15 @@ AppWindow::AppWindow(const AppConfig& config,
         connect(realtimeController, &RealtimeController::stateChanged,
                 this, [this]() {
                     refreshRealtimeStatus();
-                    loadProfileWhenReady();
+                    loadDataWhenReady();
                 });
         connect(realtimeController, &RealtimeController::authenticationLost,
                 this, [this](const QString& reason) {
                     if (_profile_controller != nullptr) {
                         _profile_controller->clear();
+                    }
+                    if (_friend_controller != nullptr) {
+                        _friend_controller->clear();
                     }
                     if (_auth_controller != nullptr) {
                         _auth_controller->invalidateSession(reason);
@@ -102,7 +112,7 @@ AppWindow::AppWindow(const AppConfig& config,
     }
     refreshRealtimeStatus();
     refreshProfile();
-} // AppWindow：组装认证、实时鉴权与 Ready 后资料加载的页面协调流程
+} // AppWindow：组装认证、实时鉴权与 Ready 后资料和好友加载的主界面流程
 
 int AppWindow::pageCount() const {
     return _pages->count();
@@ -125,37 +135,29 @@ QWidget* AppWindow::createOverviewPage(const AppConfig& config) {
     auto* page = new QWidget(_pages);
     page->setObjectName(QStringLiteral("overviewPage"));
 
-    auto* layout = new QVBoxLayout(page);
-    layout->setContentsMargins(48, 44, 48, 44);
+    auto* layout = new QHBoxLayout(page);
+    layout->setContentsMargins(18, 18, 18, 18);
     layout->setSpacing(18);
 
-    auto* title = new QLabel(QStringLiteral("当前用户资料"), page);
-    title->setObjectName(QStringLiteral("pageTitle"));
-    auto* description = new QLabel(
-        QStringLiteral(
-            "登录后先由 WebSocket 确认身份，再通过受保护的 HTTP 接口读取本人资料。\n"
-            "资料请求失败不会误清 Session，可在当前页面人工重试。"),
-        page);
-    description->setObjectName(QStringLiteral("pageDescription"));
-    description->setWordWrap(true);
+    auto* sidebar = new QFrame(page);
+    sidebar->setObjectName(QStringLiteral("mainSidebar"));
+    sidebar->setFixedWidth(310);
+    auto* sidebar_layout = new QVBoxLayout(sidebar);
+    sidebar_layout->setContentsMargins(20, 22, 20, 22);
+    sidebar_layout->setSpacing(14);
+    auto* brand = new QLabel(QStringLiteral("即时通讯"), sidebar);
+    brand->setObjectName(QStringLiteral("appBrand"));
+    auto* brand_hint = new QLabel(
+        QStringLiteral("好友与个人中心"), sidebar);
+    brand_hint->setObjectName(QStringLiteral("appBrandHint"));
+    sidebar_layout->addWidget(brand);
+    sidebar_layout->addWidget(brand_hint);
+    sidebar_layout->addWidget(createProfileCard(sidebar));
 
-    layout->addWidget(title);
-    layout->addWidget(description);
-    layout->addSpacing(12);
-    layout->addWidget(createEndpointRow(
-        page,
-        QStringLiteral("HTTP 网关"),
-        config.httpBaseUrl().toString(),
-        QStringLiteral("httpEndpointValue")));
-    layout->addWidget(createEndpointRow(
-        page,
-        QStringLiteral("WebSocket 网关"),
-        config.websocketUrl().toString(),
-        QStringLiteral("websocketEndpointValue")));
-    _realtime_status_label = new QLabel(page);
+    _realtime_status_label = new QLabel(sidebar);
     _realtime_status_label->setObjectName(QStringLiteral("realtimeStatusLabel"));
     _realtime_retry_button = new QPushButton(
-        QStringLiteral("重试实时连接"), page);
+        QStringLiteral("重试实时连接"), sidebar);
     _realtime_retry_button->setObjectName(
         QStringLiteral("realtimeRetryButton"));
     connect(_realtime_retry_button, &QPushButton::clicked, this, [this]() {
@@ -163,18 +165,22 @@ QWidget* AppWindow::createOverviewPage(const AppConfig& config) {
             _realtime_controller->retry();
         }
     });
-    layout->addWidget(_realtime_status_label);
-    layout->addWidget(_realtime_retry_button, 0, Qt::AlignLeft);
-    layout->addWidget(createProfileCard(page));
-    layout->addStretch();
+    sidebar_layout->addWidget(_realtime_status_label);
+    sidebar_layout->addWidget(_realtime_retry_button, 0, Qt::AlignLeft);
+    sidebar_layout->addStretch();
+    sidebar_layout->addWidget(createEndpointRow(
+        sidebar, QStringLiteral("HTTP"), config.httpBaseUrl().toString(),
+        QStringLiteral("httpEndpointValue")));
+    sidebar_layout->addWidget(createEndpointRow(
+        sidebar, QStringLiteral("WebSocket"),
+        config.websocketUrl().toString(),
+        QStringLiteral("websocketEndpointValue")));
 
-    auto* hint = new QLabel(
-        QStringLiteral("资料修改已接入；好友与会话将在后续阶段逐步加入。"),
-        page);
-    hint->setObjectName(QStringLiteral("nextStageHint"));
-    layout->addWidget(hint);
+    _friend_page = new FriendPage(_friend_controller, page);
+    layout->addWidget(sidebar);
+    layout->addWidget(_friend_page, 1);
     return page;
-} // createOverviewPage：创建包含网关地址、实时状态和人工重试入口的概览页
+} // createOverviewPage：按 1A 创建个人侧栏与好友内容区组成的基础主界面壳
 
 QWidget* AppWindow::createProfileCard(QWidget* parent) {
     auto* card = new QFrame(parent);
@@ -253,6 +259,7 @@ QWidget* AppWindow::createEndpointRow(
     auto* value_label = new QLabel(value, row);
     value_label->setObjectName(value_object_name);
     value_label->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    value_label->setWordWrap(true);
 
     layout->addWidget(name_label);
     layout->addStretch();
@@ -321,16 +328,23 @@ void AppWindow::refreshProfile() {
     _profile_avatar_label->setProperty("defaultAvatar", !decoded);
 } // refreshProfile：按资料四态刷新字段、错误样式、重试入口和头像回退
 
-void AppWindow::loadProfileWhenReady() {
-    if (_profile_controller == nullptr || _realtime_controller == nullptr
-        || _auth_controller == nullptr
+void AppWindow::loadDataWhenReady() {
+    if (_realtime_controller == nullptr || _auth_controller == nullptr
         || _realtime_controller->state() != RealtimeController::State::Ready
-        || _profile_controller->state() != ProfileController::State::Idle
         || _auth_controller->sessionId().isEmpty()) {
         return;
     }
-    _profile_controller->load(_auth_controller->sessionId());
-} // loadProfileWhenReady：只在实时鉴权 Ready 且资料仍空闲时发起一次本人查询
+    const QString session_id = _auth_controller->sessionId();
+    if (_profile_controller != nullptr
+        && _profile_controller->state() == ProfileController::State::Idle) {
+        _profile_controller->load(session_id);
+    }
+    if (_friend_controller != nullptr
+        && _friend_controller->listState()
+            == FriendController::ListState::Idle) {
+        _friend_controller->start(session_id);
+    }
+} // loadDataWhenReady：在实时鉴权 Ready 后分别启动本人资料与好友列表加载
 
 void AppWindow::openProfileEditor() {
     if (_profile_controller == nullptr

@@ -4,9 +4,142 @@ QMainWindow#appWindow {
 
 QWidget#overviewPage {
     color: #18212f;
+    background: #e9eef5;
+    font-family: "Microsoft YaHei UI";
+    font-size: 14px;
+}
+
+QFrame#mainSidebar {
+    color: #eaf2fb;
+    background: #102a43;
+    border: 0;
+    border-radius: 14px;
+}
+
+QLabel#appBrand {
+    color: #ffffff;
+    font-size: 26px;
+    font-weight: 700;
+}
+
+QLabel#appBrandHint {
+    color: #a9bdd0;
+}
+
+QFrame#mainSidebar QFrame#profileCard {
+    color: #18212f;
+    background: #ffffff;
+    border: 0;
+}
+
+QFrame#mainSidebar QFrame#endpointRow {
+    color: #dbe8f5;
+    background: #183b59;
+    border: 0;
+}
+
+QFrame#mainSidebar QLabel#endpointName {
+    color: #a9bdd0;
+}
+
+QFrame#mainSidebar QLabel#httpEndpointValue,
+QFrame#mainSidebar QLabel#websocketEndpointValue {
+    color: #dbe8f5;
+    font-size: 11px;
+}
+
+QWidget#friendPage {
+    color: #18212f;
+    background: #ffffff;
+    border-radius: 14px;
+}
+
+QLabel#friendPageTitle,
+QLabel#friendSearchTitle,
+QLabel#userDetailTitle {
+    color: #14213d;
+    font-size: 24px;
+    font-weight: 700;
+}
+
+QLabel#friendPageSubtitle,
+QLabel#friendSearchHint {
+    color: #687487;
+}
+
+QListView#friendListView,
+QListView#friendSearchResultView {
+    color: #18212f;
+    background: #f8fafc;
+    border: 1px solid #dce2ea;
+    border-radius: 10px;
+    outline: 0;
+    padding: 8px;
+}
+
+QListView#friendListView::item,
+QListView#friendSearchResultView::item {
+    min-height: 58px;
+    padding: 8px 10px;
+    border-radius: 8px;
+}
+
+QListView#friendListView::item:hover,
+QListView#friendSearchResultView::item:hover {
+    background: #eaf2fb;
+}
+
+QListView#friendListView::item:selected,
+QListView#friendSearchResultView::item:selected {
+    color: #102a43;
+    background: #d6e8f7;
+}
+
+QPushButton#friendSearchButton,
+QPushButton#friendListRetryButton,
+QPushButton#friendSearchRetryButton,
+QPushButton#friendApplicationButton {
+    min-height: 36px;
+    padding: 0 18px;
+    color: #ffffff;
+    background: #1769aa;
+    border: 0;
+    border-radius: 7px;
+    font-weight: 600;
+}
+
+QPushButton#friendApplicationButton:disabled {
+    background: #91a4b8;
+}
+
+QLabel#friendListStatus,
+QLabel#friendSearchStatus,
+QLabel#friendApplicationStatus {
+    color: #52657a;
+    min-height: 22px;
+}
+
+QLabel#friendListStatus[error="true"],
+QLabel#friendSearchStatus[error="true"],
+QLabel#friendApplicationStatus[error="true"] {
+    color: #b42318;
+}
+
+QDialog#friendSearchDialog,
+QDialog#userDetailDialog {
+    color: #18212f;
     background: #f4f6f8;
     font-family: "Microsoft YaHei UI";
     font-size: 14px;
+}
+
+QLabel#userDetailAvatar {
+    border: 0;
+}
+
+QLabel#userDetailFieldName {
+    color: #687487;
+    font-weight: 600;
 }
 
 QWidget#authPage {

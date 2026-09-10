@@ -26,6 +26,8 @@ void AppWindowTest::createsAndShowsOverviewObjectTree() {
     QVERIFY(window.findChild<QStackedWidget*>(QStringLiteral("pageContainer")));
     QVERIFY(window.findChild<QWidget*>(QStringLiteral("authPage")));
     QVERIFY(window.findChild<QWidget*>(QStringLiteral("overviewPage")));
+    QVERIFY(window.findChild<QWidget*>(QStringLiteral("friendPage")));
+    QVERIFY(window.findChild<QWidget*>(QStringLiteral("mainSidebar")));
 } // createsAndShowsOverviewObjectTree：验证窗口默认显示认证页且对象树持有两个页面
 
 void AppWindowTest::showsInjectedAddresses() {
