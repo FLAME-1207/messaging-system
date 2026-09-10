@@ -219,6 +219,10 @@ QFrame#authCard {
     border-radius: 12px;
 }
 
+QFrame#authCard QLabel {
+    color: #344054;
+}
+
 QLabel#authTitle {
     color: #14213d;
     font-size: 24px;
@@ -228,6 +232,7 @@ QLabel#authTitle {
 QLineEdit {
     min-height: 36px;
     padding: 0 10px;
+    color: #18212f;
     border: 1px solid #c9d2df;
     border-radius: 6px;
     background: #ffffff;

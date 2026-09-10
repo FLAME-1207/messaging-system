@@ -9,9 +9,12 @@
 #include "im/qt/realtime_controller.h"
 #include "im/qt/websocket_transport.h"
 
-#include <QLabel>
+#include <QApplication>
 #include <QDialog>
+#include <QFile>
+#include <QLabel>
 #include <QLineEdit>
+#include <QPalette>
 #include <QProtobufSerializer>
 #include <QPushButton>
 #include <QSignalSpy>
@@ -218,6 +221,7 @@ private slots:
     void blocksDuplicateLoginAndPreservesSessionOnFailure();
     void registrationReturnsToLoginWithoutSession();
     void pageReflectsModeBusyAndRegistrationCompletion();
+    void loginFormRemainsReadableWithDarkSystemPalette();
     void windowShowsOverviewAfterLogin();
     void windowAuthenticatesRealtimeAndReturnsAfterDisconnect();
     void windowKeepsSessionWhenProfileFailsAndAllowsRetry();
@@ -335,6 +339,59 @@ void AuthFlowTest::pageReflectsModeBusyAndRegistrationCompletion() {
     QVERIFY(confirmation->text().isEmpty());
     QVERIFY(submit->isEnabled());
 } // pageReflectsModeBusyAndRegistrationCompletion：验证页面切换、busy 禁用和注册后清密
+
+void AuthFlowTest::loginFormRemainsReadableWithDarkSystemPalette() {
+    const QPalette originalPalette = QApplication::palette();
+    const QString originalStyleSheet = qApp->styleSheet();
+    QPalette darkPalette = originalPalette;
+    darkPalette.setColor(QPalette::WindowText, QColor(QStringLiteral("#f5f7fa")));
+    darkPalette.setColor(QPalette::Text, QColor(QStringLiteral("#f5f7fa")));
+    QApplication::setPalette(darkPalette);
+
+    QFile styleFile(QStringLiteral(":/styles/app.qss"));
+    QVERIFY(styleFile.open(QIODevice::ReadOnly | QIODevice::Text));
+    qApp->setStyleSheet(QString::fromUtf8(styleFile.readAll()));
+
+    FakeAuthService service;
+    im::qt::AuthController controller(&service);
+    im::qt::AuthPage page(&controller);
+    page.show();
+    QCoreApplication::processEvents();
+
+    const auto labels = page.findChildren<QLabel*>();
+    auto* nickname = page.findChild<QLineEdit*>(QStringLiteral("nicknameEdit"));
+    auto* password = page.findChild<QLineEdit*>(QStringLiteral("passwordEdit"));
+    QVERIFY(nickname != nullptr);
+    QVERIFY(password != nullptr);
+    QLabel* accountLabel = nullptr;
+    QLabel* passwordLabel = nullptr;
+    for (QLabel* label : labels) {
+        if (label->text() == QStringLiteral("账号")) {
+            accountLabel = label;
+        } else if (label->text() == QStringLiteral("密码")) {
+            passwordLabel = label;
+        }
+    }
+    QVERIFY(accountLabel != nullptr);
+    QVERIFY(passwordLabel != nullptr);
+    QCOMPARE(nickname->palette().color(QPalette::Text),
+             QColor(QStringLiteral("#18212f")));
+    QCOMPARE(password->palette().color(QPalette::Text),
+             QColor(QStringLiteral("#18212f")));
+    QCOMPARE(accountLabel->palette().color(QPalette::WindowText),
+             QColor(QStringLiteral("#344054")));
+    QCOMPARE(passwordLabel->palette().color(QPalette::WindowText),
+             QColor(QStringLiteral("#344054")));
+
+    nickname->setText(QStringLiteral("alice"));
+    password->setText(QStringLiteral("abc123"));
+    QCOMPARE(nickname->displayText(), QStringLiteral("alice"));
+    QVERIFY(!password->displayText().isEmpty());
+    QVERIFY(password->displayText() != QStringLiteral("abc123"));
+
+    qApp->setStyleSheet(originalStyleSheet);
+    QApplication::setPalette(originalPalette);
+} // loginFormRemainsReadableWithDarkSystemPalette：验证深色系统调色板下标签、账号文字和密码掩码仍清晰可见
 
 void AuthFlowTest::windowShowsOverviewAfterLogin() {
     FakeAuthService service;

@@ -19,7 +19,7 @@ AuthPage::AuthPage(AuthController* controller, QWidget* parent)
     : QWidget(parent),
       _controller(controller),
       _title_label(new QLabel(this)),
-      _nickname_label(new QLabel(QStringLiteral("用户名"), this)),
+      _nickname_label(new QLabel(QStringLiteral("账号"), this)),
       _nickname_edit(new QLineEdit(this)),
       _password_label(new QLabel(QStringLiteral("密码"), this)),
       _password_edit(new QLineEdit(this)),
