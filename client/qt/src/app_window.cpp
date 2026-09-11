@@ -9,6 +9,9 @@
 #include "im/qt/profile_controller.h"
 #include "im/qt/profile_edit_dialog.h"
 #include "im/qt/realtime_controller.h"
+#include "im/qt/session_controller.h"
+#include "im/qt/session_notification_router.h"
+#include "im/qt/session_page.h"
 
 #include <QColor>
 #include <QFrame>
@@ -20,6 +23,7 @@
 #include <QPushButton>
 #include <QStackedWidget>
 #include <QStyle>
+#include <QTabWidget>
 #include <QVBoxLayout>
 #include <QWidget>
 
@@ -52,6 +56,8 @@ AppWindow::AppWindow(const AppConfig& config,
                      ProfileController* profileController,
                      FriendController* friendController,
                      FriendNotificationRouter* friendNotificationRouter,
+                     SessionController* sessionController,
+                     SessionNotificationRouter* sessionNotificationRouter,
                      QWidget* parent)
     : QMainWindow(parent),
       _auth_controller(authController),
@@ -59,6 +65,8 @@ AppWindow::AppWindow(const AppConfig& config,
       _profile_controller(profileController),
       _friend_controller(friendController),
       _friend_notification_router(friendNotificationRouter),
+      _session_controller(sessionController),
+      _session_notification_router(sessionNotificationRouter),
       _websocket_url(config.websocketUrl()),
       _pages(new QStackedWidget(this)) {
     setObjectName(QStringLiteral("appWindow"));
@@ -79,6 +87,9 @@ AppWindow::AppWindow(const AppConfig& config,
                     }
                     if (_friend_controller != nullptr) {
                         _friend_controller->clear();
+                    }
+                    if (_session_controller != nullptr) {
+                        _session_controller->clear();
                     }
                     showPage(Page::Overview);
                     if (_realtime_controller != nullptr) {
@@ -101,6 +112,9 @@ AppWindow::AppWindow(const AppConfig& config,
                     if (_friend_controller != nullptr) {
                         _friend_controller->clear();
                     }
+                    if (_session_controller != nullptr) {
+                        _session_controller->clear();
+                    }
                     if (_auth_controller != nullptr) {
                         _auth_controller->invalidateSession(reason);
                     }
@@ -112,6 +126,12 @@ AppWindow::AppWindow(const AppConfig& config,
                     _friend_notification_router,
                     &FriendNotificationRouter::handlePayload);
         }
+        if (_session_notification_router != nullptr) {
+            connect(realtimeController,
+                    &RealtimeController::notificationReceived,
+                    _session_notification_router,
+                    &SessionNotificationRouter::handlePayload);
+        }
     }
     if (profileController != nullptr) {
         connect(profileController, &ProfileController::stateChanged,
@@ -121,7 +141,7 @@ AppWindow::AppWindow(const AppConfig& config,
     }
     refreshRealtimeStatus();
     refreshProfile();
-} // AppWindow：组装认证、实时鉴权、好友通知与 Ready 后数据加载流程
+} // AppWindow：组装认证、实时鉴权、好友与会话通知及 Ready 后数据加载流程
 
 int AppWindow::pageCount() const {
     return _pages->count();
@@ -185,11 +205,18 @@ QWidget* AppWindow::createOverviewPage(const AppConfig& config) {
         config.websocketUrl().toString(),
         QStringLiteral("websocketEndpointValue")));
 
-    _friend_page = new FriendPage(_friend_controller, page);
+    auto* workspace_tabs = new QTabWidget(page);
+    workspace_tabs->setObjectName(QStringLiteral("workspaceTabs"));
+    _session_page = new SessionPage(
+        _session_controller, _friend_controller, _profile_controller,
+        workspace_tabs);
+    _friend_page = new FriendPage(_friend_controller, workspace_tabs);
+    workspace_tabs->addTab(_session_page, QStringLiteral("会话"));
+    workspace_tabs->addTab(_friend_page, QStringLiteral("好友"));
     layout->addWidget(sidebar);
-    layout->addWidget(_friend_page, 1);
+    layout->addWidget(workspace_tabs, 1);
     return page;
-} // createOverviewPage：按 1A 创建个人侧栏与好友内容区组成的基础主界面壳
+} // createOverviewPage：按 1A 保留个人侧栏并创建会话与好友顶层导航
 
 QWidget* AppWindow::createProfileCard(QWidget* parent) {
     auto* card = new QFrame(parent);
@@ -359,7 +386,12 @@ void AppWindow::loadDataWhenReady() {
             == FriendController::ListState::Idle) {
         _friend_controller->start(session_id);
     }
-} // loadDataWhenReady：在实时鉴权 Ready 后分别启动本人资料与好友列表加载
+    if (_session_controller != nullptr
+        && _session_controller->listState()
+            == SessionController::ListState::Idle) {
+        _session_controller->start(session_id);
+    }
+} // loadDataWhenReady：在实时鉴权 Ready 后分别启动资料、好友与会话加载
 
 void AppWindow::openProfileEditor() {
     if (_profile_controller == nullptr

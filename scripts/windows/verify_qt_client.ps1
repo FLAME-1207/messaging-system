@@ -3,7 +3,7 @@ param(
     [string]$QtPrefix = "D:\Qt\6.8.3\msvc2022_64",
     [string]$VcpkgRoot = "D:\vcpkg-current",
     [string]$VcpkgInstalledDir = "D:\vcpkg-current\installed\im-qt-client",
-    [string]$BuildDir = "D:\im-qt-build\qt-profile-edit",
+    [string]$BuildDir = "D:\im-qt-build\qt-session-group",
     [int]$BuildJobs = 2
 )
 
@@ -80,11 +80,11 @@ if ($generatedSources.Count -ne 9) {
 }
 
 $testExecutables = @(Get-ChildItem -LiteralPath (Join-Path $BuildDir "Release") -Filter "im_qt_*_test.exe" -File)
-if ($testExecutables.Count -ne 16) {
-    throw "[Qt client failed] Expected 16 test programs, actual count: $($testExecutables.Count)"
+if ($testExecutables.Count -ne 20) {
+    throw "[Qt client failed] Expected 20 test programs, actual count: $($testExecutables.Count)"
 }
 
 $clientExecutable = Join-Path $BuildDir "Release\im_qt_client.exe"
 Assert-FileExists -Path $clientExecutable -Description "Qt client executable"
 
-Write-Host "[Qt-9 passed] Clean configure, full build, 16 test programs, 9 protocols and client executable verified."
+Write-Host "[Qt-10 passed] Clean configure, full build, 20 test programs, 9 protocols and client executable verified."

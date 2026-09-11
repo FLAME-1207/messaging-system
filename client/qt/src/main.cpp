@@ -9,6 +9,9 @@
 #include "im/qt/qt_http_transport.h"
 #include "im/qt/qt_websocket_transport.h"
 #include "im/qt/realtime_controller.h"
+#include "im/qt/session_api.h"
+#include "im/qt/session_controller.h"
+#include "im/qt/session_notification_router.h"
 #include "im/qt/user_api.h"
 
 #include <QApplication>
@@ -31,7 +34,7 @@ void ApplyClientStyle(QApplication& application) {
 int main(int argc, char* argv[]) {
     QApplication application(argc, argv);
     QApplication::setApplicationName(QStringLiteral("im_qt_client"));
-    QApplication::setApplicationVersion(QStringLiteral("0.9"));
+    QApplication::setApplicationVersion(QStringLiteral("0.10"));
 
     QString error_message;
     const auto config = im::qt::AppConfig::fromArguments(
@@ -48,16 +51,21 @@ int main(int argc, char* argv[]) {
     im::qt::ProtobufHttpClient httpClient(config->httpBaseUrl(), &transport);
     im::qt::UserApi userApi(&httpClient);
     im::qt::FriendApi friendApi(&httpClient);
+    im::qt::SessionApi sessionApi(&httpClient);
     im::qt::AuthController authController(&userApi);
     im::qt::ProfileController profileController(&userApi);
     im::qt::FriendController friendController(&friendApi);
     im::qt::FriendNotificationRouter friendNotificationRouter(
         &friendController);
+    im::qt::SessionController sessionController(&sessionApi);
+    im::qt::SessionNotificationRouter sessionNotificationRouter(
+        &sessionController);
     im::qt::QtWebSocketTransport websocketTransport;
     im::qt::RealtimeController realtimeController(&websocketTransport);
     im::qt::AppWindow window(
         *config, &authController, &realtimeController, &profileController,
-        &friendController, &friendNotificationRouter);
+        &friendController, &friendNotificationRouter, &sessionController,
+        &sessionNotificationRouter);
     window.show();
     return application.exec();
-} // main：组装认证、资料、好友与实时通知对象并进入事件循环
+} // main：组装认证、资料、好友、会话与实时通知对象并进入事件循环

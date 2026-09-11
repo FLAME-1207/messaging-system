@@ -31,6 +31,8 @@ add_library(im_qt_client_core STATIC
     include/im/qt/auth_page.h
     include/im/qt/auth_service.h
     include/im/qt/client_error.h
+    include/im/qt/chat_session_list_model.h
+    include/im/qt/create_group_dialog.h
     include/im/qt/friend_api.h
     include/im/qt/friend_controller.h
     include/im/qt/friend_notification_router.h
@@ -45,6 +47,12 @@ add_library(im_qt_client_core STATIC
     include/im/qt/qt_http_transport.h
     include/im/qt/qt_websocket_transport.h
     include/im/qt/realtime_controller.h
+    include/im/qt/session_api.h
+    include/im/qt/session_controller.h
+    include/im/qt/session_notification_router.h
+    include/im/qt/session_page.h
+    include/im/qt/session_proto_mapper.h
+    include/im/qt/session_service.h
     include/im/qt/user_api.h
     include/im/qt/user_detail_dialog.h
     include/im/qt/user_list_model.h
@@ -53,6 +61,8 @@ add_library(im_qt_client_core STATIC
     src/app_window.cpp
     src/auth_controller.cpp
     src/auth_page.cpp
+    src/chat_session_list_model.cpp
+    src/create_group_dialog.cpp
     src/friend_api.cpp
     src/friend_controller.cpp
     src/friend_notification_router.cpp
@@ -64,6 +74,11 @@ add_library(im_qt_client_core STATIC
     src/qt_http_transport.cpp
     src/qt_websocket_transport.cpp
     src/realtime_controller.cpp
+    src/session_api.cpp
+    src/session_controller.cpp
+    src/session_notification_router.cpp
+    src/session_page.cpp
+    src/session_proto_mapper.cpp
     src/user_api.cpp
     src/user_detail_dialog.cpp
     src/user_list_model.cpp
@@ -115,4 +130,9 @@ if(BUILD_TESTING)
     add_im_qt_test(im_qt_friend_notification_router_test tests/friend_notification_router_test.cpp)
     add_im_qt_test(im_qt_friend_ui_test tests/friend_ui_test.cpp)
     target_sources(im_qt_friend_ui_test PRIVATE resources/client.qrc)
+    add_im_qt_test(im_qt_session_api_test tests/session_api_test.cpp)
+    add_im_qt_test(im_qt_session_controller_test tests/session_controller_test.cpp)
+    add_im_qt_test(im_qt_session_notification_router_test tests/session_notification_router_test.cpp)
+    add_im_qt_test(im_qt_session_ui_test tests/session_ui_test.cpp)
+    target_sources(im_qt_session_ui_test PRIVATE resources/client.qrc)
 endif()

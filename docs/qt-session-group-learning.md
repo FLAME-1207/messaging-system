@@ -188,7 +188,17 @@ MainWidget::loadSessionList
 
 2026-09-11 用户确认 `1A + 2A + 3A`。Qt-10 使用一个 `feature/qt-session-group` 分支一次性完成，不拆成子阶段；其余候选行为仅保留为审计对照，不进入生产实现。
 
-## 13. 固定课程来源
+## 13. 2026-09-11 实现与 Windows 自动验收
+
+- 会话域以 `SessionService` 隔离进程外 HTTP，`SessionApi` 对齐三条已有网关路由；成功响应仍会校验会话 ID、名称、单聊对端、最新消息 oneof 与成员资料。
+- `SessionController` 管理列表四态、稳定 ID 选中、每会话成员缓存、账号代际与请求版本；只将请求发出后到达的通知或 HTTP 新会话叠加到在途快照，后续手动刷新则恢复服务端权威结果。
+- 建群对话框默认群名“新的群聊”，按 Unicode 码点限制 1～32 字符，对好友 ID 去重并至少要求两位，控制器最后自动加入当前用户一次。失败不关闭对话框，再次打开不继承上次成功态。
+- 主界面保留个人侧栏，右侧新增“会话 / 好友”顶层导航；会话页使用列表 + 常驻详情双栏，列表显示名称和一行最新摘要，详情显示单聊/群聊身份、稳定 ID 和可重试成员快照。
+- `SessionNotificationRouter` 仅消费类型和 oneof 严格匹配的 `CHAT_SESSION_CREATE_NOTIFY`，其他已有业务类型留给对应路由器，坏 Protobuf 与会话错配只报告拒绝而不断开 WebSocket。
+- Windows 正式命令：`scripts/windows/verify_qt_client.ps1 -BuildDir D:\im-qt-build\qt-session-group -BuildJobs 2`。Qt 6.8.3 + MSVC 19.44 完成 `--fresh` 配置和完整 Release 构建，CTest 20/20、0 失败、总测试 6.82 秒；20 个测试程序、9 份协议生成和客户端 EXE 门禁均通过。
+- 服务端、公共 Protobuf 和 Linux 代码未修改，因此不重复声称新的 Linux 编译验收；正式稳定基线仍为 Ubuntu CTest 241/241，剩余门槛是云端三账号真实链路。
+
+## 14. 固定课程来源
 
 - [课程会话数据结构](https://gitee.com/bitedu-tech/cpp-chatsystem/blob/0238559/code/client/ChatClient/model/data.h)
 - [课程 DataCenter](https://gitee.com/bitedu-tech/cpp-chatsystem/blob/0238559/code/client/ChatClient/model/datacenter.cpp)

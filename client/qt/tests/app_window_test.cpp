@@ -4,6 +4,7 @@
 #include <QApplication>
 #include <QLabel>
 #include <QStackedWidget>
+#include <QTabWidget>
 #include <QTest>
 
 class AppWindowTest final : public QObject {
@@ -27,6 +28,11 @@ void AppWindowTest::createsAndShowsOverviewObjectTree() {
     QVERIFY(window.findChild<QWidget*>(QStringLiteral("authPage")));
     QVERIFY(window.findChild<QWidget*>(QStringLiteral("overviewPage")));
     QVERIFY(window.findChild<QWidget*>(QStringLiteral("friendPage")));
+    QVERIFY(window.findChild<QWidget*>(QStringLiteral("sessionPage")));
+    const auto* workspace_tabs =
+        window.findChild<QTabWidget*>(QStringLiteral("workspaceTabs"));
+    QVERIFY(workspace_tabs != nullptr);
+    QCOMPARE(workspace_tabs->count(), 2);
     const auto* sidebar =
         window.findChild<QWidget*>(QStringLiteral("mainSidebar"));
     const auto* user_id =

@@ -54,6 +54,136 @@ QWidget#friendPage {
     border-radius: 14px;
 }
 
+QTabWidget#workspaceTabs::pane {
+    border: 0;
+    background: transparent;
+}
+
+QTabWidget#workspaceTabs QTabBar::tab {
+    min-width: 88px;
+    min-height: 38px;
+    padding: 0 16px;
+    color: #687487;
+    background: #dfe7f0;
+    border: 0;
+}
+
+QTabWidget#workspaceTabs QTabBar::tab:selected {
+    color: #1769aa;
+    background: #ffffff;
+    font-weight: 700;
+}
+
+QWidget#sessionPage {
+    color: #18212f;
+    background: #ffffff;
+    border-radius: 14px;
+}
+
+QLabel#sessionPageTitle,
+QLabel#sessionDetailTitle,
+QLabel#dialogTitle {
+    color: #14213d;
+    font-size: 24px;
+    font-weight: 700;
+}
+
+QLabel#sessionPageSubtitle,
+QLabel#sessionDetailKind,
+QLabel#sessionDetailId,
+QLabel#sessionDetailPeer {
+    color: #687487;
+}
+
+QFrame#sessionDetail {
+    color: #18212f;
+    background: #ffffff;
+    border: 1px solid #dce2ea;
+    border-radius: 10px;
+}
+
+QListView#chatSessionList,
+QListWidget#sessionMemberList,
+QListWidget#groupMemberList {
+    color: #18212f;
+    background: #f8fafc;
+    border: 1px solid #dce2ea;
+    border-radius: 10px;
+    outline: 0;
+    padding: 8px;
+}
+
+QListView#chatSessionList::item,
+QListWidget#sessionMemberList::item,
+QListWidget#groupMemberList::item {
+    min-height: 48px;
+    padding: 8px 10px;
+    border-radius: 8px;
+}
+
+QListView#chatSessionList::item:hover {
+    background: #eaf2fb;
+}
+
+QListView#chatSessionList::item:selected {
+    color: #102a43;
+    background: #d6e8f7;
+}
+
+QPushButton#sessionRetryButton,
+QPushButton#createGroupEntryButton,
+QPushButton#sessionMemberRetryButton,
+QPushButton#groupCreateButton {
+    min-height: 36px;
+    padding: 0 18px;
+    color: #ffffff;
+    background: #1769aa;
+    border: 0;
+    border-radius: 7px;
+    font-weight: 600;
+}
+
+QPushButton#createGroupEntryButton:disabled,
+QPushButton#groupCreateButton:disabled {
+    background: #91a4b8;
+}
+
+QPushButton#groupCancelButton {
+    min-height: 36px;
+    padding: 0 18px;
+    color: #344054;
+    background: #eef2f6;
+    border: 1px solid #d4dae2;
+    border-radius: 7px;
+}
+
+QLabel#sessionListStatus,
+QLabel#sessionMemberStatus,
+QLabel#groupCreateStatus {
+    color: #52657a;
+    min-height: 22px;
+}
+
+QLabel#sessionListStatus[error="true"],
+QLabel#sessionMemberStatus[error="true"],
+QLabel#groupCreateStatus[error="true"] {
+    color: #b42318;
+}
+
+QLabel#sessionEventStatus {
+    color: #2d7a46;
+    background: #edf8f0;
+    border-radius: 7px;
+    padding: 8px 12px;
+}
+
+QDialog#createGroupDialog {
+    color: #18212f;
+    background: #f4f6f8;
+    font-family: "Microsoft YaHei UI";
+    font-size: 14px;
+}
+
 QDialog#userDetailDialog QLabel { color: #18212f; }
 
 QLabel#friendPageTitle,

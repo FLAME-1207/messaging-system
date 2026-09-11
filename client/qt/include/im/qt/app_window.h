@@ -17,6 +17,9 @@ class FriendNotificationRouter;
 class FriendPage;
 class ProfileController;
 class RealtimeController;
+class SessionController;
+class SessionNotificationRouter;
+class SessionPage;
 
 class AppWindow final : public QMainWindow {
     Q_OBJECT
@@ -33,6 +36,8 @@ public:
               ProfileController* profileController = nullptr,
               FriendController* friendController = nullptr,
               FriendNotificationRouter* friendNotificationRouter = nullptr,
+              SessionController* sessionController = nullptr,
+              SessionNotificationRouter* sessionNotificationRouter = nullptr,
               QWidget* parent = nullptr);
 
     int pageCount() const;
@@ -57,6 +62,8 @@ private:
     ProfileController* _profile_controller;
     FriendController* _friend_controller;
     FriendNotificationRouter* _friend_notification_router;
+    SessionController* _session_controller;
+    SessionNotificationRouter* _session_notification_router;
     QUrl _websocket_url;
     QStackedWidget* _pages{};
     QLabel* _realtime_status_label{};
@@ -69,6 +76,7 @@ private:
     QLabel* _profile_status_label{};
     QPushButton* _profile_retry_button{};
     QPushButton* _profile_edit_button{};
+    SessionPage* _session_page{};
     FriendPage* _friend_page{};
 };
 
