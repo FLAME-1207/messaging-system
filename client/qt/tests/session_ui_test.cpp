@@ -122,6 +122,10 @@ void SessionUiTest::pageAndDialogExposeExpectedObjectTree() {
     QVERIFY(page.findChild<QWidget*>(QStringLiteral("sessionDetail")));
     QVERIFY(page.findChild<QPushButton*>(
         QStringLiteral("createGroupEntryButton")));
+    auto* refresh = page.findChild<QPushButton*>(
+        QStringLiteral("sessionRetryButton"));
+    QVERIFY(refresh != nullptr);
+    QCOMPARE(refresh->text(), QStringLiteral("刷新会话"));
     auto* name = dialog.findChild<QLineEdit*>(QStringLiteral("groupNameEdit"));
     auto* members = dialog.findChild<QListWidget*>(
         QStringLiteral("groupMemberList"));

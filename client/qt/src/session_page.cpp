@@ -42,7 +42,7 @@ SessionPage::SessionPage(SessionController* controller,
       _model(new ChatSessionListModel(this)),
       _status_label(new QLabel(this)),
       _event_label(new QLabel(this)),
-      _retry_button(new QPushButton(QStringLiteral("重新加载"), this)),
+      _retry_button(new QPushButton(QStringLiteral("刷新会话"), this)),
       _create_button(new QPushButton(QStringLiteral("创建群聊"), this)),
       _session_view(new QListView(this)),
       _detail_title(new QLabel(this)),
@@ -187,7 +187,9 @@ void SessionPage::refreshSessions() {
         const bool failed = _controller->listState()
             == SessionController::ListState::Failed;
         RefreshStateStyle(_status_label, failed);
-        _retry_button->setVisible(failed);
+        _retry_button->show();
+        _retry_button->setEnabled(
+            _controller->listState() != SessionController::ListState::Loading);
         _event_label->setText(_controller->eventMessage());
         _event_label->setVisible(!_controller->eventMessage().isEmpty());
     }
