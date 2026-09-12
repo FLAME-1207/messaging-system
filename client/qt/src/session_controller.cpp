@@ -198,7 +198,21 @@ bool SessionController::applySessionCreated(ChatSessionSummary session) {
         overlay.revision = state_revision;
     }
     upsertSession(std::move(session), is_new);
+    if (_list_state != ListState::Loading) {
+        _list_state = ListState::Ready;
+        _list_message = QStringLiteral("共 %1 个会话").arg(_sessions.size());
+    }
+    const bool select_first = _selected_session_id.isEmpty();
+    if (select_first) {
+        _selected_session_id = session_id;
+    }
     emit sessionsChanged();
+    if (select_first) {
+        emit selectionChanged();
+        if (memberState(session_id) == MemberState::Idle) {
+            loadMembers(session_id);
+        }
+    }
     if (is_new) {
         setEventMessage(QStringLiteral("收到新会话：%1")
                             .arg(_session_additions.value(session_id).session.name));

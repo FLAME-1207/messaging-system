@@ -60,6 +60,7 @@ class SessionControllerTest final : public QObject {
 
 private slots:
     void mergesNotificationOverInflightSnapshot();
+    void appliesNotificationAfterEmptySnapshot();
     void createsWithDistinctFriendsAndSelf();
     void rejectsBoundariesAndLateAccountCallbacks();
     void loadsMembersPerSelectedSession();
@@ -88,6 +89,26 @@ void SessionControllerTest::mergesNotificationOverInflightSnapshot() {
     QCOMPARE(controller.sessions().size(), 1);
     QCOMPARE(controller.sessions().front().sessionId, QStringLiteral("old"));
 } // mergesNotificationOverInflightSnapshot：验证通知先到不会被旧快照覆盖且重复通知幂等
+
+void SessionControllerTest::appliesNotificationAfterEmptySnapshot() {
+    FakeSessionService service;
+    im::qt::SessionController controller(&service);
+    controller.start(QStringLiteral("account"));
+    auto snapshot = std::move(service._list_callbacks.at(0));
+    snapshot(Chats({}));
+    QCOMPARE(controller.listState(),
+             im::qt::SessionController::ListState::Ready);
+    QCOMPARE(controller.listMessage(), QStringLiteral("还没有会话"));
+
+    QVERIFY(controller.applySessionCreated(
+        Chat(QStringLiteral("new"), QStringLiteral("实时单聊"))));
+    QCOMPARE(controller.sessions().size(), 1);
+    QCOMPARE(controller.listState(),
+             im::qt::SessionController::ListState::Ready);
+    QCOMPARE(controller.listMessage(), QStringLiteral("共 1 个会话"));
+    QCOMPARE(controller.selectedSessionId(), QStringLiteral("new"));
+    QCOMPARE(service._chat_ids.size(), 1U);
+} // appliesNotificationAfterEmptySnapshot：验证空快照完成后的实时会话立即更新计数、选中项和成员加载
 
 void SessionControllerTest::createsWithDistinctFriendsAndSelf() {
     FakeSessionService service;
