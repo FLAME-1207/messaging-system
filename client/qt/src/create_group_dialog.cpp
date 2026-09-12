@@ -37,11 +37,13 @@ CreateGroupDialog::CreateGroupDialog(SessionController* controller,
     auto* title = new QLabel(QStringLiteral("创建群聊"), this);
     title->setObjectName(QStringLiteral("dialogTitle"));
     auto* name_label = new QLabel(QStringLiteral("群聊名称（1～32 个字符）"), this);
+    name_label->setObjectName(QStringLiteral("groupFormLabel"));
     _name_edit->setObjectName(QStringLiteral("groupNameEdit"));
     _name_edit->setText(QStringLiteral("新的群聊"));
     _name_edit->selectAll();
     auto* member_label = new QLabel(
         QStringLiteral("选择好友（至少 2 位，你会自动加入）"), this);
+    member_label->setObjectName(QStringLiteral("groupFormLabel"));
     _member_list->setObjectName(QStringLiteral("groupMemberList"));
     _member_list->setSelectionMode(QAbstractItemView::NoSelection);
     for (const auto& user : friends) {

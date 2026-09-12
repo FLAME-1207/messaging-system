@@ -90,6 +90,7 @@ class SessionUiTest final : public QObject {
 private slots:
     void modelFindsSessionsByStableId();
     void pageAndDialogExposeExpectedObjectTree();
+    void groupFormLabelsRemainReadableWithDarkSystemPalette();
     void uncheckedGroupMemberIndicatorRemainsVisible();
 };
 
@@ -141,6 +142,37 @@ void SessionUiTest::pageAndDialogExposeExpectedObjectTree() {
     QCOMPARE(name->text(), QStringLiteral("新的群聊"));
     QCOMPARE(members->count(), 2);
 } // pageAndDialogExposeExpectedObjectTree：验证 1A 双栏页与 2A 建群对话框的关键控件
+
+void SessionUiTest::groupFormLabelsRemainReadableWithDarkSystemPalette() {
+    const QPalette original_palette = QApplication::palette();
+    const QString original_style_sheet = qApp->styleSheet();
+    QPalette dark_palette = original_palette;
+    dark_palette.setColor(QPalette::WindowText,
+                          QColor(QStringLiteral("#f5f7fa")));
+    QApplication::setPalette(dark_palette);
+
+    QFile style_file(QStringLiteral(":/styles/app.qss"));
+    QVERIFY(style_file.open(QIODevice::ReadOnly | QIODevice::Text));
+    qApp->setStyleSheet(QString::fromUtf8(style_file.readAll()));
+
+    NullSessionService service;
+    im::qt::SessionController controller(&service);
+    im::qt::CreateGroupDialog dialog(
+        &controller, {}, QStringLiteral("self"));
+    dialog.show();
+    QCoreApplication::processEvents();
+
+    const auto form_labels = dialog.findChildren<QLabel*>(
+        QStringLiteral("groupFormLabel"));
+    QCOMPARE(form_labels.size(), 2);
+    for (const auto* label : form_labels) {
+        QCOMPARE(label->palette().color(QPalette::WindowText),
+                 QColor(QStringLiteral("#687487")));
+    }
+
+    qApp->setStyleSheet(original_style_sheet);
+    QApplication::setPalette(original_palette);
+} // groupFormLabelsRemainReadableWithDarkSystemPalette：验证深色系统调色板下建群字段提示仍与浅色背景保持对比
 
 void SessionUiTest::uncheckedGroupMemberIndicatorRemainsVisible() {
     const QPalette original_palette = QApplication::palette();
