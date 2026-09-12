@@ -15,6 +15,8 @@ class AuthController;
 class FriendController;
 class FriendNotificationRouter;
 class FriendPage;
+class MessageController;
+class MessageNotificationRouter;
 class ProfileController;
 class RealtimeController;
 class SessionController;
@@ -38,6 +40,8 @@ public:
               FriendNotificationRouter* friendNotificationRouter = nullptr,
               SessionController* sessionController = nullptr,
               SessionNotificationRouter* sessionNotificationRouter = nullptr,
+              MessageController* messageController = nullptr,
+              MessageNotificationRouter* messageNotificationRouter = nullptr,
               QWidget* parent = nullptr);
 
     int pageCount() const;
@@ -64,6 +68,8 @@ private:
     FriendNotificationRouter* _friend_notification_router;
     SessionController* _session_controller;
     SessionNotificationRouter* _session_notification_router;
+    MessageController* _message_controller;
+    MessageNotificationRouter* _message_notification_router;
     QUrl _websocket_url;
     QStackedWidget* _pages{};
     QLabel* _realtime_status_label{};

@@ -63,6 +63,10 @@ const QString& SessionController::eventMessage() const {
     return _event_message;
 } // eventMessage：返回最近一次会话事件反馈
 
+bool SessionController::hasSession(const QString& sessionId) const {
+    return indexOfSession(sessionId) >= 0;
+} // hasSession：判断稳定会话 ID 是否存在于当前账号快照
+
 void SessionController::start(const QString& sessionId) {
     clear();
     if (_service == nullptr || sessionId.isEmpty()) {
@@ -76,7 +80,12 @@ void SessionController::start(const QString& sessionId) {
 } // start：切换账号代际并启动首次会话快照加载
 
 void SessionController::retrySessions() {
-    if (!_session_id.isEmpty() && _list_state != ListState::Loading) {
+    if (_session_id.isEmpty()) {
+        return;
+    }
+    if (_list_state == ListState::Loading) {
+        _reload_requested = true;
+    } else {
         loadSessions();
     }
 } // retrySessions：在未加载时重新请求权威会话快照
@@ -97,6 +106,7 @@ void SessionController::clear() {
     _create_message.clear();
     _member_entries.clear();
     _event_message.clear();
+    _reload_requested = false;
     emit sessionsChanged();
     emit selectionChanged();
     emit createStateChanged();
@@ -220,6 +230,42 @@ bool SessionController::applySessionCreated(ChatSessionSummary session) {
     return true;
 } // applySessionCreated：按会话 ID 幂等合并 HTTP 或实时创建结果
 
+bool SessionController::applyMessageActivity(const QString& sessionId,
+                                             QString messageId,
+                                             QString previewText,
+                                             qint64 timestamp,
+                                             int unreadDelta) {
+    const int index = indexOfSession(sessionId);
+    if (index < 0 || messageId.isEmpty() || timestamp <= 0) {
+        return false;
+    }
+    auto session = _sessions.takeAt(index);
+    const bool newer = isActivityNewer(timestamp, messageId, session);
+    if (newer) {
+        session.latestTimestamp = timestamp;
+        session.latestMessageId = std::move(messageId);
+        session.previewText = std::move(previewText);
+    }
+    session.unreadCount = std::max(0, session.unreadCount + unreadDelta);
+    if (newer) {
+        _sessions.push_front(std::move(session));
+    } else {
+        _sessions.insert(index, std::move(session));
+    }
+    emit sessionsChanged();
+    return true;
+} // applyMessageActivity：按稳定顺序键更新摘要、未读并将最新活动会话置顶
+
+bool SessionController::clearUnread(const QString& sessionId) {
+    const int index = indexOfSession(sessionId);
+    if (index < 0 || _sessions.at(index).unreadCount == 0) {
+        return index >= 0;
+    }
+    _sessions[index].unreadCount = 0;
+    emit sessionsChanged();
+    return true;
+} // clearUnread：在消息已交付界面后清零指定会话未读数
+
 void SessionController::loadSessions() {
     if (_service == nullptr || _session_id.isEmpty()) {
         return;
@@ -250,9 +296,27 @@ void SessionController::completeSessions(quint64 generation,
         _list_message = result.error.message.isEmpty()
             ? QStringLiteral("会话列表加载失败") : result.error.message;
         emit sessionsChanged();
+        if (_reload_requested) {
+            _reload_requested = false;
+            loadSessions();
+        }
         return;
     }
     QList<ChatSessionSummary> merged = std::move(result.sessions);
+    for (auto& incoming : merged) {
+        const int old_index = indexOfSession(incoming.sessionId);
+        if (old_index < 0) {
+            continue;
+        }
+        const auto& current = _sessions.at(old_index);
+        incoming.unreadCount = current.unreadCount;
+        if (isActivityNewer(current.latestTimestamp,
+                            current.latestMessageId, incoming)) {
+            incoming.latestTimestamp = current.latestTimestamp;
+            incoming.latestMessageId = current.latestMessageId;
+            incoming.previewText = current.previewText;
+        }
+    }
     QList<QString> consumed_ids;
     for (const QString& id : _session_addition_order) {
         const auto addition = _session_additions.constFind(id);
@@ -274,6 +338,17 @@ void SessionController::completeSessions(quint64 generation,
         _session_additions.remove(id);
         _session_addition_order.removeAll(id);
     }
+    std::stable_sort(
+        merged.begin(), merged.end(),
+        [](const auto& left, const auto& right) {
+            if (left.latestTimestamp != right.latestTimestamp) {
+                return left.latestTimestamp > right.latestTimestamp;
+            }
+            if (left.latestTimestamp == 0) {
+                return false;
+            }
+            return left.latestMessageId > right.latestMessageId;
+        });
     _sessions = std::move(merged);
     _list_state = ListState::Ready;
     _list_message = _sessions.isEmpty()
@@ -288,6 +363,10 @@ void SessionController::completeSessions(quint64 generation,
     if (!_selected_session_id.isEmpty()
         && memberState(_selected_session_id) == MemberState::Idle) {
         loadMembers(_selected_session_id);
+    }
+    if (_reload_requested) {
+        _reload_requested = false;
+        loadSessions();
     }
 } // completeSessions：忽略过期回调并将权威快照与在途新会话合并
 
@@ -393,11 +472,29 @@ ChatSessionSummary SessionController::mergeSession(
     if (!incoming.avatar.isEmpty()) {
         current.avatar = incoming.avatar;
     }
-    if (!incoming.previewText.isEmpty()) {
+    if (isActivityNewer(incoming.latestTimestamp,
+                        incoming.latestMessageId, current)) {
+        current.latestTimestamp = incoming.latestTimestamp;
+        current.latestMessageId = incoming.latestMessageId;
+        if (!incoming.previewText.isEmpty()) {
+            current.previewText = incoming.previewText;
+        }
+    } else if (current.latestMessageId.isEmpty()
+               && !incoming.previewText.isEmpty()) {
         current.previewText = incoming.previewText;
     }
+    current.unreadCount = std::max(current.unreadCount, incoming.unreadCount);
     return current;
 } // mergeSession：以新会话的有效字段补全同 ID 会话
+
+bool SessionController::isActivityNewer(
+    qint64 timestamp,
+    const QString& messageId,
+    const ChatSessionSummary& session) {
+    return timestamp > session.latestTimestamp
+        || (timestamp == session.latestTimestamp
+            && messageId > session.latestMessageId);
+} // isActivityNewer：使用时间戳和消息 ID 判断活动是否更新
 
 void SessionController::setEventMessage(QString message) {
     if (_event_message == message) {

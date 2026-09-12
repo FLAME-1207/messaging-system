@@ -3,18 +3,26 @@
 #include "im/qt/chat_session_list_model.h"
 #include "im/qt/create_group_dialog.h"
 #include "im/qt/friend_controller.h"
+#include "im/qt/message_controller.h"
+#include "im/qt/message_item_delegate.h"
+#include "im/qt/message_list_model.h"
 #include "im/qt/profile_controller.h"
 #include "im/qt/session_controller.h"
 
 #include <QAbstractItemView>
+#include <QDialog>
+#include <QEvent>
 #include <QFrame>
 #include <QHBoxLayout>
+#include <QKeyEvent>
 #include <QLabel>
 #include <QListView>
 #include <QListWidget>
 #include <QPushButton>
+#include <QScrollBar>
 #include <QSignalBlocker>
 #include <QStyle>
+#include <QTextEdit>
 #include <QVBoxLayout>
 
 namespace im::qt {
@@ -34,12 +42,15 @@ void RefreshStateStyle(QLabel* label, bool error) {
 SessionPage::SessionPage(SessionController* controller,
                          FriendController* friendController,
                          ProfileController* profileController,
+                         MessageController* messageController,
                          QWidget* parent)
     : QWidget(parent),
       _controller(controller),
       _friend_controller(friendController),
       _profile_controller(profileController),
+      _message_controller(messageController),
       _model(new ChatSessionListModel(this)),
+      _message_model(new MessageListModel(this)),
       _status_label(new QLabel(this)),
       _event_label(new QLabel(this)),
       _retry_button(new QPushButton(QStringLiteral("刷新会话"), this)),
@@ -49,9 +60,11 @@ SessionPage::SessionPage(SessionController* controller,
       _detail_kind(new QLabel(this)),
       _detail_id(new QLabel(this)),
       _detail_peer(new QLabel(this)),
-      _member_status(new QLabel(this)),
-      _member_retry_button(new QPushButton(QStringLiteral("重试成员"), this)),
-      _member_list(new QListWidget(this)) {
+      _message_status(new QLabel(this)),
+      _message_view(new QListView(this)),
+      _message_edit(new QTextEdit(this)),
+      _send_button(new QPushButton(QStringLiteral("发送"), this)),
+      _member_button(new QPushButton(QStringLiteral("查看成员"), this)) {
     setObjectName(QStringLiteral("sessionPage"));
     auto* root = new QVBoxLayout(this);
     root->setContentsMargins(24, 22, 24, 22);
@@ -61,7 +74,7 @@ SessionPage::SessionPage(SessionController* controller,
     auto* title = new QLabel(QStringLiteral("会话"), this);
     title->setObjectName(QStringLiteral("sessionPageTitle"));
     auto* subtitle = new QLabel(
-        QStringLiteral("查看单聊、群聊与会话成员"), this);
+        QStringLiteral("收发文字消息、查看最近消息与未读提醒"), this);
     subtitle->setObjectName(QStringLiteral("sessionPageSubtitle"));
     titles->addWidget(title);
     titles->addWidget(subtitle);
@@ -93,27 +106,46 @@ SessionPage::SessionPage(SessionController* controller,
     auto* detail = new QFrame(body);
     detail->setObjectName(QStringLiteral("sessionDetail"));
     auto* detail_layout = new QVBoxLayout(detail);
-    detail_layout->setContentsMargins(24, 22, 24, 22);
-    detail_layout->setSpacing(10);
+    detail_layout->setContentsMargins(20, 18, 20, 18);
+    detail_layout->setSpacing(8);
+    auto* detail_heading = new QHBoxLayout;
+    auto* detail_titles = new QVBoxLayout;
     _detail_title->setObjectName(QStringLiteral("sessionDetailTitle"));
     _detail_kind->setObjectName(QStringLiteral("sessionDetailKind"));
     _detail_id->setObjectName(QStringLiteral("sessionDetailId"));
     _detail_id->setTextInteractionFlags(Qt::TextSelectableByMouse);
     _detail_peer->setObjectName(QStringLiteral("sessionDetailPeer"));
     _detail_peer->setTextInteractionFlags(Qt::TextSelectableByMouse);
-    _member_status->setObjectName(QStringLiteral("sessionMemberStatus"));
-    _member_retry_button->setObjectName(
-        QStringLiteral("sessionMemberRetryButton"));
-    _member_list->setObjectName(QStringLiteral("sessionMemberList"));
-    _member_list->setSelectionMode(QAbstractItemView::NoSelection);
-    detail_layout->addWidget(_detail_title);
-    detail_layout->addWidget(_detail_kind);
-    detail_layout->addWidget(_detail_id);
+    detail_titles->addWidget(_detail_title);
+    detail_titles->addWidget(_detail_kind);
+    detail_titles->addWidget(_detail_id);
+    detail_heading->addLayout(detail_titles, 1);
+    _member_button->setObjectName(QStringLiteral("sessionMemberButton"));
+    detail_heading->addWidget(_member_button, 0, Qt::AlignTop);
+    detail_layout->addLayout(detail_heading);
     detail_layout->addWidget(_detail_peer);
-    detail_layout->addSpacing(8);
-    detail_layout->addWidget(_member_status);
-    detail_layout->addWidget(_member_retry_button, 0, Qt::AlignLeft);
-    detail_layout->addWidget(_member_list, 1);
+
+    _message_status->setObjectName(QStringLiteral("messageStatus"));
+    _message_status->setWordWrap(true);
+    _message_view->setObjectName(QStringLiteral("messageList"));
+    _message_view->setModel(_message_model);
+    _message_view->setItemDelegate(new MessageItemDelegate(_message_view));
+    _message_view->setSelectionMode(QAbstractItemView::NoSelection);
+    _message_view->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    _message_view->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
+    detail_layout->addWidget(_message_status);
+    detail_layout->addWidget(_message_view, 1);
+
+    auto* composer = new QHBoxLayout;
+    _message_edit->setObjectName(QStringLiteral("messageComposer"));
+    _message_edit->setPlaceholderText(
+        QStringLiteral("输入文字消息；Enter 发送，Shift+Enter 换行"));
+    _message_edit->setMaximumHeight(92);
+    _message_edit->installEventFilter(this);
+    _send_button->setObjectName(QStringLiteral("messageSendButton"));
+    composer->addWidget(_message_edit, 1);
+    composer->addWidget(_send_button, 0, Qt::AlignBottom);
+    detail_layout->addLayout(composer);
     body_layout->addWidget(_session_view);
     body_layout->addWidget(detail, 1);
 
@@ -126,6 +158,11 @@ SessionPage::SessionPage(SessionController* controller,
         if (_controller != nullptr) {
             _controller->retrySessions();
         }
+        if (_message_controller != nullptr && _controller != nullptr
+            && !_controller->selectedSessionId().isEmpty()) {
+            _message_controller->refreshRecent(
+                _controller->selectedSessionId());
+        }
     });
     connect(_create_button, &QPushButton::clicked,
             this, &SessionPage::openCreateGroup);
@@ -136,22 +173,44 @@ SessionPage::SessionPage(SessionController* controller,
                     _controller->selectSession(session->sessionId);
                 }
             });
-    connect(_member_retry_button, &QPushButton::clicked, this, [this]() {
-        if (_controller != nullptr) {
-            _controller->retryMembers(_controller->selectedSessionId());
+    connect(_member_button, &QPushButton::clicked,
+            this, &SessionPage::showMembers);
+    connect(_send_button, &QPushButton::clicked,
+            this, &SessionPage::submitDraft);
+    connect(_message_edit, &QTextEdit::textChanged, this, [this]() {
+        if (_controller != nullptr
+            && !_controller->selectedSessionId().isEmpty()) {
+            _drafts[_controller->selectedSessionId()] =
+                _message_edit->toPlainText();
         }
+        refreshSendState();
     });
     if (_controller != nullptr) {
         connect(_controller, &SessionController::sessionsChanged,
                 this, &SessionPage::refreshSessions);
         connect(_controller, &SessionController::selectionChanged,
                 this, &SessionPage::refreshSelection);
-        connect(_controller, &SessionController::membersChanged,
-                this, &SessionPage::refreshMembers);
         connect(_controller, &SessionController::createStateChanged,
                 this, &SessionPage::refreshCreateAvailability);
         connect(_controller, &SessionController::eventMessageChanged,
                 this, &SessionPage::refreshSessions);
+    }
+    if (_message_controller != nullptr) {
+        connect(_message_controller, &MessageController::messagesChanged,
+                this, &SessionPage::refreshMessages);
+        connect(_message_controller, &MessageController::sendStateChanged,
+                this, &SessionPage::refreshSendState);
+        connect(_message_controller, &MessageController::draftAccepted,
+                this, [this](const QString& sessionId, const QString& text) {
+                    if (_controller != nullptr
+                        && _controller->selectedSessionId() == sessionId
+                        && _message_edit->toPlainText() == text) {
+                        _message_edit->clear();
+                        _drafts.remove(sessionId);
+                    } else if (_drafts.value(sessionId) == text) {
+                        _drafts.remove(sessionId);
+                    }
+                });
     }
     if (_friend_controller != nullptr) {
         connect(_friend_controller, &FriendController::friendsChanged,
@@ -164,7 +223,20 @@ SessionPage::SessionPage(SessionController* controller,
     refreshSessions();
     refreshSelection();
     refreshCreateAvailability();
-} // SessionPage：按 1A 创建会话列表与常驻详情双栏页
+} // SessionPage：创建会话列表、权威文字消息气泡和单会话发送工作区
+
+bool SessionPage::eventFilter(QObject* watched, QEvent* event) {
+    if (watched == _message_edit && event->type() == QEvent::KeyPress) {
+        const auto* key_event = static_cast<QKeyEvent*>(event);
+        if ((key_event->key() == Qt::Key_Return
+             || key_event->key() == Qt::Key_Enter)
+            && !key_event->modifiers().testFlag(Qt::ShiftModifier)) {
+            submitDraft();
+            return true;
+        }
+    }
+    return QWidget::eventFilter(watched, event);
+} // eventFilter：将 Enter 映射为发送并保留 Shift+Enter 换行
 
 void SessionPage::refreshSessions() {
     const QString selected_id = _controller == nullptr
@@ -193,57 +265,109 @@ void SessionPage::refreshSessions() {
         _event_label->setText(_controller->eventMessage());
         _event_label->setVisible(!_controller->eventMessage().isEmpty());
     }
-    refreshSelection();
-} // refreshSessions：刷新会话快照并按稳定 ID 恢复选中项
+    if (_message_controller != nullptr) {
+        _message_controller->reconcileSessions();
+    }
+} // refreshSessions：刷新摘要、未读和稳定选中项并协调未知会话通知
 
 void SessionPage::refreshSelection() {
     const auto* session = _controller == nullptr
         ? nullptr : _controller->selectedSession();
     if (session == nullptr) {
+        _displayed_session_id.clear();
         _detail_title->setText(QStringLiteral("选择一个会话"));
-        _detail_kind->setText(QStringLiteral("会话详情将显示在这里"));
+        _detail_kind->setText(QStringLiteral("消息将显示在这里"));
         _detail_id->clear();
         _detail_peer->clear();
-        _member_status->clear();
-        _member_retry_button->hide();
-        _member_list->clear();
+        _message_model->setMessages({}, {});
+        _message_edit->clear();
+        _message_edit->setEnabled(false);
+        _send_button->setEnabled(false);
+        _member_button->setEnabled(false);
         return;
     }
+    const bool changed = _displayed_session_id != session->sessionId;
+    _displayed_session_id = session->sessionId;
     _detail_title->setText(session->name);
     _detail_kind->setText(session->kind == ChatSessionKind::Single
         ? QStringLiteral("单聊") : QStringLiteral("群聊"));
     _detail_id->setText(QStringLiteral("会话 ID：%1").arg(session->sessionId));
     _detail_peer->setText(session->kind == ChatSessionKind::Single
         ? QStringLiteral("对端用户 ID：%1").arg(session->singlePeerId)
-        : QStringLiteral("群聊成员"));
+        : QStringLiteral("群聊消息"));
     const int row = _model->rowForId(session->sessionId);
     if (row >= 0) {
         QSignalBlocker blocker(_session_view->selectionModel());
         _session_view->setCurrentIndex(_model->index(row, 0));
     }
-    refreshMembers(session->sessionId);
-} // refreshSelection：将选中会话类型、ID 与对端信息映射到常驻详情栏
+    if (changed) {
+        QSignalBlocker blocker(_message_edit);
+        _message_edit->setPlainText(_drafts.value(session->sessionId));
+    }
+    _message_edit->setEnabled(_message_controller != nullptr);
+    _member_button->setEnabled(true);
+    if (_message_controller != nullptr) {
+        _message_controller->selectSession(session->sessionId);
+    }
+    refreshMessages(session->sessionId);
+    refreshSendState(session->sessionId);
+} // refreshSelection：按稳定 ID 切换聊天标题、草稿和最近消息状态
 
-void SessionPage::refreshMembers(const QString& sessionId) {
-    if (_controller == nullptr || _controller->selectedSession() == nullptr) {
+void SessionPage::refreshMessages(const QString& sessionId) {
+    if (_controller == nullptr || _message_controller == nullptr
+        || _controller->selectedSession() == nullptr) {
         return;
     }
     const QString selected_id = _controller->selectedSessionId();
     if (!sessionId.isEmpty() && sessionId != selected_id) {
         return;
     }
-    _member_list->clear();
-    for (const auto& user : _controller->members(selected_id)) {
-        _member_list->addItem(
-            QStringLiteral("%1  ·  %2").arg(user.nickname, user.userId));
+    auto* scroll = _message_view->verticalScrollBar();
+    const bool initial = _message_model->rowCount() == 0;
+    const bool at_bottom = scroll->value() >= scroll->maximum() - 2;
+    const QString user_id = _profile_controller != nullptr
+        && _profile_controller->state() == ProfileController::State::Ready
+        ? _profile_controller->profile().userId : QString{};
+    _message_model->setMessages(
+        _message_controller->visibleMessages(selected_id), user_id);
+    _message_status->setText(_message_controller->loadMessage(selected_id));
+    RefreshStateStyle(
+        _message_status,
+        _message_controller->loadState(selected_id)
+            == MessageController::LoadState::Failed);
+    if (initial || at_bottom) {
+        _message_view->scrollToBottom();
     }
-    const auto state = _controller->memberState(selected_id);
-    _member_status->setText(_controller->memberMessage(selected_id));
-    RefreshStateStyle(_member_status,
-                      state == SessionController::MemberState::Failed);
-    _member_retry_button->setVisible(
-        state == SessionController::MemberState::Failed);
-} // refreshMembers：仅将当前选中会话的成员快照和失败重试映射到详情栏
+    _message_controller->markVisible(selected_id);
+} // refreshMessages：交付当前会话权威文字消息并在适当条件下保持底部
+
+void SessionPage::refreshSendState(const QString& sessionId) {
+    if (_controller == nullptr || _controller->selectedSession() == nullptr
+        || _message_controller == nullptr) {
+        _send_button->setEnabled(false);
+        return;
+    }
+    const QString selected_id = _controller->selectedSessionId();
+    if (!sessionId.isEmpty() && sessionId != selected_id) {
+        return;
+    }
+    const auto state = _message_controller->sendState(selected_id);
+    const int state_value = static_cast<int>(state);
+    const int previous = _last_send_states.value(selected_id, -1);
+    _last_send_states[selected_id] = state_value;
+    const QString send_status = _message_controller->sendMessage(selected_id);
+    const QString load_status = _message_controller->loadMessage(selected_id);
+    _message_status->setText(send_status.isEmpty() ? load_status : send_status);
+    RefreshStateStyle(_message_status,
+                      state == MessageController::SendState::Failed);
+    _send_button->setEnabled(
+        _message_controller->canSend(selected_id)
+        && !_message_edit->toPlainText().trimmed().isEmpty());
+    if (state == MessageController::SendState::Synced
+        && previous != state_value) {
+        _message_view->scrollToBottom();
+    }
+} // refreshSendState：映射单会话提交状态、失败提示和发送按钮可用性
 
 void SessionPage::refreshCreateAvailability() {
     const bool profile_ready = _profile_controller != nullptr
@@ -274,5 +398,63 @@ void SessionPage::openCreateGroup() {
     dialog->setAttribute(Qt::WA_DeleteOnClose);
     dialog->open();
 } // openCreateGroup：用当前好友快照和本人稳定 ID 打开全局建群对话框
+
+void SessionPage::showMembers() {
+    if (_controller == nullptr || _controller->selectedSession() == nullptr) {
+        return;
+    }
+    const QString session_id = _controller->selectedSessionId();
+    if (_controller->memberState(session_id)
+        == SessionController::MemberState::Idle) {
+        _controller->retryMembers(session_id);
+    }
+    auto* dialog = new QDialog(this);
+    dialog->setAttribute(Qt::WA_DeleteOnClose);
+    dialog->setWindowTitle(QStringLiteral("会话成员"));
+    dialog->setMinimumSize(420, 360);
+    auto* layout = new QVBoxLayout(dialog);
+    auto* status = new QLabel(_controller->memberMessage(session_id), dialog);
+    auto* list = new QListWidget(dialog);
+    auto* retry = new QPushButton(QStringLiteral("重新加载成员"), dialog);
+    auto refresh = [this, session_id, status, list, retry]() {
+        if (_controller == nullptr) {
+            return;
+        }
+        status->setText(_controller->memberMessage(session_id));
+        list->clear();
+        for (const auto& user : _controller->members(session_id)) {
+            list->addItem(QStringLiteral("%1  ·  %2")
+                              .arg(user.nickname, user.userId));
+        }
+        retry->setEnabled(_controller->memberState(session_id)
+            != SessionController::MemberState::Loading);
+    }; // refresh：刷新成员对话框状态、列表和重试可用性
+    connect(_controller, &SessionController::membersChanged,
+            dialog, [refresh, session_id](const QString& changedSessionId) {
+                if (changedSessionId == session_id) {
+                    refresh();
+                }
+            });
+    connect(retry, &QPushButton::clicked, dialog,
+            [this, session_id]() {
+                if (_controller != nullptr) {
+                    _controller->retryMembers(session_id);
+                }
+            });
+    layout->addWidget(status);
+    layout->addWidget(list, 1);
+    layout->addWidget(retry, 0, Qt::AlignRight);
+    refresh();
+    dialog->open();
+} // showMembers：在独立对话框中展示当前会话成员与重试入口
+
+void SessionPage::submitDraft() {
+    if (_controller == nullptr || _message_controller == nullptr
+        || _controller->selectedSessionId().isEmpty()) {
+        return;
+    }
+    _message_controller->sendText(
+        _controller->selectedSessionId(), _message_edit->toPlainText());
+} // submitDraft：把当前会话草稿交给单会话串行消息状态机
 
 } // namespace im::qt

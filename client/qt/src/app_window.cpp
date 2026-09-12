@@ -6,6 +6,8 @@
 #include "im/qt/friend_controller.h"
 #include "im/qt/friend_notification_router.h"
 #include "im/qt/friend_page.h"
+#include "im/qt/message_controller.h"
+#include "im/qt/message_notification_router.h"
 #include "im/qt/profile_controller.h"
 #include "im/qt/profile_edit_dialog.h"
 #include "im/qt/realtime_controller.h"
@@ -58,6 +60,8 @@ AppWindow::AppWindow(const AppConfig& config,
                      FriendNotificationRouter* friendNotificationRouter,
                      SessionController* sessionController,
                      SessionNotificationRouter* sessionNotificationRouter,
+                     MessageController* messageController,
+                     MessageNotificationRouter* messageNotificationRouter,
                      QWidget* parent)
     : QMainWindow(parent),
       _auth_controller(authController),
@@ -67,6 +71,8 @@ AppWindow::AppWindow(const AppConfig& config,
       _friend_notification_router(friendNotificationRouter),
       _session_controller(sessionController),
       _session_notification_router(sessionNotificationRouter),
+      _message_controller(messageController),
+      _message_notification_router(messageNotificationRouter),
       _websocket_url(config.websocketUrl()),
       _pages(new QStackedWidget(this)) {
     setObjectName(QStringLiteral("appWindow"));
@@ -90,6 +96,9 @@ AppWindow::AppWindow(const AppConfig& config,
                     }
                     if (_session_controller != nullptr) {
                         _session_controller->clear();
+                    }
+                    if (_message_controller != nullptr) {
+                        _message_controller->start(sessionId);
                     }
                     showPage(Page::Overview);
                     if (_realtime_controller != nullptr) {
@@ -115,6 +124,9 @@ AppWindow::AppWindow(const AppConfig& config,
                     if (_session_controller != nullptr) {
                         _session_controller->clear();
                     }
+                    if (_message_controller != nullptr) {
+                        _message_controller->clear();
+                    }
                     if (_auth_controller != nullptr) {
                         _auth_controller->invalidateSession(reason);
                     }
@@ -132,12 +144,22 @@ AppWindow::AppWindow(const AppConfig& config,
                     _session_notification_router,
                     &SessionNotificationRouter::handlePayload);
         }
+        if (_message_notification_router != nullptr) {
+            connect(realtimeController,
+                    &RealtimeController::notificationReceived,
+                    _message_notification_router,
+                    &MessageNotificationRouter::handlePayload);
+        }
     }
     if (profileController != nullptr) {
         connect(profileController, &ProfileController::stateChanged,
                 this, &AppWindow::refreshProfile);
         connect(profileController, &ProfileController::editStateChanged,
                 this, &AppWindow::refreshProfile);
+    }
+    if (messageController != nullptr && sessionController != nullptr) {
+        connect(messageController, &MessageController::sessionRefreshRequested,
+                sessionController, &SessionController::retrySessions);
     }
     refreshRealtimeStatus();
     refreshProfile();
@@ -209,6 +231,7 @@ QWidget* AppWindow::createOverviewPage(const AppConfig& config) {
     workspace_tabs->setObjectName(QStringLiteral("workspaceTabs"));
     _session_page = new SessionPage(
         _session_controller, _friend_controller, _profile_controller,
+        _message_controller,
         workspace_tabs);
     _friend_page = new FriendPage(_friend_controller, workspace_tabs);
     workspace_tabs->addTab(_session_page, QStringLiteral("会话"));
@@ -358,6 +381,10 @@ void AppWindow::refreshProfile() {
     _profile_description_label->setToolTip(
         ready ? profile.description : QString{});
     _profile_phone_label->setToolTip(ready ? profile.phone : QString{});
+    if (_message_controller != nullptr) {
+        _message_controller->setCurrentUserId(
+            ready ? profile.userId : QString{});
+    }
 
     QPixmap avatar;
     const bool decoded = ready && !profile.avatar.isEmpty()

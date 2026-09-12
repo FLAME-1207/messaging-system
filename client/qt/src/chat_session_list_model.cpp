@@ -52,7 +52,12 @@ QVariant ChatSessionListModel::data(const QModelIndex& index,
     const auto& session = _sessions.at(index.row());
     switch (role) {
     case Qt::DisplayRole:
-        return QStringLiteral("%1\n%2").arg(session.name, session.previewText);
+        return session.unreadCount > 0
+            ? QStringLiteral("%1  (%2)\n%3")
+                  .arg(session.name)
+                  .arg(session.unreadCount)
+                  .arg(session.previewText)
+            : QStringLiteral("%1\n%2").arg(session.name, session.previewText);
     case Qt::ToolTipRole:
         return QStringLiteral("%1\n%2")
             .arg(session.name, session.previewText);
@@ -62,6 +67,8 @@ QVariant ChatSessionListModel::data(const QModelIndex& index,
         return session.sessionId;
     case Qt::UserRole + 1:
         return session.previewText;
+    case Qt::UserRole + 2:
+        return session.unreadCount;
     default:
         return {};
     }

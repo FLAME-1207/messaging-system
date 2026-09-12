@@ -77,6 +77,8 @@ bool mapSessionInfo(const bite_im::ChatSessionInfo& source,
             }
             return false;
         }
+        mapped.latestMessageId = source.prevMessage().messageId();
+        mapped.latestTimestamp = source.prevMessage().timestamp();
     } else {
         mapped.previewText = QStringLiteral("暂无消息");
     }

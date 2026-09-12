@@ -30,6 +30,7 @@ public:
     [[nodiscard]] QString memberMessage(const QString& sessionId) const;
     [[nodiscard]] QList<FriendUser> members(const QString& sessionId) const;
     [[nodiscard]] const QString& eventMessage() const;
+    [[nodiscard]] bool hasSession(const QString& sessionId) const;
 
     void start(const QString& sessionId);
     void retrySessions();
@@ -41,6 +42,12 @@ public:
                      QList<QString> selectedFriendIds,
                      QString currentUserId);
     bool applySessionCreated(ChatSessionSummary session);
+    bool applyMessageActivity(const QString& sessionId,
+                              QString messageId,
+                              QString previewText,
+                              qint64 timestamp,
+                              int unreadDelta);
+    bool clearUnread(const QString& sessionId);
 
 signals:
     void sessionsChanged();
@@ -79,6 +86,10 @@ private:
     [[nodiscard]] static ChatSessionSummary mergeSession(
         ChatSessionSummary current,
         const ChatSessionSummary& incoming);
+    [[nodiscard]] static bool isActivityNewer(
+        qint64 timestamp,
+        const QString& messageId,
+        const ChatSessionSummary& session);
     void setEventMessage(QString message);
 
     SessionService* _service;
@@ -97,6 +108,7 @@ private:
     QString _create_message;
     QHash<QString, MemberEntry> _member_entries;
     QString _event_message;
+    bool _reload_requested = false;
 };
 
 } // namespace im::qt

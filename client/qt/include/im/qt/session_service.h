@@ -23,6 +23,9 @@ struct ChatSessionSummary {
     QString singlePeerId;
     QByteArray avatar;
     QString previewText;
+    QString latestMessageId;
+    qint64 latestTimestamp = 0;
+    int unreadCount = 0;
 };
 
 struct SessionListResult {

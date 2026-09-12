@@ -1,16 +1,20 @@
 #pragma once
 
+#include <QHash>
 #include <QWidget>
 
+class QEvent;
 class QLabel;
 class QListView;
-class QListWidget;
 class QPushButton;
+class QTextEdit;
 
 namespace im::qt {
 
 class ChatSessionListModel;
 class FriendController;
+class MessageController;
+class MessageListModel;
 class ProfileController;
 class SessionController;
 
@@ -21,19 +25,26 @@ public:
     SessionPage(SessionController* controller,
                 FriendController* friendController,
                 ProfileController* profileController,
+                MessageController* messageController = nullptr,
                 QWidget* parent = nullptr);
 
 private:
+    bool eventFilter(QObject* watched, QEvent* event) override;
     void refreshSessions();
     void refreshSelection();
-    void refreshMembers(const QString& sessionId = {});
+    void refreshMessages(const QString& sessionId = {});
+    void refreshSendState(const QString& sessionId = {});
     void refreshCreateAvailability();
     void openCreateGroup();
+    void showMembers();
+    void submitDraft();
 
     SessionController* _controller;
     FriendController* _friend_controller;
     ProfileController* _profile_controller;
+    MessageController* _message_controller;
     ChatSessionListModel* _model;
+    MessageListModel* _message_model;
     QLabel* _status_label;
     QLabel* _event_label;
     QPushButton* _retry_button;
@@ -43,9 +54,14 @@ private:
     QLabel* _detail_kind;
     QLabel* _detail_id;
     QLabel* _detail_peer;
-    QLabel* _member_status;
-    QPushButton* _member_retry_button;
-    QListWidget* _member_list;
+    QLabel* _message_status;
+    QListView* _message_view;
+    QTextEdit* _message_edit;
+    QPushButton* _send_button;
+    QPushButton* _member_button;
+    QString _displayed_session_id;
+    QHash<QString, QString> _drafts;
+    QHash<QString, int> _last_send_states;
 };
 
 } // namespace im::qt

@@ -4,6 +4,9 @@
 #include "im/qt/friend_api.h"
 #include "im/qt/friend_controller.h"
 #include "im/qt/friend_notification_router.h"
+#include "im/qt/message_api.h"
+#include "im/qt/message_controller.h"
+#include "im/qt/message_notification_router.h"
 #include "im/qt/protobuf_http_client.h"
 #include "im/qt/profile_controller.h"
 #include "im/qt/qt_http_transport.h"
@@ -34,7 +37,7 @@ void ApplyClientStyle(QApplication& application) {
 int main(int argc, char* argv[]) {
     QApplication application(argc, argv);
     QApplication::setApplicationName(QStringLiteral("im_qt_client"));
-    QApplication::setApplicationVersion(QStringLiteral("0.10"));
+    QApplication::setApplicationVersion(QStringLiteral("0.11"));
 
     QString error_message;
     const auto config = im::qt::AppConfig::fromArguments(
@@ -52,6 +55,7 @@ int main(int argc, char* argv[]) {
     im::qt::UserApi userApi(&httpClient);
     im::qt::FriendApi friendApi(&httpClient);
     im::qt::SessionApi sessionApi(&httpClient);
+    im::qt::MessageApi messageApi(&httpClient);
     im::qt::AuthController authController(&userApi);
     im::qt::ProfileController profileController(&userApi);
     im::qt::FriendController friendController(&friendApi);
@@ -60,12 +64,17 @@ int main(int argc, char* argv[]) {
     im::qt::SessionController sessionController(&sessionApi);
     im::qt::SessionNotificationRouter sessionNotificationRouter(
         &sessionController);
+    im::qt::MessageController messageController(
+        &messageApi, &sessionController);
+    im::qt::MessageNotificationRouter messageNotificationRouter(
+        &messageController);
     im::qt::QtWebSocketTransport websocketTransport;
     im::qt::RealtimeController realtimeController(&websocketTransport);
     im::qt::AppWindow window(
         *config, &authController, &realtimeController, &profileController,
         &friendController, &friendNotificationRouter, &sessionController,
-        &sessionNotificationRouter);
+        &sessionNotificationRouter, &messageController,
+        &messageNotificationRouter);
     window.show();
     return application.exec();
 } // main：组装认证、资料、好友、会话与实时通知对象并进入事件循环

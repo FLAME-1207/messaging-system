@@ -104,6 +104,7 @@ QFrame#sessionDetail {
 }
 
 QListView#chatSessionList,
+QListView#messageList,
 QListWidget#sessionMemberList,
 QListWidget#groupMemberList {
     color: #18212f;
@@ -112,6 +113,23 @@ QListWidget#groupMemberList {
     border-radius: 10px;
     outline: 0;
     padding: 8px;
+}
+
+QListView#messageList {
+    padding: 6px;
+    background: #eef3f8;
+}
+
+QTextEdit#messageComposer {
+    color: #18212f;
+    background: #ffffff;
+    border: 1px solid #c9d2df;
+    border-radius: 7px;
+    padding: 8px;
+}
+
+QTextEdit#messageComposer:focus {
+    border-color: #1769aa;
 }
 
 QListView#chatSessionList::item,
@@ -147,6 +165,8 @@ QListView#chatSessionList::item:selected {
 QPushButton#sessionRetryButton,
 QPushButton#createGroupEntryButton,
 QPushButton#sessionMemberRetryButton,
+QPushButton#sessionMemberButton,
+QPushButton#messageSendButton,
 QPushButton#groupCreateButton {
     min-height: 36px;
     padding: 0 18px;
@@ -158,6 +178,7 @@ QPushButton#groupCreateButton {
 }
 
 QPushButton#createGroupEntryButton:disabled,
+QPushButton#messageSendButton:disabled,
 QPushButton#groupCreateButton:disabled {
     background: #91a4b8;
 }
@@ -173,6 +194,7 @@ QPushButton#groupCancelButton {
 
 QLabel#sessionListStatus,
 QLabel#sessionMemberStatus,
+QLabel#messageStatus,
 QLabel#groupCreateStatus {
     color: #52657a;
     min-height: 22px;
@@ -180,6 +202,7 @@ QLabel#groupCreateStatus {
 
 QLabel#sessionListStatus[error="true"],
 QLabel#sessionMemberStatus[error="true"],
+QLabel#messageStatus[error="true"],
 QLabel#groupCreateStatus[error="true"] {
     color: #b42318;
 }
