@@ -104,13 +104,13 @@
 
 ### 2026-09-12 - 用户/Codex - Qt-10 Windows 与云端三账号闭环
 
-- 功能分支与最终人工验收代码节点：`feature/qt-session-group@8666b24`；主体实现为 `52e62dd`，实时首屏状态修复为 `17a07ec`，建群未选框可见性修复为 `8666b24`
-- Windows 最终命令：`scripts/windows/verify_qt_client.ps1 -BuildDir D:\im-qt-build\qt-session-group-checkbox-fix -BuildJobs 2`；Qt 6.8.3 + MSVC 19.44 全新配置、完整 Release 构建，CTest 20/20、0 失败、总测试 6.59 秒；20 个测试程序、9 份协议生成和客户端 EXE 门禁通过
+- 功能分支与最终人工验收代码节点：Qt-10 主分支 `feature/qt-session-group@8666b24`，补充标签修复 `feature/qt-group-label-contrast@e1af5ff`；主体实现为 `52e62dd`，实时首屏状态修复为 `17a07ec`
+- Windows 最终命令：`scripts/windows/verify_qt_client.ps1 -BuildDir D:\im-qt-build\qt-group-label-contrast -BuildJobs 2`；Qt 6.8.3 + MSVC 19.44 全新配置、完整 Release 构建，CTest 20/20、0 失败、总测试 7.87 秒；20 个测试程序、9 份协议生成和客户端 EXE 门禁通过
 - 运行库通过 `windeployqt` 部署，并确认 `Qt6WebSockets.dll`、`qwindows.dll` 与 `qoffscreen.dll` 齐全；Windows 本地 9000/9001 隧道连接云端网关 HTTP/WebSocket
 - 单聊路径：好友关系建立后双方获得同一单聊；空快照后的在线新会话通知能够立即修正列表状态、自动选择首会话并加载成员，无需人工刷新
 - 群聊路径：创建者选择两位好友创建命名群聊后，本机由 HTTP 结果立即显示，在线成员由 WebSocket 通知出现同一会话；详情稳定显示 3 位去重成员
 - 离线恢复：一名成员完全离线时创建另一群聊；该成员重启登录后未点击刷新即由 HTTP 快照恢复遗漏会话，随后手动刷新仍保持 3 个会话、目标群聊不重复不消失且成员仍为 3
-- 人工验收发现并关闭两项真实缺陷：空快照后的首个通知未同步列表状态，以及 Windows 浅色背景下建群未选框边界不可见；两项均补充自动回归并重新通过全量 Windows 门槛
+- 人工验收发现并关闭三项真实缺陷：空快照后的首个通知未同步列表状态、Windows 浅色背景下建群未选框边界不可见，以及两个字段提示继承深色系统文字色；三项均补充自动回归并重新通过全量 Windows 门槛
 - 服务端、公共 Protobuf 与 Linux 代码未修改，不重复运行 Ubuntu 全量测试；服务器正式稳定基线仍为 CTest 241/241
 - 验收记录不保存密码、Session 或其他凭据；用户已有 `improve.md` 修改与受保护 `myrealize.md` 未读取、未暂存、未提交
 - 阶段结论：Qt-10 自动测试与真实链路全部关闭，下一唯一任务切换为 Qt-11 文字消息实时闭环只读审计

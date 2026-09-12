@@ -205,7 +205,8 @@ MainWidget::loadSessionList
 - 创建者选择两位好友创建命名群聊后，HTTP 成功结果立即加入本机会话列表；在线成员通过 WebSocket 收到同一会话，群聊详情稳定显示 3 位去重成员。
 - 一名成员离线期间创建“qt离线测试”群聊；该成员重新启动并登录后，在未点击刷新时即由 HTTP 快照恢复会话及 3 位成员，随后手动刷新仍保持 3 个会话且没有重复、消失或成员回退。
 - 建群人工验收发现 Windows 原生未勾选框与浅色列表背景接近；`8666b24` 为未选状态增加独立深色描边和悬停反馈，保留已选蓝色状态，并增加正式 QSS 离屏像素对比度回归。用户使用新部署客户端确认可见性通过。
-- 最终 Windows 命令为 `scripts/windows/verify_qt_client.ps1 -BuildDir D:\im-qt-build\qt-session-group-checkbox-fix -BuildJobs 2`；Qt 6.8.3 + MSVC 19.44 全新配置、完整 Release 构建与 CTest 20/20 全部通过，0 失败，总测试 6.59 秒。20 个测试程序、9 份协议生成、客户端 EXE 和 WebSockets/platform 运行库门槛均通过。
+- 补充验收又发现“群聊名称”和“选择好友”提示继承深色系统文字色；`e1af5ff` 为两个字段标签建立稳定 QSS 选择器并固定深灰文字色，增加深色系统调色板回归。用户使用新部署客户端确认两个提示均清晰。
+- 最终 Windows 命令为 `scripts/windows/verify_qt_client.ps1 -BuildDir D:\im-qt-build\qt-group-label-contrast -BuildJobs 2`；Qt 6.8.3 + MSVC 19.44 全新配置、完整 Release 构建与 CTest 20/20 全部通过，0 失败，总测试 7.87 秒。20 个测试程序、9 份协议生成、客户端 EXE 和 WebSockets/platform 运行库门槛均通过。
 - 服务端、公共 Protobuf 与 Linux 代码没有变化，因此不重复运行 Ubuntu 全量测试；沿用已通过的正式服务器基线 CTest 241/241。
 
 ## 15. 固定课程来源
