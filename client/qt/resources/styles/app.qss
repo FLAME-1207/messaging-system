@@ -121,6 +121,19 @@ QListWidget#groupMemberList::item {
     border-radius: 8px;
 }
 
+QListWidget#groupMemberList::indicator:unchecked {
+    width: 18px;
+    height: 18px;
+    background: #ffffff;
+    border: 2px solid #52657a;
+    border-radius: 5px;
+}
+
+QListWidget#groupMemberList::indicator:unchecked:hover {
+    background: #eef6fd;
+    border-color: #1769aa;
+}
+
 QListView#chatSessionList::item:hover {
     background: #eaf2fb;
 }

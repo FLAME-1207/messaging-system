@@ -5,11 +5,17 @@
 #include "im/qt/session_controller.h"
 #include "im/qt/session_page.h"
 
+#include <QApplication>
+#include <QFile>
+#include <QImage>
 #include <QLabel>
 #include <QLineEdit>
 #include <QListView>
 #include <QListWidget>
+#include <QPalette>
 #include <QPushButton>
+#include <QStyle>
+#include <QStyleOptionViewItem>
 #include <QTest>
 
 namespace {
@@ -84,6 +90,7 @@ class SessionUiTest final : public QObject {
 private slots:
     void modelFindsSessionsByStableId();
     void pageAndDialogExposeExpectedObjectTree();
+    void uncheckedGroupMemberIndicatorRemainsVisible();
 };
 
 void SessionUiTest::modelFindsSessionsByStableId() {
@@ -134,6 +141,65 @@ void SessionUiTest::pageAndDialogExposeExpectedObjectTree() {
     QCOMPARE(name->text(), QStringLiteral("新的群聊"));
     QCOMPARE(members->count(), 2);
 } // pageAndDialogExposeExpectedObjectTree：验证 1A 双栏页与 2A 建群对话框的关键控件
+
+void SessionUiTest::uncheckedGroupMemberIndicatorRemainsVisible() {
+    const QPalette original_palette = QApplication::palette();
+    const QString original_style_sheet = qApp->styleSheet();
+    QPalette low_contrast_palette = original_palette;
+    const QColor list_background(QStringLiteral("#f8fafc"));
+    low_contrast_palette.setColor(QPalette::Base, list_background);
+    low_contrast_palette.setColor(QPalette::Button, list_background);
+    low_contrast_palette.setColor(QPalette::Mid, list_background);
+    low_contrast_palette.setColor(QPalette::Dark, list_background);
+    low_contrast_palette.setColor(QPalette::Shadow, list_background);
+    QApplication::setPalette(low_contrast_palette);
+
+    QFile style_file(QStringLiteral(":/styles/app.qss"));
+    QVERIFY(style_file.open(QIODevice::ReadOnly | QIODevice::Text));
+    qApp->setStyleSheet(QString::fromUtf8(style_file.readAll()));
+
+    NullSessionService service;
+    im::qt::SessionController controller(&service);
+    QList<im::qt::FriendUser> friends;
+    im::qt::FriendUser first;
+    first.userId = QStringLiteral("friend-1");
+    first.nickname = QStringLiteral("Alice");
+    friends.push_back(first);
+    im::qt::CreateGroupDialog dialog(
+        &controller, friends, QStringLiteral("self"));
+    dialog.show();
+    QCoreApplication::processEvents();
+
+    auto* members = dialog.findChild<QListWidget*>(
+        QStringLiteral("groupMemberList"));
+    QVERIFY(members != nullptr);
+    QCOMPARE(members->item(0)->checkState(), Qt::Unchecked);
+
+    QStyleOptionViewItem option;
+    option.initFrom(members);
+    option.rect = members->visualItemRect(members->item(0));
+    option.features |= QStyleOptionViewItem::HasCheckIndicator;
+    option.checkState = Qt::Unchecked;
+    const QRect indicator_rect = members->style()->subElementRect(
+        QStyle::SE_ItemViewItemCheckIndicator, &option, members);
+    QVERIFY(indicator_rect.isValid());
+    const QImage indicator_image =
+        members->viewport()->grab(indicator_rect).toImage();
+    int contrasting_pixels = 0;
+    for (int y = 0; y < indicator_image.height(); ++y) {
+        for (int x = 0; x < indicator_image.width(); ++x) {
+            const QColor pixel = indicator_image.pixelColor(x, y);
+            if (pixel.alpha() > 0 && pixel.lightness() <= 160) {
+                ++contrasting_pixels;
+            }
+        }
+    }
+    QVERIFY2(contrasting_pixels >= 24,
+             "未勾选成员框必须具有与浅色列表背景清晰区分的深色描边");
+
+    qApp->setStyleSheet(original_style_sheet);
+    QApplication::setPalette(original_palette);
+} // uncheckedGroupMemberIndicatorRemainsVisible：验证低对比系统调色板下建群未选框仍有清晰描边
 
 } // namespace
 
