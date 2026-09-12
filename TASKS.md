@@ -84,7 +84,8 @@
 - [x] 用户确认发送显示、未读清除和发送并发三项语义：`1A + 2A + 3A`
 - [x] 实现最近消息 API、严格消息映射、通知路由、消息状态机、未读/置顶与聊天界面
 - [x] 新增 5 个 Qt 测试程序并通过 Windows 完整验证门槛
-- [ ] 提交并推送功能分支，完成云端三账号真实 GUI 验收后 fast-forward 合并
+- [x] 提交并推送 `feature/qt-text-message@5755c9b`
+- [ ] 完成云端三账号真实 GUI 验收后 fast-forward 合并
 
 ### 2026-09-12 - Codex - Qt-11 文字消息实现与 Windows 自动门槛
 
@@ -97,6 +98,7 @@
 - 界面：右侧演进为聊天工作区，支持左右气泡、Enter 发送、Shift+Enter 换行、按会话草稿、条件滚动和独立成员对话框；图片/文件/语音只更新摘要占位，不进入 Qt-11 文字气泡
 - 测试：新增 `message_api/controller/notification_router/model/ui` 5 个测试程序，覆盖成功、失败、畸形、重复、快照/通知乱序、存储延迟、轮询超时、跨账号迟到、未知会话和 Enter 发送
 - Windows 门槛：Qt 6.8.3 + MSVC 19.44 干净配置、完整 Release 构建、CTest 25/25、9 份协议生成与客户端 EXE 检查通过
+- 提交与部署：实现提交 `5755c9b` 已推送且与 `origin/feature/qt-text-message` 一致；`windeployqt` 已部署 `Qt6WebSockets.dll` 与 `qwindows.dll`，并补齐自动测试需要的 `qoffscreen.dll`
 - 保留文件：用户现有 `improve.md` 和 `myrealize.md` 未读取、未修改、未暂存
 
 ## 最近完成任务：Qt-10 会话与群聊（1A + 2A + 3A）
