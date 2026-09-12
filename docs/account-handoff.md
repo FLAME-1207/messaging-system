@@ -72,10 +72,10 @@ C:\Users\FLAME\Documents\基于微服务的即时通讯系统
 | Git 远程 | 私有 Gitee：`https://gitee.com/FLAME-1207/messaging-system.git` |
 | 最近 Linux 验收稳定节点 | 开发态验证码配置回归（CTest 241/241，0 失败，总耗时 44.42 秒，退出码 0） |
 | 最近课程协议代码节点 | `4b3f884 feat(proto): 实现实时通知notify协议` |
-| 最近完成实现 | Qt-8 好友列表、搜索、详情与发送申请：1A + 2A；Windows CTest 15/15 与云端双账号真实验收通过 |
-| 当前唯一任务 | Qt-9 申请处理、删除与三类好友通知；单阶段审计文档已完成，等待两项语义确认 |
-| 当前分支 | `master`；Qt-8 已推送，实际 HEAD 与远端同步状态以新对话现场 Git 为准 |
-| 工作树 | 跟踪文件应保持干净；仍保留受保护的私人未跟踪文件 `myrealize.md` |
+| 最近完成实现 | Qt-10 会话与群聊 `1A + 2A + 3A`；Windows CTest 20/20 与云端三账号在线、离线恢复真实验收通过 |
+| 当前唯一任务 | Qt-11 文字消息实时闭环；尚未开始课程与现状只读审计 |
+| 当前分支 | Qt-10 闭环后为 `master`；实际 HEAD 与远端同步状态以新对话现场 Git 为准 |
+| 工作树 | 用户已有 `improve.md` 修改与受保护的私人未跟踪文件 `myrealize.md`；均不得读取、覆盖或提交 |
 | Linux 仓库 | `~/git/messaging-system` |
 | Linux 环境 | Ubuntu 22.04.5、GCC 11.4.0、CMake 3.22.1 |
 | 服务器资源 | 2 核、约 1.9 GiB 内存、2 GiB Swap；构建并发最多 2 |
@@ -194,10 +194,10 @@ echo $?
 | RabbitMQ + AMQP-CPP | RabbitMQ 4.3.4、AMQP-CPP 4.3.27 已接入消息发布与消费并通过真实投递/消费测试 | 可靠确认、重试、死信与 Outbox 留待后期改进 |
 | cpp-httplib | 已接入网关并通过 Ubuntu 240/240 验收 | 网关 HTTP POST 入口 |
 | websocketpp | 已接入网关并通过 Ubuntu 240/240 验收 | 网关向在线 Qt 客户端主动推送 |
-| Qt 6 | 已建立公共协议生成入口，尚未建立可运行应用、界面和网络调用骨架 | Windows 桌面客户端和最终演示 |
+| Qt 6 | Qt-0 至 Qt-10 已完成工程、网络、认证、资料、好友、会话与群聊闭环；当前 Windows CTest 20/20 | Qt-11 起继续实现文字消息、历史与富媒体，最终完成 Windows 交付 |
 | 短信 DMS / 语音 ASR | 可替换模拟实现已接入；不接入真实密钥 | 核心链路稳定后再评估真实 SDK |
 
-七个服务器服务已经验收；当前先只读核对 Qt 用户名登录、WebSocket 鉴权和个人资料链，不直接开始编码，不并行接真实短信密钥或 Docker。好友 1A + 2A、网关 2B、头像垃圾回收、TTL + 网关心跳续约与 Transactional Outbox 保留为项目后期可靠性优化。
+七个服务器服务与 Qt-0 至 Qt-10 已验收；下一步只读核对 Qt-11 文字消息从网关、转发、RabbitMQ、存储到客户端会话状态的完整链路，不在审计和语义确认前编码。好友 1A + 2A、网关 2B、头像垃圾回收、TTL + 网关心跳续约与 Transactional Outbox 保留为项目后期可靠性优化。
 
 已经学习过、后续按使用点复习的常见接口与区别：
 

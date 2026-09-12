@@ -196,9 +196,19 @@ MainWidget::loadSessionList
 - 主界面保留个人侧栏，右侧新增“会话 / 好友”顶层导航；会话页使用列表 + 常驻详情双栏，列表显示名称和一行最新摘要，详情显示单聊/群聊身份、稳定 ID 和可重试成员快照。
 - `SessionNotificationRouter` 仅消费类型和 oneof 严格匹配的 `CHAT_SESSION_CREATE_NOTIFY`，其他已有业务类型留给对应路由器，坏 Protobuf 与会话错配只报告拒绝而不断开 WebSocket。
 - Windows 正式命令：`scripts/windows/verify_qt_client.ps1 -BuildDir D:\im-qt-build\qt-session-group -BuildJobs 2`。Qt 6.8.3 + MSVC 19.44 完成 `--fresh` 配置和完整 Release 构建，CTest 20/20、0 失败、总测试 4.92 秒；20 个测试程序、9 份协议生成和客户端 EXE 门禁均通过。
-- 服务端、公共 Protobuf 和 Linux 代码未修改，因此不重复声称新的 Linux 编译验收；正式稳定基线仍为 Ubuntu CTest 241/241，剩余门槛是云端三账号真实链路。
+- 服务端、公共 Protobuf 和 Linux 代码未修改，因此不重复声称新的 Linux 编译验收；正式稳定基线仍为 Ubuntu CTest 241/241，最终云端三账号结果见下一节。
 
-## 14. 固定课程来源
+## 14. 2026-09-12 云端三账号验收与缺陷闭环
+
+- 云端文件、用户、消息存储、好友与网关服务就绪，网关 HTTP 9000/WebSocket 9001 通过 Windows SSH 本地隧道访问；三个测试账号用于单聊、群聊、通知和离线恢复，不记录密码或 Session。
+- 好友关系建立后，单聊会话在两端使用相同会话身份；空会话快照后到达的在线通知能够立即更新 Ready/数量状态、选中首个会话并加载成员，不需要手动刷新。验收中发现的首屏状态缺陷由 `17a07ec` 修复并增加控制器回归。
+- 创建者选择两位好友创建命名群聊后，HTTP 成功结果立即加入本机会话列表；在线成员通过 WebSocket 收到同一会话，群聊详情稳定显示 3 位去重成员。
+- 一名成员离线期间创建“qt离线测试”群聊；该成员重新启动并登录后，在未点击刷新时即由 HTTP 快照恢复会话及 3 位成员，随后手动刷新仍保持 3 个会话且没有重复、消失或成员回退。
+- 建群人工验收发现 Windows 原生未勾选框与浅色列表背景接近；`8666b24` 为未选状态增加独立深色描边和悬停反馈，保留已选蓝色状态，并增加正式 QSS 离屏像素对比度回归。用户使用新部署客户端确认可见性通过。
+- 最终 Windows 命令为 `scripts/windows/verify_qt_client.ps1 -BuildDir D:\im-qt-build\qt-session-group-checkbox-fix -BuildJobs 2`；Qt 6.8.3 + MSVC 19.44 全新配置、完整 Release 构建与 CTest 20/20 全部通过，0 失败，总测试 6.59 秒。20 个测试程序、9 份协议生成、客户端 EXE 和 WebSockets/platform 运行库门槛均通过。
+- 服务端、公共 Protobuf 与 Linux 代码没有变化，因此不重复运行 Ubuntu 全量测试；沿用已通过的正式服务器基线 CTest 241/241。
+
+## 15. 固定课程来源
 
 - [课程会话数据结构](https://gitee.com/bitedu-tech/cpp-chatsystem/blob/0238559/code/client/ChatClient/model/data.h)
 - [课程 DataCenter](https://gitee.com/bitedu-tech/cpp-chatsystem/blob/0238559/code/client/ChatClient/model/datacenter.cpp)
