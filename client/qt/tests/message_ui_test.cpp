@@ -1,12 +1,18 @@
 #include "im/qt/friend_controller.h"
 #include "im/qt/message_controller.h"
+#include "im/qt/message_item_delegate.h"
 #include "im/qt/message_list_model.h"
 #include "im/qt/profile_controller.h"
 #include "im/qt/session_controller.h"
 #include "im/qt/session_page.h"
 
+#include <QApplication>
+#include <QImage>
 #include <QListView>
+#include <QPainter>
+#include <QPalette>
 #include <QPushButton>
+#include <QStyleOptionViewItem>
 #include <QTest>
 #include <QTextEdit>
 
@@ -88,6 +94,7 @@ class MessageUiTest final : public QObject {
 
 private slots:
     void exposesChatWorkspaceAndSubmitsWithEnter();
+    void rendersGreenBubblesWithBlackTextUnderDarkPalette();
 };
 
 void MessageUiTest::exposesChatWorkspaceAndSubmitsWithEnter() {
@@ -127,6 +134,57 @@ void MessageUiTest::exposesChatWorkspaceAndSubmitsWithEnter() {
     QCOMPARE(message_service._sent, QStringLiteral("你好"));
     QVERIFY(!send->isEnabled());
 } // exposesChatWorkspaceAndSubmitsWithEnter：验证聊天控件、消息模型和 Enter 串行发送
+
+void MessageUiTest::rendersGreenBubblesWithBlackTextUnderDarkPalette() {
+    const QPalette original_palette = QApplication::palette();
+    QPalette dark_palette = original_palette;
+    dark_palette.setColor(QPalette::Text, Qt::white);
+    dark_palette.setColor(QPalette::WindowText, Qt::white);
+    QApplication::setPalette(dark_palette);
+
+    im::qt::ChatMessage message;
+    message.messageId = QStringLiteral("message");
+    message.sessionId = QStringLiteral("chat");
+    message.timestamp = 1;
+    message.senderId = QStringLiteral("sender");
+    message.senderName = QStringLiteral("Alice");
+    message.text = QStringLiteral("MMMMMMMM");
+    im::qt::MessageListModel model;
+    im::qt::MessageItemDelegate delegate;
+    QStyleOptionViewItem option;
+    option.rect = QRect(0, 0, 420, 90);
+    option.font = QApplication::font();
+
+    for (const bool own : {false, true}) {
+        model.setMessages({message}, own ? QStringLiteral("sender")
+                                         : QStringLiteral("self"));
+        QImage image(option.rect.size(), QImage::Format_ARGB32_Premultiplied);
+        image.fill(Qt::white);
+        QPainter painter(&image);
+        delegate.paint(&painter, option, model.index(0, 0));
+        painter.end();
+
+        const int bubble_left = own ? 125 : 14;
+        const QColor expected_bubble(
+            own ? QStringLiteral("#95ec69") : QStringLiteral("#d5f5c6"));
+        QCOMPARE(image.pixelColor(bubble_left + 240, 62), expected_bubble);
+
+        int black_pixel_count = 0;
+        for (int y = 32; y < 58; ++y) {
+            for (int x = bubble_left + 10; x < bubble_left + 180; ++x) {
+                const QColor color = image.pixelColor(x, y);
+                if (color.red() < 48 && color.green() < 48
+                    && color.blue() < 48) {
+                    ++black_pixel_count;
+                }
+            }
+        }
+        QVERIFY2(black_pixel_count > 12,
+                 "message body must stay black under a dark system palette");
+    }
+
+    QApplication::setPalette(original_palette);
+} // rendersGreenBubblesWithBlackTextUnderDarkPalette：验证深色系统主题下双方气泡为绿色且正文保持黑色
 
 } // namespace
 

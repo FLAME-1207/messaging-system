@@ -2,9 +2,11 @@
 
 #include "im/qt/message_list_model.h"
 
+#include <QAbstractTextDocumentLayout>
 #include <QApplication>
 #include <QDateTime>
 #include <QPainter>
+#include <QPalette>
 #include <QStyleOptionViewItem>
 #include <QTextDocument>
 
@@ -54,13 +56,16 @@ void MessageItemDelegate::paint(QPainter* painter,
                           | Qt::AlignVCenter,
                       meta);
     painter->setPen(Qt::NoPen);
-    painter->setBrush(QColor(own ? QStringLiteral("#d6e8f7")
-                                 : QStringLiteral("#ffffff")));
+    painter->setBrush(QColor(own ? QStringLiteral("#95ec69")
+                                 : QStringLiteral("#d5f5c6")));
     painter->drawRoundedRect(bubble, 10, 10);
-    painter->setPen(QColor(QStringLiteral("#18212f")));
     document.setTextWidth(bubble_width - 24);
     painter->translate(bubble.left() + 12, bubble.top() + 9);
-    document.drawContents(painter);
+    QAbstractTextDocumentLayout::PaintContext text_context;
+    text_context.palette.setColor(QPalette::Text, QColor(Qt::black));
+    text_context.palette.setColor(QPalette::WindowText, QColor(Qt::black));
+    text_context.clip = QRectF(0, 0, bubble_width - 24, bubble_height - 18);
+    document.documentLayout()->draw(painter, text_context);
     painter->restore();
 } // paint：按发送方向绘制元信息与自动换行的文字气泡
 
