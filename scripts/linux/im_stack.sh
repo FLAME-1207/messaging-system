@@ -464,21 +464,29 @@ start_one_service() {
         echo "$!" >"${pid_file}"
     )
 
+    local pid
+    pid="$(read_managed_pid "${service_name}")" ||
+        fail "${IM_STACK_SERVICE_LABELS[${service_name}]} 未能写入有效 PID。"
     local attempt
     for ((attempt = 0; attempt < IM_STACK_START_TIMEOUT; ++attempt)); do
-        if ! is_managed_service_running "${service_name}"; then
+        if ! kill -0 "${pid}" 2>/dev/null; then
             warn "${IM_STACK_SERVICE_LABELS[${service_name}]} 启动后提前退出，最近日志如下："
             tail -n 30 "${log_file}" >&2 || true
             fail "${IM_STACK_SERVICE_LABELS[${service_name}]} 启动失败；已启动的其他服务保持运行，便于排查。"
         fi
-        if all_service_ports_listening "${service_name}"; then
+        if is_managed_service_running "${service_name}" &&
+            all_service_ports_listening "${service_name}"; then
             info "${IM_STACK_SERVICE_LABELS[${service_name}]} 已就绪：端口 ${IM_STACK_SERVICE_PORTS[${service_name}]}。"
             return
         fi
         sleep 1
     done
 
-    warn "${IM_STACK_SERVICE_LABELS[${service_name}]} 进程仍在，但端口未在 ${IM_STACK_START_TIMEOUT} 秒内就绪。"
+    if is_managed_service_running "${service_name}"; then
+        warn "${IM_STACK_SERVICE_LABELS[${service_name}]} 进程仍在，但端口未在 ${IM_STACK_START_TIMEOUT} 秒内就绪。"
+    else
+        warn "${IM_STACK_SERVICE_LABELS[${service_name}]} PID 仍存活，但可执行文件身份未在 ${IM_STACK_START_TIMEOUT} 秒内稳定。"
+    fi
     tail -n 30 "${log_file}" >&2 || true
     fail "请通过 scripts/linux/logs_im_stack.sh ${service_name} 查看完整日志。"
 } # start_one_service：后台启动单个服务并等待其全部监听端口就绪
