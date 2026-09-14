@@ -1,6 +1,9 @@
 #pragma once
 
+#include <QByteArray>
 #include <QDialog>
+#include <QHash>
+#include <QSet>
 #include <QString>
 
 class QCloseEvent;
@@ -8,6 +11,7 @@ class QDateTimeEdit;
 class QLabel;
 class QLineEdit;
 class QListView;
+class QModelIndex;
 class QPushButton;
 class QRadioButton;
 class QStackedWidget;
@@ -16,6 +20,7 @@ namespace im::qt {
 
 class MessageHistoryController;
 class MessageListModel;
+class AttachmentController;
 
 class MessageHistoryDialog final : public QDialog {
     Q_OBJECT
@@ -24,6 +29,7 @@ public:
     MessageHistoryDialog(MessageHistoryController* controller,
                          QString chatSessionId,
                          QString chatTitle,
+                         AttachmentController* attachmentController = nullptr,
                          QWidget* parent = nullptr);
 
     [[nodiscard]] const QString& boundChatSessionId() const;
@@ -35,8 +41,13 @@ private:
     void refreshMode();
     void refreshState();
     void submitQuery();
+    void activateMessage(const QModelIndex& index);
+    void completeAttachmentAction(const QString& fileId);
+    void showAttachmentMessage(QString message, bool error);
+    void saveFileContent(const QString& path, const QByteArray& content);
 
     MessageHistoryController* _controller;
+    AttachmentController* _attachment_controller;
     QString _chat_session_id;
     QLabel* _status_label;
     QRadioButton* _keyword_mode;
@@ -49,6 +60,8 @@ private:
     MessageListModel* _result_model;
     QPushButton* _query_button;
     QPushButton* _retry_button;
+    QSet<QString> _pending_image_previews;
+    QHash<QString, QString> _pending_file_saves;
     bool _closing = false;
 };
 

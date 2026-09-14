@@ -1,9 +1,11 @@
 #include "im/qt/app_config.h"
 #include "im/qt/app_window.h"
+#include "im/qt/attachment_controller.h"
 #include "im/qt/auth_controller.h"
 #include "im/qt/friend_api.h"
 #include "im/qt/friend_controller.h"
 #include "im/qt/friend_notification_router.h"
+#include "im/qt/file_api.h"
 #include "im/qt/message_api.h"
 #include "im/qt/message_controller.h"
 #include "im/qt/message_history_controller.h"
@@ -38,7 +40,7 @@ void ApplyClientStyle(QApplication& application) {
 int main(int argc, char* argv[]) {
     QApplication application(argc, argv);
     QApplication::setApplicationName(QStringLiteral("im_qt_client"));
-    QApplication::setApplicationVersion(QStringLiteral("0.12"));
+    QApplication::setApplicationVersion(QStringLiteral("0.13"));
 
     QString error_message;
     const auto config = im::qt::AppConfig::fromArguments(
@@ -57,6 +59,7 @@ int main(int argc, char* argv[]) {
     im::qt::FriendApi friendApi(&httpClient);
     im::qt::SessionApi sessionApi(&httpClient);
     im::qt::MessageApi messageApi(&httpClient);
+    im::qt::FileApi fileApi(&httpClient);
     im::qt::AuthController authController(&userApi);
     im::qt::ProfileController profileController(&userApi);
     im::qt::FriendController friendController(&friendApi);
@@ -68,6 +71,7 @@ int main(int argc, char* argv[]) {
     im::qt::MessageController messageController(
         &messageApi, &sessionController);
     im::qt::MessageHistoryController messageHistoryController(&messageApi);
+    im::qt::AttachmentController attachmentController(&fileApi);
     im::qt::MessageNotificationRouter messageNotificationRouter(
         &messageController);
     im::qt::QtWebSocketTransport websocketTransport;
@@ -76,7 +80,8 @@ int main(int argc, char* argv[]) {
         *config, &authController, &realtimeController, &profileController,
         &friendController, &friendNotificationRouter, &sessionController,
         &sessionNotificationRouter, &messageController,
-        &messageNotificationRouter, &messageHistoryController);
+        &messageNotificationRouter, &messageHistoryController,
+        &attachmentController);
     window.show();
     return application.exec();
-} // main：组装认证、资料、好友、会话与实时通知对象并进入事件循环
+} // main：组装认证、资料、会话、消息、附件与实时通知对象并进入事件循环

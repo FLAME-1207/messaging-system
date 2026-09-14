@@ -48,22 +48,77 @@ bool mapMessageInfo(const bite_im::MessageInfo& source,
             || !content.hasImageMessage()) {
             return Reject(QStringLiteral("图片消息类型与内容不匹配"), errorMessage);
         }
-        mapped.kind = ChatMessageKind::Image;
-        break;
+        {
+            const auto& image = content.imageMessage();
+            const bool has_inline = image.hasImageContent()
+                && !image.imageContent().isEmpty();
+            const bool has_file_id = image.hasFileId()
+                && !image.fileId().isEmpty();
+            if (!has_inline && !has_file_id) {
+                return Reject(QStringLiteral("图片消息缺少正文与文件 ID"),
+                              errorMessage);
+            }
+            mapped.kind = ChatMessageKind::Image;
+            mapped.fileId = has_file_id ? image.fileId() : QString{};
+            mapped.hasAttachmentContent = has_inline;
+            mapped.attachmentContent = has_inline
+                ? image.imageContent() : QByteArray{};
+            break;
+        }
     case Type::FILE:
         if (content.msg_contentField() != Field::FileMessage
             || !content.hasFileMessage()) {
             return Reject(QStringLiteral("文件消息类型与内容不匹配"), errorMessage);
         }
-        mapped.kind = ChatMessageKind::File;
-        break;
+        {
+            const auto& file = content.fileMessage();
+            if (!file.hasFileName() || file.fileName().isEmpty()
+                || !file.hasFileSize() || file.fileSize() < 0) {
+                return Reject(QStringLiteral("文件消息缺少有效名称或大小"),
+                              errorMessage);
+            }
+            const bool has_inline = file.hasFileContents();
+            const qint64 file_size = file.fileSize();
+            if (has_inline && file.fileContents().size() != file_size) {
+                return Reject(QStringLiteral("文件消息正文与声明大小不一致"),
+                              errorMessage);
+            }
+            const bool has_file_id = file.hasFileId()
+                && !file.fileId().isEmpty();
+            if (!has_inline && !has_file_id) {
+                return Reject(QStringLiteral("文件消息缺少正文与文件 ID"),
+                              errorMessage);
+            }
+            mapped.kind = ChatMessageKind::File;
+            mapped.fileId = has_file_id ? file.fileId() : QString{};
+            mapped.fileName = file.fileName();
+            mapped.fileSize = file_size;
+            mapped.hasAttachmentContent = has_inline;
+            mapped.attachmentContent = has_inline
+                ? file.fileContents() : QByteArray{};
+            break;
+        }
     case Type::SPEECH:
         if (content.msg_contentField() != Field::SpeechMessage
             || !content.hasSpeechMessage()) {
             return Reject(QStringLiteral("语音消息类型与内容不匹配"), errorMessage);
         }
-        mapped.kind = ChatMessageKind::Speech;
-        break;
+        {
+            const auto& speech = content.speechMessage();
+            const bool has_inline = speech.hasFileContents();
+            const bool has_file_id = speech.hasFileId()
+                && !speech.fileId().isEmpty();
+            if (!has_inline && !has_file_id) {
+                return Reject(QStringLiteral("语音消息缺少正文与文件 ID"),
+                              errorMessage);
+            }
+            mapped.kind = ChatMessageKind::Speech;
+            mapped.fileId = has_file_id ? speech.fileId() : QString{};
+            mapped.hasAttachmentContent = has_inline;
+            mapped.attachmentContent = has_inline
+                ? speech.fileContents() : QByteArray{};
+            break;
+        }
     default:
         return Reject(QStringLiteral("消息类型超出客户端支持范围"), errorMessage);
     }

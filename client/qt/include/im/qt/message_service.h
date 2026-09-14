@@ -2,6 +2,7 @@
 
 #include "im/qt/client_error.h"
 
+#include <QByteArray>
 #include <QList>
 #include <QString>
 
@@ -24,9 +25,14 @@ struct ChatMessage {
     QString senderName;
     ChatMessageKind kind = ChatMessageKind::Text;
     QString text;
+    QString fileId;
+    QString fileName;
+    qint64 fileSize = -1;
+    QByteArray attachmentContent;
+    bool hasAttachmentContent = false;
 
     [[nodiscard]] QString previewText() const;
-    [[nodiscard]] bool isVisibleText() const;
+    [[nodiscard]] bool isVisible() const;
 };
 
 struct RecentMessagesResult {
@@ -79,6 +85,15 @@ public:
     virtual void sendText(QString sessionId,
                           QString chatSessionId,
                           QString text,
+                          SendTextCallback callback) = 0;
+    virtual void sendImage(QString sessionId,
+                           QString chatSessionId,
+                           QByteArray content,
+                           SendTextCallback callback) = 0;
+    virtual void sendFile(QString sessionId,
+                          QString chatSessionId,
+                          QString fileName,
+                          QByteArray content,
                           SendTextCallback callback) = 0;
 };
 

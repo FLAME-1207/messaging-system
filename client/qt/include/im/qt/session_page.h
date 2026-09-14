@@ -1,18 +1,22 @@
 #pragma once
 
+#include <QByteArray>
 #include <QHash>
 #include <QPointer>
+#include <QSet>
 #include <QWidget>
 
 class QEvent;
 class QLabel;
 class QListView;
+class QModelIndex;
 class QPushButton;
 class QTextEdit;
 
 namespace im::qt {
 
 class ChatSessionListModel;
+class AttachmentController;
 class FriendController;
 class MessageController;
 class MessageHistoryController;
@@ -30,6 +34,7 @@ public:
                 ProfileController* profileController,
                 MessageController* messageController = nullptr,
                 MessageHistoryController* messageHistoryController = nullptr,
+                AttachmentController* attachmentController = nullptr,
                 QWidget* parent = nullptr);
 
 private:
@@ -43,12 +48,19 @@ private:
     void openMessageHistory();
     void showMembers();
     void submitDraft();
+    void selectAndSendImage();
+    void selectAndSendFile();
+    void activateMessage(const QModelIndex& index);
+    void completeAttachmentAction(const QString& fileId);
+    void showAttachmentMessage(QString message, bool error);
+    void saveFileContent(const QString& path, const QByteArray& content);
 
     SessionController* _controller;
     FriendController* _friend_controller;
     ProfileController* _profile_controller;
     MessageController* _message_controller;
     MessageHistoryController* _message_history_controller;
+    AttachmentController* _attachment_controller;
     ChatSessionListModel* _model;
     MessageListModel* _message_model;
     QLabel* _status_label;
@@ -64,11 +76,15 @@ private:
     QListView* _message_view;
     QTextEdit* _message_edit;
     QPushButton* _send_button;
+    QPushButton* _image_button;
+    QPushButton* _file_button;
     QPushButton* _member_button;
     QPushButton* _history_button;
     QString _displayed_session_id;
     QHash<QString, QString> _drafts;
     QHash<QString, int> _last_send_states;
+    QSet<QString> _pending_image_previews;
+    QHash<QString, QString> _pending_file_saves;
     QPointer<MessageHistoryDialog> _history_dialog;
 };
 

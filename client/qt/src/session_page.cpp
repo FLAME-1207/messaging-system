@@ -1,5 +1,7 @@
 #include "im/qt/session_page.h"
 
+#include "im/qt/attachment_controller.h"
+#include "im/qt/attachment_utils.h"
 #include "im/qt/chat_session_list_model.h"
 #include "im/qt/create_group_dialog.h"
 #include "im/qt/friend_controller.h"
@@ -8,12 +10,14 @@
 #include "im/qt/message_history_dialog.h"
 #include "im/qt/message_item_delegate.h"
 #include "im/qt/message_list_model.h"
+#include "im/qt/image_preview_dialog.h"
 #include "im/qt/profile_controller.h"
 #include "im/qt/session_controller.h"
 
 #include <QAbstractItemView>
 #include <QDialog>
 #include <QEvent>
+#include <QFileDialog>
 #include <QFrame>
 #include <QHBoxLayout>
 #include <QKeyEvent>
@@ -46,6 +50,7 @@ SessionPage::SessionPage(SessionController* controller,
                          ProfileController* profileController,
                          MessageController* messageController,
                          MessageHistoryController* messageHistoryController,
+                         AttachmentController* attachmentController,
                          QWidget* parent)
     : QWidget(parent),
       _controller(controller),
@@ -53,6 +58,7 @@ SessionPage::SessionPage(SessionController* controller,
       _profile_controller(profileController),
       _message_controller(messageController),
       _message_history_controller(messageHistoryController),
+      _attachment_controller(attachmentController),
       _model(new ChatSessionListModel(this)),
       _message_model(new MessageListModel(this)),
       _status_label(new QLabel(this)),
@@ -68,6 +74,8 @@ SessionPage::SessionPage(SessionController* controller,
       _message_view(new QListView(this)),
       _message_edit(new QTextEdit(this)),
       _send_button(new QPushButton(QStringLiteral("发送"), this)),
+      _image_button(new QPushButton(QStringLiteral("图片"), this)),
+      _file_button(new QPushButton(QStringLiteral("文件"), this)),
       _member_button(new QPushButton(QStringLiteral("查看成员"), this)),
       _history_button(new QPushButton(QStringLiteral("查找消息"), this)) {
     setObjectName(QStringLiteral("sessionPage"));
@@ -135,6 +143,7 @@ SessionPage::SessionPage(SessionController* controller,
     _message_status->setObjectName(QStringLiteral("messageStatus"));
     _message_status->setWordWrap(true);
     _message_view->setObjectName(QStringLiteral("messageList"));
+    _message_model->setAttachmentController(_attachment_controller);
     _message_view->setModel(_message_model);
     _message_view->setItemDelegate(new MessageItemDelegate(_message_view));
     _message_view->setSelectionMode(QAbstractItemView::NoSelection);
@@ -142,6 +151,14 @@ SessionPage::SessionPage(SessionController* controller,
     _message_view->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
     detail_layout->addWidget(_message_status);
     detail_layout->addWidget(_message_view, 1);
+
+    auto* media_actions = new QHBoxLayout;
+    _image_button->setObjectName(QStringLiteral("messageImageButton"));
+    _file_button->setObjectName(QStringLiteral("messageFileButton"));
+    media_actions->addWidget(_image_button);
+    media_actions->addWidget(_file_button);
+    media_actions->addStretch();
+    detail_layout->addLayout(media_actions);
 
     auto* composer = new QHBoxLayout;
     _message_edit->setObjectName(QStringLiteral("messageComposer"));
@@ -186,6 +203,12 @@ SessionPage::SessionPage(SessionController* controller,
             this, &SessionPage::openMessageHistory);
     connect(_send_button, &QPushButton::clicked,
             this, &SessionPage::submitDraft);
+    connect(_image_button, &QPushButton::clicked,
+            this, &SessionPage::selectAndSendImage);
+    connect(_file_button, &QPushButton::clicked,
+            this, &SessionPage::selectAndSendFile);
+    connect(_message_view, &QListView::clicked,
+            this, &SessionPage::activateMessage);
     connect(_message_edit, &QTextEdit::textChanged, this, [this]() {
         if (_controller != nullptr
             && !_controller->selectedSessionId().isEmpty()) {
@@ -221,6 +244,11 @@ SessionPage::SessionPage(SessionController* controller,
                     }
                 });
     }
+    if (_attachment_controller != nullptr) {
+        connect(_attachment_controller,
+                &AttachmentController::attachmentChanged,
+                this, &SessionPage::completeAttachmentAction);
+    }
     if (_friend_controller != nullptr) {
         connect(_friend_controller, &FriendController::friendsChanged,
                 this, &SessionPage::refreshCreateAvailability);
@@ -232,7 +260,7 @@ SessionPage::SessionPage(SessionController* controller,
     refreshSessions();
     refreshSelection();
     refreshCreateAvailability();
-} // SessionPage：创建会话列表、权威文字消息气泡和单会话发送工作区
+} // SessionPage：创建会话列表、权威富媒体气泡与文字图片文件发送工作区
 
 bool SessionPage::eventFilter(QObject* watched, QEvent* event) {
     if (watched == _message_edit && event->type() == QEvent::KeyPress) {
@@ -292,6 +320,8 @@ void SessionPage::refreshSelection() {
         _message_edit->clear();
         _message_edit->setEnabled(false);
         _send_button->setEnabled(false);
+        _image_button->setEnabled(false);
+        _file_button->setEnabled(false);
         _member_button->setEnabled(false);
         _history_button->setEnabled(false);
         return;
@@ -350,12 +380,14 @@ void SessionPage::refreshMessages(const QString& sessionId) {
         _message_view->scrollToBottom();
     }
     _message_controller->markVisible(selected_id);
-} // refreshMessages：交付当前会话权威文字消息并在适当条件下保持底部
+} // refreshMessages：交付当前会话权威文字、图片与文件消息并在适当条件下保持底部
 
 void SessionPage::refreshSendState(const QString& sessionId) {
     if (_controller == nullptr || _controller->selectedSession() == nullptr
         || _message_controller == nullptr) {
         _send_button->setEnabled(false);
+        _image_button->setEnabled(false);
+        _file_button->setEnabled(false);
         return;
     }
     const QString selected_id = _controller->selectedSessionId();
@@ -374,11 +406,14 @@ void SessionPage::refreshSendState(const QString& sessionId) {
     _send_button->setEnabled(
         _message_controller->canSend(selected_id)
         && !_message_edit->toPlainText().trimmed().isEmpty());
+    const bool can_send_attachment = _message_controller->canSend(selected_id);
+    _image_button->setEnabled(can_send_attachment);
+    _file_button->setEnabled(can_send_attachment);
     if (state == MessageController::SendState::Synced
         && previous != state_value) {
         _message_view->scrollToBottom();
     }
-} // refreshSendState：映射单会话提交状态、失败提示和发送按钮可用性
+} // refreshSendState：统一映射文字、图片与文件提交状态及按钮可用性
 
 void SessionPage::refreshCreateAvailability() {
     const bool profile_ready = _profile_controller != nullptr
@@ -428,7 +463,8 @@ void SessionPage::openMessageHistory() {
         _history_dialog = nullptr;
     }
     _history_dialog = new MessageHistoryDialog(
-        _message_history_controller, session->sessionId, session->name, this);
+        _message_history_controller, session->sessionId, session->name,
+        _attachment_controller, this);
     _history_dialog->setAttribute(Qt::WA_DeleteOnClose);
     _history_dialog->show();
     _history_dialog->raise();
@@ -492,5 +528,133 @@ void SessionPage::submitDraft() {
     _message_controller->sendText(
         _controller->selectedSessionId(), _message_edit->toPlainText());
 } // submitDraft：把当前会话草稿交给单会话串行消息状态机
+
+void SessionPage::selectAndSendImage() {
+    if (_controller == nullptr || _message_controller == nullptr
+        || _controller->selectedSessionId().isEmpty()) {
+        return;
+    }
+    const QString path = QFileDialog::getOpenFileName(
+        this, QStringLiteral("选择图片"), QString{},
+        QStringLiteral("图片 (*.png *.jpg *.jpeg *.bmp *.webp);;所有文件 (*)"));
+    if (path.isEmpty()) {
+        return;
+    }
+    LocalAttachment attachment;
+    QString error;
+    if (!loadImageAttachment(path, &attachment, &error)) {
+        showAttachmentMessage(error, true);
+        return;
+    }
+    if (!_message_controller->sendImage(
+            _controller->selectedSessionId(), std::move(attachment.content))) {
+        showAttachmentMessage(QStringLiteral("当前会话暂不能发送图片"), true);
+    }
+} // selectAndSendImage：选择并预检 8 MiB/16 MP 图片后交给统一发送状态机
+
+void SessionPage::selectAndSendFile() {
+    if (_controller == nullptr || _message_controller == nullptr
+        || _controller->selectedSessionId().isEmpty()) {
+        return;
+    }
+    const QString path = QFileDialog::getOpenFileName(
+        this, QStringLiteral("选择文件"), QString{},
+        QStringLiteral("所有文件 (*)"));
+    if (path.isEmpty()) {
+        return;
+    }
+    LocalAttachment attachment;
+    QString error;
+    if (!loadFileAttachment(path, &attachment, &error)) {
+        showAttachmentMessage(error, true);
+        return;
+    }
+    if (!_message_controller->sendFile(
+            _controller->selectedSessionId(), std::move(attachment.fileName),
+            std::move(attachment.content))) {
+        showAttachmentMessage(QStringLiteral("当前会话暂不能发送文件"), true);
+    }
+} // selectAndSendFile：选择允许零字节的 12 MiB 内文件并交给统一发送状态机
+
+void SessionPage::activateMessage(const QModelIndex& index) {
+    const auto* message = _message_model->messageAt(index.row());
+    if (message == nullptr || (message->kind != ChatMessageKind::Image
+                               && message->kind != ChatMessageKind::File)) {
+        return;
+    }
+    QByteArray content;
+    const bool ready = _message_model->resolvedAttachmentAt(
+        index.row(), &content);
+    if (message->kind == ChatMessageKind::Image) {
+        if (ready) {
+            auto* dialog = new ImagePreviewDialog(
+                std::move(content), QStringLiteral("image-%1")
+                    .arg(message->messageId), this);
+            dialog->setAttribute(Qt::WA_DeleteOnClose);
+            dialog->show();
+            return;
+        }
+        if (_attachment_controller != nullptr && !message->fileId.isEmpty()) {
+            _pending_image_previews.insert(message->fileId);
+            _attachment_controller->request(message->fileId, message->fileSize);
+        }
+        return;
+    }
+    const QString path = QFileDialog::getSaveFileName(
+        this, QStringLiteral("保存文件"),
+        safeSuggestedFileName(message->fileName, QStringLiteral("attachment")),
+        QStringLiteral("所有文件 (*)"));
+    if (path.isEmpty()) {
+        return;
+    }
+    if (ready) {
+        saveFileContent(path, content);
+    } else if (_attachment_controller != nullptr && !message->fileId.isEmpty()) {
+        _pending_file_saves.insert(message->fileId, path);
+        _attachment_controller->request(message->fileId, message->fileSize);
+    }
+} // activateMessage：点击图片时预览或加载，点击文件时确认路径后下载并保存
+
+void SessionPage::completeAttachmentAction(const QString& fileId) {
+    if (_attachment_controller == nullptr) {
+        return;
+    }
+    const auto state = _attachment_controller->state(fileId);
+    if (state == AttachmentController::State::Failed) {
+        _pending_image_previews.remove(fileId);
+        _pending_file_saves.remove(fileId);
+        showAttachmentMessage(_attachment_controller->message(fileId), true);
+        return;
+    }
+    if (state != AttachmentController::State::Ready) {
+        return;
+    }
+    const QByteArray content = _attachment_controller->content(fileId);
+    if (_pending_image_previews.remove(fileId)) {
+        auto* dialog = new ImagePreviewDialog(
+            content, QStringLiteral("image-%1").arg(fileId), this);
+        dialog->setAttribute(Qt::WA_DeleteOnClose);
+        dialog->show();
+    }
+    const auto save = _pending_file_saves.find(fileId);
+    if (save != _pending_file_saves.end()) {
+        const QString path = save.value();
+        _pending_file_saves.erase(save);
+        saveFileContent(path, content);
+    }
+} // completeAttachmentAction：在当前页面消费已就绪下载并拒绝失败后的待执行动作
+
+void SessionPage::showAttachmentMessage(QString message, bool error) {
+    _message_status->setText(std::move(message));
+    RefreshStateStyle(_message_status, error);
+} // showAttachmentMessage：把附件选择、下载或保存反馈展示在会话状态区
+
+void SessionPage::saveFileContent(const QString& path,
+                                  const QByteArray& content) {
+    QString error;
+    const bool saved = saveAttachmentAtomically(path, content, &error);
+    showAttachmentMessage(saved ? QStringLiteral("文件已保存") : error,
+                          !saved);
+} // saveFileContent：原子保存正文并把成功或失败反馈交付当前会话
 
 } // namespace im::qt

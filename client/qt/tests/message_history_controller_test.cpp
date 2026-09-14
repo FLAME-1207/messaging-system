@@ -36,6 +36,12 @@ public:
     void sendText(QString, QString, QString,
                   im::qt::SendTextCallback) override {
     } // sendText：历史控制器测试不发送文字消息
+    void sendImage(QString, QString, QByteArray,
+                   im::qt::SendTextCallback) override {
+    } // sendImage：历史控制器测试不发送图片消息
+    void sendFile(QString, QString, QString, QByteArray,
+                  im::qt::SendTextCallback) override {
+    } // sendFile：历史控制器测试不发送文件消息
 
     void complete(std::size_t index, im::qt::MessageQueryResult result) {
         auto callback = std::move(_callbacks.at(index));

@@ -1,7 +1,9 @@
 #include "im/qt/message_controller.h"
 
+#include "im/qt/attachment_policy.h"
 #include "im/qt/session_controller.h"
 
+#include <QCryptographicHash>
 #include <QTimer>
 
 #include <algorithm>
@@ -42,12 +44,12 @@ QList<ChatMessage> MessageController::visibleMessages(
         return visible;
     }
     for (const auto& message : entry->messages) {
-        if (message.isVisibleText()) {
+        if (message.isVisible()) {
             visible.push_back(message);
         }
     }
     return visible;
-} // visibleMessages：仅返回 Qt-11 可渲染的权威文字消息
+} // visibleMessages：返回 Qt-13 可渲染的权威文字、图片与文件消息
 
 MessageController::SendState MessageController::sendState(
     const QString& sessionId) const {
@@ -124,14 +126,7 @@ bool MessageController::sendText(const QString& sessionId, QString text) {
         return false;
     }
     auto& entry = _entries[sessionId];
-    entry.sendState = SendState::Submitting;
-    entry.sendMessage = QStringLiteral("正在提交…");
-    entry.pendingText = text;
-    entry.pendingBaselineIds.clear();
-    for (const auto& message : entry.messages) {
-        entry.pendingBaselineIds.insert(message.messageId);
-    }
-    entry.nextSyncAttempt = 0;
+    beginPending(&entry, ChatMessageKind::Text, text, {}, {});
     const quint64 generation = _generation;
     const quint64 revision = ++entry.sendRevision;
     emit sendStateChanged(sessionId);
@@ -142,6 +137,46 @@ bool MessageController::sendText(const QString& sessionId, QString text) {
         });
     return true;
 } // sendText：按会话串行提交非空文字并保留权威同步基线
+
+bool MessageController::sendImage(const QString& sessionId,
+                                  QByteArray content) {
+    if (!canSend(sessionId) || content.isEmpty()
+        || content.size() > kMaximumImageBytes) {
+        return false;
+    }
+    auto& entry = _entries[sessionId];
+    beginPending(&entry, ChatMessageKind::Image, {}, {}, content);
+    const quint64 generation = _generation;
+    const quint64 revision = ++entry.sendRevision;
+    emit sendStateChanged(sessionId);
+    _service->sendImage(
+        _session_id, sessionId, std::move(content),
+        [this, generation, revision, sessionId](SendTextResult result) {
+            completeSend(generation, revision, sessionId, std::move(result));
+        });
+    return true;
+} // sendImage：按单会话串行规则提交已预检图片并保存内容摘要基线
+
+bool MessageController::sendFile(const QString& sessionId,
+                                 QString fileName,
+                                 QByteArray content) {
+    if (!canSend(sessionId) || fileName.isEmpty()
+        || fileName.size() > kMaximumAttachmentFileNameLength
+        || content.size() > kMaximumFileBytes) {
+        return false;
+    }
+    auto& entry = _entries[sessionId];
+    beginPending(&entry, ChatMessageKind::File, {}, fileName, content);
+    const quint64 generation = _generation;
+    const quint64 revision = ++entry.sendRevision;
+    emit sendStateChanged(sessionId);
+    _service->sendFile(
+        _session_id, sessionId, std::move(fileName), std::move(content),
+        [this, generation, revision, sessionId](SendTextResult result) {
+            completeSend(generation, revision, sessionId, std::move(result));
+        });
+    return true;
+} // sendFile：允许零字节文件并按名称、大小与摘要建立权威同步条件
 
 bool MessageController::applyIncoming(ChatMessage message) {
     if (_session_id.isEmpty() || message.messageId.isEmpty()
@@ -280,6 +315,9 @@ void MessageController::completeRecent(
             iterator->sendState = SendState::Synced;
             iterator->sendMessage = QStringLiteral("消息已同步");
             iterator->pendingText.clear();
+            iterator->pendingFileName.clear();
+            iterator->pendingFileSize = -1;
+            iterator->pendingDigest.clear();
             iterator->pendingBaselineIds.clear();
             emit sendStateChanged(sessionId);
         } else if (continueSync) {
@@ -307,7 +345,9 @@ void MessageController::completeSend(quint64 generation,
     }
     iterator->sendState = SendState::Syncing;
     iterator->sendMessage = QStringLiteral("已提交，正在同步…");
-    emit draftAccepted(sessionId, iterator->pendingText);
+    if (iterator->pendingKind == ChatMessageKind::Text) {
+        emit draftAccepted(sessionId, iterator->pendingText);
+    }
     emit sendStateChanged(sessionId);
     scheduleNextSync(sessionId, sendRevision);
 } // completeSend：HTTP 成功后进入有界权威同步，失败时保留草稿
@@ -342,12 +382,51 @@ bool MessageController::containsPendingAuthoritative(
     return std::any_of(
         entry.messages.cbegin(), entry.messages.cend(),
         [this, &entry](const auto& message) {
-            return !entry.pendingBaselineIds.contains(message.messageId)
-                && message.senderId == _current_user_id
-                && message.kind == ChatMessageKind::Text
-                && message.text == entry.pendingText;
+            if (entry.pendingBaselineIds.contains(message.messageId)
+                || message.senderId != _current_user_id
+                || message.kind != entry.pendingKind) {
+                return false;
+            }
+            if (entry.pendingKind == ChatMessageKind::Text) {
+                return message.text == entry.pendingText;
+            }
+            if (!message.hasAttachmentContent
+                || digest(message.attachmentContent) != entry.pendingDigest) {
+                return false;
+            }
+            return entry.pendingKind != ChatMessageKind::File
+                || (message.fileName == entry.pendingFileName
+                    && message.fileSize == entry.pendingFileSize);
         });
-} // containsPendingAuthoritative：以新消息 ID、本人身份和正文匹配本次提交的权威结果
+} // containsPendingAuthoritative：按新 ID、本人、类型、摘要和文件元数据匹配权威结果
+
+void MessageController::beginPending(SessionEntry* entry,
+                                     ChatMessageKind kind,
+                                     QString text,
+                                     QString fileName,
+                                     const QByteArray& content) {
+    if (entry == nullptr) {
+        return;
+    }
+    entry->sendState = SendState::Submitting;
+    entry->sendMessage = QStringLiteral("正在提交…");
+    entry->pendingKind = kind;
+    entry->pendingText = std::move(text);
+    entry->pendingFileName = std::move(fileName);
+    entry->pendingFileSize = kind == ChatMessageKind::File
+        ? content.size() : -1;
+    entry->pendingDigest = kind == ChatMessageKind::Text
+        ? QByteArray{} : digest(content);
+    entry->pendingBaselineIds.clear();
+    for (const auto& message : entry->messages) {
+        entry->pendingBaselineIds.insert(message.messageId);
+    }
+    entry->nextSyncAttempt = 0;
+} // beginPending：统一初始化文字、图片或文件的单会话提交与回查描述
+
+QByteArray MessageController::digest(const QByteArray& content) {
+    return QCryptographicHash::hash(content, QCryptographicHash::Sha256);
+} // digest：计算附件正文 SHA-256 以匹配异步持久化后的权威消息
 
 bool MessageController::insertUnique(QList<ChatMessage>* messages,
                                      ChatMessage message) {

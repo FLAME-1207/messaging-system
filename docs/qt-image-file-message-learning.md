@@ -22,7 +22,7 @@ Qt-13 在 Qt-11 已完成的“最近消息、实时通知、权威文字气泡�
 - 不改变 Qt-12 的查询条件、结果顺序或独立窗口边界；
 - 不为了大文件提高网关已有的 16 MiB 请求体上限。
 
-审计基线：当前项目 `master@f4dc858`；课程仓库固定提交 `0238559de87edc8abf2206df2144abecde98c8b3`。
+只读审计基线：项目 `master@f4dc858`；Qt-13 实现分支基于 `master@e45dfec`；课程仓库固定提交 `0238559de87edc8abf2206df2144abecde98c8b3`。
 
 ## 2. 先建立五个核心概念
 
@@ -329,30 +329,48 @@ SessionPage 选择图片/文件
 - 预计新增附件 API/控制器测试，并扩展消息 API、控制器、通知、模型、主会话 UI、历史 UI 和协议往返测试；
 - 不修改服务器业务代码；Qt `base.proto` 只对齐本阶段涉及的字段 presence 并验证生成，不实现批量文件接口。
 
-## 12. 待确认的实现选择
+## 12. 已确认的实现选择
+
+用户于 2026-09-14 确认 `1A2A3A`，以下语义作为 Qt-13 的实现与验收基线。
 
 ### 1. 发送并发与权威结果
 
-- **1A（建议）**：文字、图片、文件共用现有“每个会话最多一个提交/同步任务”；HTTP 成功后按“新消息 ID + 本人 + 类型 + SHA-256/元数据”回查权威消息，不制造临时最终气泡。
-- **1B**：附件使用独立发送队列，可与文字并发；吞吐更高，但同会话状态、草稿、乱序和回查匹配显著复杂。
+- **1A（已采用）**：文字、图片、文件共用现有“每个会话最多一个提交/同步任务”；HTTP 成功后按“新消息 ID + 本人 + 类型 + SHA-256/元数据”回查权威消息，不制造临时最终气泡。
 
 ### 2. 展示、下载与保存交互
 
-- **2A（建议）**：图片显示等比缩略图，点击打开非模态预览并可另存；文件显示名称/大小卡片，点击选择路径后按需下载并用 `QSaveFile` 原子保存；缺正文时明确加载、失败和重试，同 `file_id` 去重缓存到当前账号内存。
-- **2B**：课程最小交互：图片只显示，文件点击另存；缺正文立即后台下载，不增加预览、显式重试和共享状态。
+- **2A（已采用）**：图片显示等比缩略图，点击打开非模态预览并可另存；文件显示名称/大小卡片，点击选择路径后按需下载并用 `QSaveFile` 原子保存；缺正文时明确加载、失败和重试，同 `file_id` 去重缓存到当前账号内存。
 
 ### 3. 大小与超时保护
 
-- **3A（建议）**：图片最多 8 MiB 且不超过 16 MP；文件最多 12 MiB 并允许零字节；附件请求总超时 30 秒，其他 API 保持 5 秒。
-- **3B**：只依赖网关 16 MiB 限额并沿用统一 5 秒超时；代码更少，但 Protobuf 开销可能令接近 16 MiB 的文件被网关拒绝，隧道环境也更容易超时。
+- **3A（已采用）**：图片最多 8 MiB 且不超过 16 MP；文件最多 12 MiB 并允许零字节；附件请求总超时 30 秒，其他 API 保持 5 秒。
 
-确认格式可以继续使用：`1A2A3A`。
+## 13. 实现与自动验证记录
 
-## 13. 建议阅读路线
+Qt-13 在 `feature/qt-image-file-message` 完成了以下闭环：
+
+- `ChatMessage`、严格 Protobuf 映射和列表模型保留附件类型、`file_id`、名称、大小、正文以及零字节 presence；Qt `base.proto` 只对齐相关 optional presence，字段号和服务器 wire 契约未变。
+- `MessageApi` 以内联 oneof 提交图片/文件，`MessageController` 统一同会话串行状态，并以新 ID 基线、本人、类型、SHA-256 和文件元数据等待权威最近消息。
+- `FileApi` 与 `AttachmentController` 提供 30 秒单文件后备下载、账号代际、请求修订、同 ID 去重、严格回显/大小校验、失败状态和点击重试。
+- 本地输入先做字节上限、图片格式和 16 MP 像素预检；图片按受限尺寸解码缩略图并支持非模态预览/另存，文件卡片使用绿色气泡与黑字，并通过 `QSaveFile` 原子保存。
+- 主会话与 Qt-12 历史窗口复用相同附件模型和点击动作；关键词查询仍只接受文字消息，语音仍不进入本阶段可见列表。
+
+Windows 正式门槛命令：
+
+```powershell
+scripts/windows/verify_qt_client.ps1 -BuildDir D:\im-qt-build\qt-image-file-message-final -BuildJobs 2
+```
+
+结果：Qt 6.8.3 + MSVC 19.44 全新配置和完整 Release 构建通过；CTest `30/30`、0 失败、总测试 `10.49` 秒；30 个测试程序、9 份协议生成文件和 `im_qt_client.exe` 均通过脚本检查。新增附件 API、控制器和工具 3 个独立测试程序，并扩展消息 API、发送状态机、通知、模型、主会话与历史窗口测试，覆盖正常、失败、零字节、超限、畸形、迟到回调、去重和深色调色板可读性。
+
+服务器 C++ 和 canonical 协议未修改，因此不重复运行 Linux 全量构建，继续继承已验收的服务器基线 CTest `241/241`。云端双账号图片/文件真实链路仍须在功能分支提交推送后人工验收，未完成前不 fast-forward 合并到 `master`。
+
+## 14. 建议阅读路线
 
 1. 先读 `proto/base.proto`、`proto/rpc/transmite.proto` 和 `proto/rpc/file.proto`，确认发送正文、持久化后 `file_id` 与单文件下载的协议角色。
 2. 再读 `services/transmit/src/message_transmit_service_impl.cpp`，重点看 `HasValidMessageContent()` 和 `GetTransmitTarget()`，理解为什么客户端不能先传 `file_id`。
 3. 接着读 `services/message/src/message_persistence_handler.cpp` 与 `message_storage_service_impl.cpp`，串起“RabbitMQ -> 文件服务 -> MySQL”和“查询时补正文”。
 4. 再读 `services/gateway/src/http_processor.cpp` 与 `http_server.cpp`，确认可信身份注入、实时推送和 16 MiB 上限。
-5. 回到 Qt 的 `message_service.h`、`message_api.cpp`、`message_proto_mapper.cpp`，观察当前附件元数据在哪一层丢失。
-6. 最后读 `message_controller.cpp`、`message_list_model.cpp`、`message_item_delegate.cpp` 和 `session_page.cpp`，理解 Qt-11 权威发送状态如何演进为富媒体 UI。
+5. 回到 Qt 的 `message_service.h`、`message_proto_mapper.cpp`、`message_api.cpp` 和 `file_api.cpp`，理解附件域模型、严格映射和两条 HTTP 链路。
+6. 再读 `message_controller.cpp` 与 `attachment_controller.cpp`，区分“发送后等待权威消息”和“只有 file_id 时下载正文”两套状态机。
+7. 最后读 `attachment_utils.cpp`、`message_list_model.cpp`、`message_item_delegate.cpp`、`session_page.cpp` 和 `message_history_dialog.cpp`，串起安全解码、绿色富媒体气泡、预览与原子保存。

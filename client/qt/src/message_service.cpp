@@ -9,15 +9,17 @@ QString ChatMessage::previewText() const {
     case ChatMessageKind::Image:
         return QStringLiteral("[图片]");
     case ChatMessageKind::File:
-        return QStringLiteral("[文件]");
+        return fileName.isEmpty()
+            ? QStringLiteral("[文件]")
+            : QStringLiteral("[文件] %1").arg(fileName);
     case ChatMessageKind::Speech:
         return QStringLiteral("[语音]");
     }
     return {};
 } // previewText：把消息类型转换为会话列表可展示的摘要
 
-bool ChatMessage::isVisibleText() const {
-    return kind == ChatMessageKind::Text;
-} // isVisibleText：判断消息是否属于本阶段可渲染的文字类型
+bool ChatMessage::isVisible() const {
+    return kind != ChatMessageKind::Speech;
+} // isVisible：判断消息是否属于 Qt-13 可渲染的文字、图片或文件类型
 
 } // namespace im::qt

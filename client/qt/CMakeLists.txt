@@ -27,6 +27,10 @@ target_link_libraries(im_qt_proto PUBLIC Qt6::Protobuf)
 add_library(im_qt_client_core STATIC
     include/im/qt/app_config.h
     include/im/qt/app_window.h
+    include/im/qt/attachment_controller.h
+    include/im/qt/attachment_policy.h
+    include/im/qt/attachment_service.h
+    include/im/qt/attachment_utils.h
     include/im/qt/auth_controller.h
     include/im/qt/auth_page.h
     include/im/qt/auth_service.h
@@ -39,7 +43,9 @@ add_library(im_qt_client_core STATIC
     include/im/qt/friend_page.h
     include/im/qt/friend_search_dialog.h
     include/im/qt/friend_service.h
+    include/im/qt/file_api.h
     include/im/qt/http_transport.h
+    include/im/qt/image_preview_dialog.h
     include/im/qt/message_api.h
     include/im/qt/message_controller.h
     include/im/qt/message_history_controller.h
@@ -68,6 +74,8 @@ add_library(im_qt_client_core STATIC
     include/im/qt/websocket_transport.h
     src/app_config.cpp
     src/app_window.cpp
+    src/attachment_controller.cpp
+    src/attachment_utils.cpp
     src/auth_controller.cpp
     src/auth_page.cpp
     src/chat_session_list_model.cpp
@@ -77,6 +85,8 @@ add_library(im_qt_client_core STATIC
     src/friend_notification_router.cpp
     src/friend_page.cpp
     src/friend_search_dialog.cpp
+    src/file_api.cpp
+    src/image_preview_dialog.cpp
     src/message_api.cpp
     src/message_controller.cpp
     src/message_history_controller.cpp
@@ -132,6 +142,9 @@ if(BUILD_TESTING)
 
     add_im_qt_test(im_qt_app_config_test tests/app_config_test.cpp)
     add_im_qt_test(im_qt_app_window_test tests/app_window_test.cpp)
+    add_im_qt_test(im_qt_attachment_controller_test tests/attachment_controller_test.cpp)
+    add_im_qt_test(im_qt_attachment_utils_test tests/attachment_utils_test.cpp)
+    add_im_qt_test(im_qt_file_api_test tests/file_api_test.cpp)
     add_im_qt_test(im_qt_http_transport_test tests/http_transport_test.cpp)
     add_im_qt_test(im_qt_protobuf_http_client_test tests/protobuf_http_client_test.cpp)
     add_im_qt_test(im_qt_protocol_roundtrip_test tests/protocol_roundtrip_test.cpp)

@@ -1,5 +1,8 @@
 #include "im/qt/message_history_dialog.h"
 
+#include "im/qt/attachment_controller.h"
+#include "im/qt/attachment_utils.h"
+#include "im/qt/image_preview_dialog.h"
 #include "im/qt/message_history_controller.h"
 #include "im/qt/message_item_delegate.h"
 #include "im/qt/message_list_model.h"
@@ -8,6 +11,7 @@
 #include <QCloseEvent>
 #include <QDateTime>
 #include <QDateTimeEdit>
+#include <QFileDialog>
 #include <QFormLayout>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -28,9 +32,11 @@ MessageHistoryDialog::MessageHistoryDialog(
     MessageHistoryController* controller,
     QString chatSessionId,
     QString chatTitle,
+    AttachmentController* attachmentController,
     QWidget* parent)
     : QDialog(parent),
       _controller(controller),
+      _attachment_controller(attachmentController),
       _chat_session_id(std::move(chatSessionId)),
       _status_label(new QLabel(this)),
       _keyword_mode(new QRadioButton(QStringLiteral("关键词"), this)),
@@ -97,6 +103,7 @@ MessageHistoryDialog::MessageHistoryDialog(
     _status_label->setWordWrap(true);
     root->addWidget(_status_label);
     _result_view->setObjectName(QStringLiteral("messageHistoryResult"));
+    _result_model->setAttachmentController(_attachment_controller);
     _result_view->setModel(_result_model);
     _result_view->setItemDelegate(new MessageItemDelegate(_result_view));
     _result_view->setSelectionMode(QAbstractItemView::NoSelection);
@@ -123,14 +130,21 @@ MessageHistoryDialog::MessageHistoryDialog(
     });
     connect(_keyword_edit, &QLineEdit::returnPressed,
             this, &MessageHistoryDialog::submitQuery);
+    connect(_result_view, &QListView::clicked,
+            this, &MessageHistoryDialog::activateMessage);
     if (_controller != nullptr) {
         connect(_controller, &MessageHistoryController::stateChanged,
                 this, &MessageHistoryDialog::refreshState);
         _controller->bindSession(_chat_session_id, std::move(chatTitle));
     }
+    if (_attachment_controller != nullptr) {
+        connect(_attachment_controller,
+                &AttachmentController::attachmentChanged,
+                this, &MessageHistoryDialog::completeAttachmentAction);
+    }
     refreshMode();
     refreshState();
-} // MessageHistoryDialog：创建按关键词或自然小时查询的非模态独立结果窗口
+} // MessageHistoryDialog：创建支持附件操作的关键词或自然小时非模态结果窗口
 
 const QString& MessageHistoryDialog::boundChatSessionId() const {
     return _chat_session_id;
@@ -194,5 +208,88 @@ void MessageHistoryDialog::submitQuery() {
                                  _end_hour_edit->dateTime());
     }
 } // submitQuery：把当前模式的输入交给历史查询控制器验证并提交
+
+void MessageHistoryDialog::activateMessage(const QModelIndex& index) {
+    const auto* message = _result_model->messageAt(index.row());
+    if (message == nullptr || (message->kind != ChatMessageKind::Image
+                               && message->kind != ChatMessageKind::File)) {
+        return;
+    }
+    QByteArray content;
+    const bool ready = _result_model->resolvedAttachmentAt(
+        index.row(), &content);
+    if (message->kind == ChatMessageKind::Image) {
+        if (ready) {
+            auto* dialog = new ImagePreviewDialog(
+                std::move(content), QStringLiteral("image-%1")
+                    .arg(message->messageId), this);
+            dialog->setAttribute(Qt::WA_DeleteOnClose);
+            dialog->show();
+        } else if (_attachment_controller != nullptr
+                   && !message->fileId.isEmpty()) {
+            _pending_image_previews.insert(message->fileId);
+            _attachment_controller->request(message->fileId, message->fileSize);
+        }
+        return;
+    }
+    const QString path = QFileDialog::getSaveFileName(
+        this, QStringLiteral("保存文件"),
+        safeSuggestedFileName(message->fileName, QStringLiteral("attachment")),
+        QStringLiteral("所有文件 (*)"));
+    if (path.isEmpty()) {
+        return;
+    }
+    if (ready) {
+        saveFileContent(path, content);
+    } else if (_attachment_controller != nullptr && !message->fileId.isEmpty()) {
+        _pending_file_saves.insert(message->fileId, path);
+        _attachment_controller->request(message->fileId, message->fileSize);
+    }
+} // activateMessage：在独立历史结果中预览图片或按需下载并保存文件
+
+void MessageHistoryDialog::completeAttachmentAction(const QString& fileId) {
+    if (_attachment_controller == nullptr) {
+        return;
+    }
+    const auto state = _attachment_controller->state(fileId);
+    if (state == AttachmentController::State::Failed) {
+        _pending_image_previews.remove(fileId);
+        _pending_file_saves.remove(fileId);
+        showAttachmentMessage(_attachment_controller->message(fileId), true);
+        return;
+    }
+    if (state != AttachmentController::State::Ready) {
+        return;
+    }
+    const QByteArray content = _attachment_controller->content(fileId);
+    if (_pending_image_previews.remove(fileId)) {
+        auto* dialog = new ImagePreviewDialog(
+            content, QStringLiteral("image-%1").arg(fileId), this);
+        dialog->setAttribute(Qt::WA_DeleteOnClose);
+        dialog->show();
+    }
+    const auto save = _pending_file_saves.find(fileId);
+    if (save != _pending_file_saves.end()) {
+        const QString path = save.value();
+        _pending_file_saves.erase(save);
+        saveFileContent(path, content);
+    }
+} // completeAttachmentAction：消费历史窗口仍在等待的附件预览或保存动作
+
+void MessageHistoryDialog::showAttachmentMessage(QString message,
+                                                 bool error) {
+    _status_label->setText(std::move(message));
+    _status_label->setProperty("error", error);
+    _status_label->style()->unpolish(_status_label);
+    _status_label->style()->polish(_status_label);
+} // showAttachmentMessage：在历史窗口状态区展示附件动作结果
+
+void MessageHistoryDialog::saveFileContent(const QString& path,
+                                           const QByteArray& content) {
+    QString error;
+    const bool saved = saveAttachmentAtomically(path, content, &error);
+    showAttachmentMessage(saved ? QStringLiteral("文件已保存") : error,
+                          !saved);
+} // saveFileContent：原子保存历史文件正文并展示结果
 
 } // namespace im::qt

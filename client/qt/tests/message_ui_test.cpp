@@ -53,9 +53,22 @@ public:
         _sent = std::move(text);
         _send = std::move(callback);
     } // sendText：记录界面提交正文并保留回调
+    void sendImage(QString, QString, QByteArray content,
+                   im::qt::SendTextCallback callback) override {
+        _attachment = std::move(content);
+        _send = std::move(callback);
+    } // sendImage：记录界面提交图片并保留回调
+    void sendFile(QString, QString, QString fileName, QByteArray content,
+                  im::qt::SendTextCallback callback) override {
+        _file_name = std::move(fileName);
+        _attachment = std::move(content);
+        _send = std::move(callback);
+    } // sendFile：记录界面提交文件并保留回调
     im::qt::RecentMessagesCallback _recent;
     im::qt::SendTextCallback _send;
     QString _sent;
+    QString _file_name;
+    QByteArray _attachment;
 };
 
 class NullFriendService final : public im::qt::FriendService {
@@ -103,6 +116,7 @@ class MessageUiTest final : public QObject {
 private slots:
     void exposesChatWorkspaceAndSubmitsWithEnter();
     void rendersGreenBubblesWithBlackTextUnderDarkPalette();
+    void rendersFileCardAndImagePlaceholderWithBlackText();
 };
 
 void MessageUiTest::exposesChatWorkspaceAndSubmitsWithEnter() {
@@ -135,11 +149,19 @@ void MessageUiTest::exposesChatWorkspaceAndSubmitsWithEnter() {
     auto* send = page.findChild<QPushButton*>(QStringLiteral("messageSendButton"));
     auto* history_button = page.findChild<QPushButton*>(
         QStringLiteral("messageHistoryEntryButton"));
+    auto* image_button = page.findChild<QPushButton*>(
+        QStringLiteral("messageImageButton"));
+    auto* file_button = page.findChild<QPushButton*>(
+        QStringLiteral("messageFileButton"));
     QVERIFY(view != nullptr);
     QVERIFY(editor != nullptr);
     QVERIFY(send != nullptr);
     QVERIFY(history_button != nullptr);
+    QVERIFY(image_button != nullptr);
+    QVERIFY(file_button != nullptr);
     QVERIFY(history_button->isEnabled());
+    QVERIFY(image_button->isEnabled());
+    QVERIFY(file_button->isEnabled());
     QVERIFY(qobject_cast<im::qt::MessageListModel*>(view->model()) != nullptr);
     im::qt::RecentMessagesResult recent;
     message_service._recent(std::move(recent));
@@ -148,6 +170,8 @@ void MessageUiTest::exposesChatWorkspaceAndSubmitsWithEnter() {
     QTest::keyClick(editor, Qt::Key_Return);
     QCOMPARE(message_service._sent, QStringLiteral("你好"));
     QVERIFY(!send->isEnabled());
+    QVERIFY(!image_button->isEnabled());
+    QVERIFY(!file_button->isEnabled());
     QTest::mouseClick(history_button, Qt::LeftButton);
     auto* history_dialog = page.findChild<QDialog*>(
         QStringLiteral("messageHistoryDialog"));
@@ -207,6 +231,48 @@ void MessageUiTest::rendersGreenBubblesWithBlackTextUnderDarkPalette() {
 
     QApplication::setPalette(original_palette);
 } // rendersGreenBubblesWithBlackTextUnderDarkPalette：验证深色系统主题下双方气泡为绿色且正文保持黑色
+
+void MessageUiTest::rendersFileCardAndImagePlaceholderWithBlackText() {
+    im::qt::ChatMessage message;
+    message.messageId = QStringLiteral("attachment");
+    message.sessionId = QStringLiteral("chat");
+    message.timestamp = 1;
+    message.senderId = QStringLiteral("sender");
+    message.senderName = QStringLiteral("Alice");
+    im::qt::MessageListModel model;
+    im::qt::MessageItemDelegate delegate;
+    QStyleOptionViewItem option;
+    option.rect = QRect(0, 0, 480, 120);
+    option.font = QApplication::font();
+
+    for (const auto kind : {im::qt::ChatMessageKind::File,
+                            im::qt::ChatMessageKind::Image}) {
+        message.kind = kind;
+        message.fileName = kind == im::qt::ChatMessageKind::File
+            ? QStringLiteral("report.txt") : QString{};
+        message.fileSize = kind == im::qt::ChatMessageKind::File ? 42 : -1;
+        message.hasAttachmentContent = false;
+        model.setMessages({message}, QStringLiteral("self"));
+        QImage image(option.rect.size(), QImage::Format_ARGB32_Premultiplied);
+        image.fill(Qt::white);
+        QPainter painter(&image);
+        delegate.paint(&painter, option, model.index(0, 0));
+        painter.end();
+
+        int black_pixel_count = 0;
+        for (int y = 30; y < 105; ++y) {
+            for (int x = 20; x < 300; ++x) {
+                const QColor color = image.pixelColor(x, y);
+                if (color.red() < 48 && color.green() < 48
+                    && color.blue() < 48) {
+                    ++black_pixel_count;
+                }
+            }
+        }
+        QVERIFY2(black_pixel_count > 12,
+                 "attachment card text must remain black and readable");
+    }
+} // rendersFileCardAndImagePlaceholderWithBlackText：验证文件卡片和图片占位在绿色气泡上保持黑字
 
 } // namespace
 

@@ -83,7 +83,8 @@ QWidget#sessionPage {
 QLabel#sessionPageTitle,
 QLabel#sessionDetailTitle,
 QLabel#dialogTitle,
-QLabel#messageHistoryTitle {
+QLabel#messageHistoryTitle,
+QLabel#imagePreviewTitle {
     color: #14213d;
     font-size: 24px;
     font-weight: 700;
@@ -177,6 +178,10 @@ QPushButton#messageHistoryEntryButton,
 QPushButton#messageHistoryQueryButton,
 QPushButton#messageHistoryRetryButton,
 QPushButton#messageSendButton,
+QPushButton#messageImageButton,
+QPushButton#messageFileButton,
+QPushButton#imagePreviewSaveButton,
+QPushButton#imagePreviewCloseButton,
 QPushButton#groupCreateButton {
     min-height: 36px;
     padding: 0 18px;
@@ -192,6 +197,9 @@ QPushButton#messageHistoryEntryButton:disabled,
 QPushButton#messageHistoryQueryButton:disabled,
 QPushButton#messageHistoryRetryButton:disabled,
 QPushButton#messageSendButton:disabled,
+QPushButton#messageImageButton:disabled,
+QPushButton#messageFileButton:disabled,
+QPushButton#imagePreviewSaveButton:disabled,
 QPushButton#groupCreateButton:disabled {
     background: #91a4b8;
 }
@@ -209,6 +217,7 @@ QLabel#sessionListStatus,
 QLabel#sessionMemberStatus,
 QLabel#messageStatus,
 QLabel#messageHistoryStatus,
+QLabel#imagePreviewStatus,
 QLabel#groupCreateStatus {
     color: #52657a;
     min-height: 22px;
@@ -218,6 +227,7 @@ QLabel#sessionListStatus[error="true"],
 QLabel#sessionMemberStatus[error="true"],
 QLabel#messageStatus[error="true"],
 QLabel#messageHistoryStatus[error="true"],
+QLabel#imagePreviewStatus[error="true"],
 QLabel#groupCreateStatus[error="true"] {
     color: #b42318;
 }
@@ -241,6 +251,20 @@ QDialog#messageHistoryDialog {
     background: #f4f6f8;
     font-family: "Microsoft YaHei UI";
     font-size: 14px;
+}
+
+QDialog#imagePreviewDialog {
+    color: #18212f;
+    background: #f4f6f8;
+    font-family: "Microsoft YaHei UI";
+    font-size: 14px;
+}
+
+QLabel#imagePreviewContent {
+    color: #18212f;
+    background: #eef3f8;
+    border: 1px solid #dce2ea;
+    border-radius: 10px;
 }
 
 QDialog#messageHistoryDialog QRadioButton,

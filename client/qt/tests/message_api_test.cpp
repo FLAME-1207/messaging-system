@@ -1,5 +1,7 @@
 #include "im/qt/message_api.h"
+#include "im/qt/attachment_policy.h"
 #include "im/qt/protobuf_http_client.h"
+#include "im/qt/message_proto_mapper.h"
 
 #include "message_storage.qpb.h"
 #include "message_transmit.qpb.h"
@@ -70,6 +72,23 @@ bite_im::MessageInfo Image(QString id, QString chat) {
     return message;
 } // Image：构造协议合法但不应出现在关键词搜索中的图片消息
 
+bite_im::MessageInfo File(QString id, QString chat, QByteArray body,
+                          bool inlineBody = true) {
+    auto message = Text(std::move(id), std::move(chat), QStringLiteral("占位"));
+    bite_im::FileMessageInfo file;
+    file.setFileId(QStringLiteral("stored-file"));
+    file.setFileName(QStringLiteral("report.bin"));
+    file.setFileSize(body.size());
+    if (inlineBody) {
+        file.setFileContents(std::move(body));
+    }
+    bite_im::MessageContent content;
+    content.setMessageType(bite_im::MessageTypeGadget::MessageType::FILE);
+    content.setFileMessage(std::move(file));
+    message.setMessage(std::move(content));
+    return message;
+} // File：构造可切换内联正文 presence 的权威文件消息
+
 class MessageApiTest final : public QObject {
     Q_OBJECT
 
@@ -80,6 +99,8 @@ private slots:
     void rejectsNonTextKeywordSearchResponse();
     void rejectsDuplicateAndCrossSessionMessages();
     void sendsExactTextOneof();
+    void sendsExactImageAndZeroByteFileOneofs();
+    void mapsInlineAndRemoteAttachmentPresence();
 };
 
 void MessageApiTest::fetchesRecentAndMapsText() {
@@ -238,6 +259,95 @@ void MessageApiTest::sendsExactTextOneof() {
     QVERIFY(request.hasMessage());
     QCOMPARE(request.message().stringMessage().content(), QStringLiteral("正文"));
 } // sendsExactTextOneof：验证发送请求只包含可信 Session、会话 ID 和文字 oneof
+
+void MessageApiTest::sendsExactImageAndZeroByteFileOneofs() {
+    bite_im::NewMessageRsp response;
+    response.setRequestId(QStringLiteral("message-request"));
+    response.setSuccess(true);
+    FakeHttpTransport transport;
+    transport.setResult({{}, Serialize(response), 200});
+    auto client = Client(&transport);
+    im::qt::MessageApi api(&client);
+    im::qt::SendTextResult received;
+
+    const QByteArray image_bytes("I\0M", 3);
+    api.sendImage(QStringLiteral("sid"), QStringLiteral("chat"), image_bytes,
+                  [&received](auto result) {
+                      received = std::move(result);
+                  });
+    QVERIFY(received.isOk());
+    QCOMPARE(transport._request.timeout,
+             std::chrono::duration_cast<std::chrono::milliseconds>(
+                 im::qt::kAttachmentRequestTimeout));
+    bite_im::NewMessageReq image_request;
+    QProtobufSerializer serializer;
+    QVERIFY(image_request.deserialize(&serializer, transport._request.body));
+    QCOMPARE(image_request.message().messageType(),
+             bite_im::MessageTypeGadget::MessageType::IMAGE);
+    QVERIFY(image_request.message().hasImageMessage());
+    QVERIFY(!image_request.message().imageMessage().hasFileId());
+    QCOMPARE(image_request.message().imageMessage().imageContent(),
+             image_bytes);
+
+    transport.setResult({{}, Serialize(response), 200});
+    api.sendFile(QStringLiteral("sid"), QStringLiteral("chat"),
+                 QStringLiteral("empty.txt"), {},
+                 [&received](auto result) {
+                     received = std::move(result);
+                 });
+    QVERIFY(received.isOk());
+    bite_im::NewMessageReq file_request;
+    QVERIFY(file_request.deserialize(&serializer, transport._request.body));
+    QCOMPARE(file_request.message().messageType(),
+             bite_im::MessageTypeGadget::MessageType::FILE);
+    QVERIFY(file_request.message().hasFileMessage());
+    const auto& file = file_request.message().fileMessage();
+    QVERIFY(!file.hasFileId());
+    QVERIFY(file.hasFileName());
+    QCOMPARE(file.fileName(), QStringLiteral("empty.txt"));
+    QVERIFY(file.hasFileSize());
+    QCOMPARE(file.fileSize(), 0);
+    QVERIFY(file.hasFileContents());
+    QVERIFY(file.fileContents().isEmpty());
+} // sendsExactImageAndZeroByteFileOneofs：验证附件发送无文件 ID、30 秒期限及零字节 presence
+
+void MessageApiTest::mapsInlineAndRemoteAttachmentPresence() {
+    im::qt::ChatMessage image;
+    im::qt::ChatMessage inline_file;
+    im::qt::ChatMessage remote_file;
+    QString error;
+    QVERIFY(im::qt::mapMessageInfo(
+        Image(QStringLiteral("image"), QStringLiteral("chat")),
+        &image, &error));
+    const auto inline_info = File(
+        QStringLiteral("inline"), QStringLiteral("chat"),
+        QByteArrayLiteral("abc"));
+    QVERIFY(inline_info.hasMessage());
+    QVERIFY(inline_info.message().hasFileMessage());
+    const auto& inline_proto = inline_info.message().fileMessage();
+    QVERIFY(inline_proto.hasFileId());
+    QVERIFY(inline_proto.hasFileName());
+    QVERIFY(inline_proto.hasFileSize());
+    QVERIFY(inline_proto.hasFileContents());
+    QCOMPARE(inline_proto.fileId(), QStringLiteral("stored-file"));
+    QCOMPARE(inline_proto.fileName(), QStringLiteral("report.bin"));
+    QCOMPARE(inline_proto.fileSize(), 3);
+    QCOMPARE(inline_proto.fileContents(), QByteArrayLiteral("abc"));
+    QVERIFY(im::qt::mapMessageInfo(inline_info, &inline_file, &error));
+    QVERIFY(im::qt::mapMessageInfo(
+        File(QStringLiteral("remote"), QStringLiteral("chat"),
+             QByteArray{}, false),
+        &remote_file, &error));
+
+    QCOMPARE(image.kind, im::qt::ChatMessageKind::Image);
+    QVERIFY(image.hasAttachmentContent);
+    QCOMPARE(inline_file.fileName, QStringLiteral("report.bin"));
+    QVERIFY(inline_file.hasAttachmentContent);
+    QCOMPARE(inline_file.attachmentContent,
+             QByteArrayLiteral("abc"));
+    QVERIFY(!remote_file.hasAttachmentContent);
+    QCOMPARE(remote_file.fileId, QStringLiteral("stored-file"));
+} // mapsInlineAndRemoteAttachmentPresence：验证图片、内联文件与仅文件 ID 三种权威形态
 
 } // namespace
 

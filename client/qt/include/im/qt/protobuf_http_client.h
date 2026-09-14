@@ -37,6 +37,15 @@ public:
     void post(const QString& route,
               Request request,
               ApiCallback<Response> callback) const {
+        postWithTimeout<Request, Response>(route, std::move(request), _timeout,
+                                           std::move(callback));
+    } // post：使用客户端默认总超时发送 Protobuf 请求
+
+    template <typename Request, typename Response>
+    void postWithTimeout(const QString& route,
+                         Request request,
+                         std::chrono::milliseconds timeout,
+                         ApiCallback<Response> callback) const {
         if (!callback) {
             return;
         }
@@ -52,7 +61,7 @@ public:
         }; // fail：在请求发出前把参数或序列化错误统一交付给调用者
 
         if (_transport == nullptr || !isBaseUrlValid() || !isRouteValid(route)
-            || _timeout.count() <= 0) {
+            || timeout.count() <= 0) {
             fail(ClientErrorCode::InvalidRequest,
                  QStringLiteral("HTTP 客户端配置或路由无效"));
             return;
@@ -77,7 +86,7 @@ public:
         HttpRequest httpRequest;
         httpRequest.url = buildUrl(route);
         httpRequest.body = std::move(payload);
-        httpRequest.timeout = _timeout;
+        httpRequest.timeout = timeout;
 
         _transport->post(std::move(httpRequest),
                          [requestId, callback = std::move(callback)](
@@ -113,7 +122,7 @@ public:
                              result.error.requestId = requestId;
                              callback(std::move(result));
                          });
-    } // post：生成请求 ID、序列化并发送请求，再按固定顺序验证响应和业务结果
+    } // postWithTimeout：按调用方总期限发送请求并完成关联、协议和业务校验
 
 private:
     [[nodiscard]] bool isBaseUrlValid() const;

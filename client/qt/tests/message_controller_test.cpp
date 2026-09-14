@@ -44,12 +44,28 @@ public:
         _texts.push_back(std::move(text));
         _sends.push_back(std::move(callback));
     } // sendText：记录正文并保留发送回调
+    void sendImage(QString, QString chatSessionId, QByteArray content,
+                   im::qt::SendTextCallback callback) override {
+        _send_chats.push_back(std::move(chatSessionId));
+        _attachments.push_back(std::move(content));
+        _sends.push_back(std::move(callback));
+    } // sendImage：记录图片正文并保留发送回调
+    void sendFile(QString, QString chatSessionId, QString fileName,
+                  QByteArray content,
+                  im::qt::SendTextCallback callback) override {
+        _send_chats.push_back(std::move(chatSessionId));
+        _file_names.push_back(std::move(fileName));
+        _attachments.push_back(std::move(content));
+        _sends.push_back(std::move(callback));
+    } // sendFile：记录文件名称与正文并保留发送回调
 
     std::vector<QString> _recent_chats;
     std::vector<int> _counts;
     std::vector<im::qt::RecentMessagesCallback> _recent;
     std::vector<QString> _send_chats;
     std::vector<QString> _texts;
+    std::vector<QString> _file_names;
+    std::vector<QByteArray> _attachments;
     std::vector<im::qt::SendTextCallback> _sends;
 };
 
@@ -73,6 +89,22 @@ im::qt::ChatMessage Message(QString id, QString chat, QString sender,
     return message;
 } // Message：构造完整权威文字消息
 
+im::qt::ChatMessage AttachmentMessage(im::qt::ChatMessageKind kind,
+                                      QString id,
+                                      QString chat,
+                                      QByteArray content,
+                                      QString fileName = {}) {
+    auto message = Message(std::move(id), std::move(chat),
+                           QStringLiteral("self"), {}, 30);
+    message.kind = kind;
+    message.fileName = std::move(fileName);
+    message.fileSize = kind == im::qt::ChatMessageKind::File
+        ? content.size() : -1;
+    message.hasAttachmentContent = true;
+    message.attachmentContent = std::move(content);
+    return message;
+} // AttachmentMessage：构造带内联正文的权威图片或文件消息
+
 void LoadChats(FakeSessionService* service,
                im::qt::SessionController* controller,
                QList<im::qt::ChatSessionSummary> chats) {
@@ -89,6 +121,7 @@ class MessageControllerTest final : public QObject {
 private slots:
     void mergesSnapshotAndNotificationWithUnread();
     void syncsOnlyAuthoritativeSendAndBoundsPolling();
+    void serializesAndSyncsImageAndZeroByteFile();
     void ignoresLateAccountCallbacksAndReconcilesUnknownSession();
 };
 
@@ -188,6 +221,52 @@ void MessageControllerTest::syncsOnlyAuthoritativeSendAndBoundsPolling() {
     QCOMPARE(controller.sendState(QStringLiteral("chat")),
              im::qt::MessageController::SendState::Waiting);
 } // syncsOnlyAuthoritativeSendAndBoundsPolling：验证单会话串行、权威气泡和有界同步超时
+
+void MessageControllerTest::serializesAndSyncsImageAndZeroByteFile() {
+    FakeSessionService session_service;
+    im::qt::SessionController sessions(&session_service);
+    LoadChats(&session_service, &sessions, {Chat(QStringLiteral("chat"))});
+    FakeMessageService service;
+    im::qt::MessageController controller(&service, &sessions, {0});
+    controller.start(QStringLiteral("sid"));
+    controller.setCurrentUserId(QStringLiteral("self"));
+    controller.selectSession(QStringLiteral("chat"));
+    auto initial = std::move(service._recent.front());
+    initial(im::qt::RecentMessagesResult{});
+
+    const QByteArray image("I\0M", 3);
+    QVERIFY(controller.sendImage(QStringLiteral("chat"), image));
+    QVERIFY(!controller.sendFile(QStringLiteral("chat"),
+                                 QStringLiteral("blocked.txt"), {}));
+    QCOMPARE(service._attachments.front(), image);
+    service._sends.front()(im::qt::SendTextResult{});
+    QTRY_COMPARE(service._recent.size(), 2U);
+    im::qt::RecentMessagesResult image_snapshot;
+    image_snapshot.messages.push_back(AttachmentMessage(
+        im::qt::ChatMessageKind::Image, QStringLiteral("image-id"),
+        QStringLiteral("chat"), image));
+    service._recent.at(1)(std::move(image_snapshot));
+    QCOMPARE(controller.sendState(QStringLiteral("chat")),
+             im::qt::MessageController::SendState::Synced);
+
+    QVERIFY(controller.sendFile(QStringLiteral("chat"),
+                                QStringLiteral("empty.txt"), {}));
+    QCOMPARE(service._file_names.back(), QStringLiteral("empty.txt"));
+    QVERIFY(service._attachments.back().isEmpty());
+    service._sends.at(1)(im::qt::SendTextResult{});
+    QTRY_COMPARE(service._recent.size(), 3U);
+    im::qt::RecentMessagesResult file_snapshot;
+    file_snapshot.messages.push_back(AttachmentMessage(
+        im::qt::ChatMessageKind::Image, QStringLiteral("image-id"),
+        QStringLiteral("chat"), image));
+    file_snapshot.messages.push_back(AttachmentMessage(
+        im::qt::ChatMessageKind::File, QStringLiteral("file-id"),
+        QStringLiteral("chat"), {}, QStringLiteral("empty.txt")));
+    service._recent.at(2)(std::move(file_snapshot));
+    QCOMPARE(controller.sendState(QStringLiteral("chat")),
+             im::qt::MessageController::SendState::Synced);
+    QCOMPARE(controller.visibleMessages(QStringLiteral("chat")).size(), 2);
+} // serializesAndSyncsImageAndZeroByteFile：验证三类消息共用串行状态并按摘要与元数据权威收敛
 
 void MessageControllerTest::ignoresLateAccountCallbacksAndReconcilesUnknownSession() {
     FakeSessionService session_service;

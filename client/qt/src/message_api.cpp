@@ -1,5 +1,6 @@
 #include "im/qt/message_api.h"
 
+#include "im/qt/attachment_policy.h"
 #include "im/qt/message_proto_mapper.h"
 #include "im/qt/protobuf_http_client.h"
 
@@ -167,18 +168,84 @@ void MessageApi::sendText(QString sessionId,
     bite_im::MessageContent content;
     content.setMessageType(bite_im::MessageTypeGadget::MessageType::STRING);
     content.setStringMessage(std::move(string_message));
+    sendContent(std::move(sessionId), std::move(chatSessionId),
+                std::move(content), false, std::move(callback));
+} // sendText：构造仅含文字 oneof 的请求并交付提交结果
+
+void MessageApi::sendImage(QString sessionId,
+                           QString chatSessionId,
+                           QByteArray contentBytes,
+                           SendTextCallback callback) {
+    if (!callback) {
+        return;
+    }
+    if (_client == nullptr || sessionId.isEmpty() || chatSessionId.isEmpty()
+        || contentBytes.isEmpty() || contentBytes.size() > kMaximumImageBytes) {
+        callback(InvalidClientResult<SendTextResult>(
+            QStringLiteral("图片消息参数无效或超过 8 MiB")));
+        return;
+    }
+    bite_im::ImageMessageInfo image;
+    image.setImageContent(std::move(contentBytes));
+    bite_im::MessageContent content;
+    content.setMessageType(bite_im::MessageTypeGadget::MessageType::IMAGE);
+    content.setImageMessage(std::move(image));
+    sendContent(std::move(sessionId), std::move(chatSessionId),
+                std::move(content), true, std::move(callback));
+} // sendImage：构造无文件 ID 的内联图片 oneof 并按附件期限提交
+
+void MessageApi::sendFile(QString sessionId,
+                          QString chatSessionId,
+                          QString fileName,
+                          QByteArray contentBytes,
+                          SendTextCallback callback) {
+    if (!callback) {
+        return;
+    }
+    if (_client == nullptr || sessionId.isEmpty() || chatSessionId.isEmpty()
+        || fileName.isEmpty()
+        || fileName.size() > kMaximumAttachmentFileNameLength
+        || contentBytes.size() > kMaximumFileBytes) {
+        callback(InvalidClientResult<SendTextResult>(
+            QStringLiteral("文件消息参数无效或超过 12 MiB")));
+        return;
+    }
+    bite_im::FileMessageInfo file;
+    file.setFileName(std::move(fileName));
+    file.setFileSize(contentBytes.size());
+    file.setFileContents(std::move(contentBytes));
+    bite_im::MessageContent content;
+    content.setMessageType(bite_im::MessageTypeGadget::MessageType::FILE);
+    content.setFileMessage(std::move(file));
+    sendContent(std::move(sessionId), std::move(chatSessionId),
+                std::move(content), true, std::move(callback));
+} // sendFile：构造名称、大小和正文一致且允许零字节的文件 oneof
+
+void MessageApi::sendContent(QString sessionId,
+                             QString chatSessionId,
+                             bite_im::MessageContent content,
+                             bool attachment,
+                             SendTextCallback callback) {
     bite_im::NewMessageReq request;
     request.setSessionId(std::move(sessionId));
     request.setChatSessionId(std::move(chatSessionId));
     request.setMessage(std::move(content));
-    _client->post<bite_im::NewMessageReq, bite_im::NewMessageRsp>(
-        QStringLiteral("/service/message_transmit/new_message"),
-        std::move(request),
-        [callback = std::move(callback)](auto result) mutable {
+    auto complete = [callback = std::move(callback)](auto result) mutable {
             SendTextResult send_result;
             send_result.error = std::move(result.error);
             callback(std::move(send_result));
-        });
-} // sendText：构造仅含文字 oneof 的请求并交付提交结果
+        }; // complete：把统一新消息响应转换为发送结果
+    if (attachment) {
+        _client->postWithTimeout<bite_im::NewMessageReq,
+                                 bite_im::NewMessageRsp>(
+            QStringLiteral("/service/message_transmit/new_message"),
+            std::move(request), kAttachmentRequestTimeout,
+            std::move(complete));
+    } else {
+        _client->post<bite_im::NewMessageReq, bite_im::NewMessageRsp>(
+            QStringLiteral("/service/message_transmit/new_message"),
+            std::move(request), std::move(complete));
+    }
+} // sendContent：按消息类型选择默认或附件总期限并映射简化响应
 
 } // namespace im::qt

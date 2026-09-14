@@ -1,6 +1,7 @@
 #include "im/qt/app_window.h"
 
 #include "im/qt/app_config.h"
+#include "im/qt/attachment_controller.h"
 #include "im/qt/auth_controller.h"
 #include "im/qt/auth_page.h"
 #include "im/qt/friend_controller.h"
@@ -64,6 +65,7 @@ AppWindow::AppWindow(const AppConfig& config,
                      MessageController* messageController,
                      MessageNotificationRouter* messageNotificationRouter,
                      MessageHistoryController* messageHistoryController,
+                     AttachmentController* attachmentController,
                      QWidget* parent)
     : QMainWindow(parent),
       _auth_controller(authController),
@@ -76,6 +78,7 @@ AppWindow::AppWindow(const AppConfig& config,
       _message_controller(messageController),
       _message_notification_router(messageNotificationRouter),
       _message_history_controller(messageHistoryController),
+      _attachment_controller(attachmentController),
       _websocket_url(config.websocketUrl()),
       _pages(new QStackedWidget(this)) {
     setObjectName(QStringLiteral("appWindow"));
@@ -106,6 +109,9 @@ AppWindow::AppWindow(const AppConfig& config,
                     if (_message_history_controller != nullptr) {
                         _message_history_controller->start(sessionId);
                     }
+                    if (_attachment_controller != nullptr) {
+                        _attachment_controller->start(sessionId);
+                    }
                     showPage(Page::Overview);
                     if (_realtime_controller != nullptr) {
                         _realtime_controller->connectToGateway(
@@ -135,6 +141,9 @@ AppWindow::AppWindow(const AppConfig& config,
                     }
                     if (_message_history_controller != nullptr) {
                         _message_history_controller->clear();
+                    }
+                    if (_attachment_controller != nullptr) {
+                        _attachment_controller->clear();
                     }
                     if (_auth_controller != nullptr) {
                         _auth_controller->invalidateSession(reason);
@@ -241,6 +250,7 @@ QWidget* AppWindow::createOverviewPage(const AppConfig& config) {
     _session_page = new SessionPage(
         _session_controller, _friend_controller, _profile_controller,
         _message_controller, _message_history_controller,
+        _attachment_controller,
         workspace_tabs);
     _friend_page = new FriendPage(_friend_controller, workspace_tabs);
     workspace_tabs->addTab(_session_page, QStringLiteral("会话"));

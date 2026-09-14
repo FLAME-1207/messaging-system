@@ -11,6 +11,7 @@ class QWidget;
 namespace im::qt {
 
 class AppConfig;
+class AttachmentController;
 class AuthController;
 class FriendController;
 class FriendNotificationRouter;
@@ -44,6 +45,7 @@ public:
               MessageController* messageController = nullptr,
               MessageNotificationRouter* messageNotificationRouter = nullptr,
               MessageHistoryController* messageHistoryController = nullptr,
+              AttachmentController* attachmentController = nullptr,
               QWidget* parent = nullptr);
 
     int pageCount() const;
@@ -73,6 +75,7 @@ private:
     MessageController* _message_controller;
     MessageNotificationRouter* _message_notification_router;
     MessageHistoryController* _message_history_controller;
+    AttachmentController* _attachment_controller;
     QUrl _websocket_url;
     QStackedWidget* _pages{};
     QLabel* _realtime_status_label{};

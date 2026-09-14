@@ -38,6 +38,10 @@ public:
     void selectSession(const QString& sessionId);
     void refreshRecent(const QString& sessionId);
     bool sendText(const QString& sessionId, QString text);
+    bool sendImage(const QString& sessionId, QByteArray content);
+    bool sendFile(const QString& sessionId,
+                  QString fileName,
+                  QByteArray content);
     bool applyIncoming(ChatMessage message);
     void markVisible(const QString& sessionId);
     void reconcileSessions();
@@ -62,7 +66,11 @@ private:
         SendState sendState = SendState::Idle;
         QString sendMessage;
         quint64 sendRevision = 0;
+        ChatMessageKind pendingKind = ChatMessageKind::Text;
         QString pendingText;
+        QString pendingFileName;
+        qint64 pendingFileSize = -1;
+        QByteArray pendingDigest;
         QSet<QString> pendingBaselineIds;
         int nextSyncAttempt = 0;
         int unknownUnread = 0;
@@ -86,6 +94,12 @@ private:
     void scheduleNextSync(const QString& sessionId, quint64 sendRevision);
     [[nodiscard]] bool containsPendingAuthoritative(
         const SessionEntry& entry) const;
+    static void beginPending(SessionEntry* entry,
+                             ChatMessageKind kind,
+                             QString text,
+                             QString fileName,
+                             const QByteArray& content);
+    [[nodiscard]] static QByteArray digest(const QByteArray& content);
     [[nodiscard]] static bool insertUnique(QList<ChatMessage>* messages,
                                            ChatMessage message);
     static void sortMessages(QList<ChatMessage>* messages);
