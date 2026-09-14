@@ -25,6 +25,8 @@ struct LocalAttachment {
                                       QString* errorMessage = nullptr);
 [[nodiscard]] QString safeSuggestedFileName(const QString& name,
                                             const QString& fallback);
+[[nodiscard]] QString suggestedImageFileName(const QString& name,
+                                             const QByteArray& content);
 [[nodiscard]] QString friendlyFileSize(qint64 bytes);
 [[nodiscard]] bool saveAttachmentAtomically(const QString& path,
                                             const QByteArray& content,

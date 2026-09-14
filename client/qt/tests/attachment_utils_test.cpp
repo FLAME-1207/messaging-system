@@ -102,9 +102,15 @@ void AttachmentUtilsTest::sanitizesSuggestedNamesAndFormatsSizes() {
     QCOMPARE(im::qt::safeSuggestedFileName(
                  QStringLiteral(".."), QStringLiteral("fallback")),
              QStringLiteral("fallback"));
+    QCOMPARE(im::qt::suggestedImageFileName(
+                 QStringLiteral("image-message"), PngBytes()),
+             QStringLiteral("image-message.png"));
+    QCOMPARE(im::qt::suggestedImageFileName(
+                 QStringLiteral("already.png"), PngBytes()),
+             QStringLiteral("already.png"));
     QCOMPARE(im::qt::friendlyFileSize(0), QStringLiteral("0 B"));
     QCOMPARE(im::qt::friendlyFileSize(1536), QStringLiteral("1.5 KiB"));
-} // sanitizesSuggestedNamesAndFormatsSizes：验证路径剥离、非法字符替换与展示大小
+} // sanitizesSuggestedNamesAndFormatsSizes：验证安全名称、图片后缀和展示大小
 
 } // namespace
 

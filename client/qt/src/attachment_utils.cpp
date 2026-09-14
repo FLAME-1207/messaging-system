@@ -170,6 +170,34 @@ QString safeSuggestedFileName(const QString& name, const QString& fallback) {
     return safe.left(kMaximumAttachmentFileNameLength);
 } // safeSuggestedFileName：移除路径和 Windows 非法字符并限制建议名称长度
 
+QString suggestedImageFileName(const QString& name,
+                               const QByteArray& content) {
+    QString safe = safeSuggestedFileName(name, QStringLiteral("image"));
+    if (!QFileInfo(safe).suffix().isEmpty()) {
+        return safe;
+    }
+    QBuffer buffer;
+    buffer.setData(content);
+    if (!buffer.open(QIODevice::ReadOnly)) {
+        return safe;
+    }
+    QImageReader reader(&buffer);
+    reader.setDecideFormatFromContent(true);
+    QByteArray format = reader.format().toLower();
+    if (format == QByteArrayLiteral("jpeg")) {
+        format = QByteArrayLiteral("jpg");
+    }
+    if (format.isEmpty()
+        || !QRegularExpression(QStringLiteral("^[a-z0-9]+$"))
+                .match(QString::fromLatin1(format)).hasMatch()) {
+        return safe;
+    }
+    const int maximum_base_length = kMaximumAttachmentFileNameLength
+        - format.size() - 1;
+    return QStringLiteral("%1.%2")
+        .arg(safe.left(maximum_base_length), QString::fromLatin1(format));
+} // suggestedImageFileName：按图片真实格式为无扩展名的安全建议名称补充后缀
+
 QString friendlyFileSize(qint64 bytes) {
     if (bytes < 1024) {
         return QStringLiteral("%1 B").arg(bytes);

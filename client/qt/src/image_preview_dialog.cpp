@@ -21,8 +21,7 @@ ImagePreviewDialog::ImagePreviewDialog(QByteArray content,
                                        QWidget* parent)
     : QDialog(parent),
       _content(std::move(content)),
-      _suggested_name(safeSuggestedFileName(
-          suggestedName, QStringLiteral("image"))),
+      _suggested_name(suggestedImageFileName(suggestedName, _content)),
       _image_label(new QLabel(this)),
       _status_label(new QLabel(this)),
       _save_button(new QPushButton(QStringLiteral("另存原图"), this)) {
