@@ -82,7 +82,8 @@ QWidget#sessionPage {
 
 QLabel#sessionPageTitle,
 QLabel#sessionDetailTitle,
-QLabel#dialogTitle {
+QLabel#dialogTitle,
+QLabel#messageHistoryTitle {
     color: #14213d;
     font-size: 24px;
     font-weight: 700;
@@ -105,6 +106,7 @@ QFrame#sessionDetail {
 
 QListView#chatSessionList,
 QListView#messageList,
+QListView#messageHistoryResult,
 QListWidget#sessionMemberList,
 QListWidget#groupMemberList {
     color: #18212f;
@@ -116,6 +118,11 @@ QListWidget#groupMemberList {
 }
 
 QListView#messageList {
+    padding: 6px;
+    background: #eef3f8;
+}
+
+QListView#messageHistoryResult {
     padding: 6px;
     background: #eef3f8;
 }
@@ -166,6 +173,9 @@ QPushButton#sessionRetryButton,
 QPushButton#createGroupEntryButton,
 QPushButton#sessionMemberRetryButton,
 QPushButton#sessionMemberButton,
+QPushButton#messageHistoryEntryButton,
+QPushButton#messageHistoryQueryButton,
+QPushButton#messageHistoryRetryButton,
 QPushButton#messageSendButton,
 QPushButton#groupCreateButton {
     min-height: 36px;
@@ -178,6 +188,9 @@ QPushButton#groupCreateButton {
 }
 
 QPushButton#createGroupEntryButton:disabled,
+QPushButton#messageHistoryEntryButton:disabled,
+QPushButton#messageHistoryQueryButton:disabled,
+QPushButton#messageHistoryRetryButton:disabled,
 QPushButton#messageSendButton:disabled,
 QPushButton#groupCreateButton:disabled {
     background: #91a4b8;
@@ -195,6 +208,7 @@ QPushButton#groupCancelButton {
 QLabel#sessionListStatus,
 QLabel#sessionMemberStatus,
 QLabel#messageStatus,
+QLabel#messageHistoryStatus,
 QLabel#groupCreateStatus {
     color: #52657a;
     min-height: 22px;
@@ -203,6 +217,7 @@ QLabel#groupCreateStatus {
 QLabel#sessionListStatus[error="true"],
 QLabel#sessionMemberStatus[error="true"],
 QLabel#messageStatus[error="true"],
+QLabel#messageHistoryStatus[error="true"],
 QLabel#groupCreateStatus[error="true"] {
     color: #b42318;
 }
@@ -219,6 +234,27 @@ QDialog#createGroupDialog {
     background: #f4f6f8;
     font-family: "Microsoft YaHei UI";
     font-size: 14px;
+}
+
+QDialog#messageHistoryDialog {
+    color: #18212f;
+    background: #f4f6f8;
+    font-family: "Microsoft YaHei UI";
+    font-size: 14px;
+}
+
+QDialog#messageHistoryDialog QRadioButton,
+QDialog#messageHistoryDialog QLabel {
+    color: #52657a;
+}
+
+QDialog#messageHistoryDialog QDateTimeEdit {
+    min-height: 36px;
+    padding: 0 10px;
+    color: #18212f;
+    background: #ffffff;
+    border: 1px solid #c9d2df;
+    border-radius: 6px;
 }
 
 QDialog#userDetailDialog QLabel { color: #18212f; }

@@ -1,5 +1,6 @@
 #include "im/qt/friend_controller.h"
 #include "im/qt/message_controller.h"
+#include "im/qt/message_history_controller.h"
 #include "im/qt/message_item_delegate.h"
 #include "im/qt/message_list_model.h"
 #include "im/qt/profile_controller.h"
@@ -8,6 +9,7 @@
 
 #include <QApplication>
 #include <QImage>
+#include <QDialog>
 #include <QListView>
 #include <QPainter>
 #include <QPalette>
@@ -40,6 +42,12 @@ public:
                      im::qt::RecentMessagesCallback callback) override {
         _recent = std::move(callback);
     } // fetchRecent：保留界面测试最近消息回调
+    void fetchHistory(QString, QString, qint64, qint64,
+                      im::qt::MessageQueryCallback) override {
+    } // fetchHistory：文字界面测试不执行历史查询
+    void searchMessages(QString, QString, QString,
+                        im::qt::MessageQueryCallback) override {
+    } // searchMessages：文字界面测试不执行关键词搜索
     void sendText(QString, QString, QString text,
                   im::qt::SendTextCallback callback) override {
         _sent = std::move(text);
@@ -104,6 +112,7 @@ void MessageUiTest::exposesChatWorkspaceAndSubmitsWithEnter() {
     NullProfileService profile_service;
     im::qt::SessionController sessions(&session_service);
     im::qt::MessageController messages(&message_service, &sessions, {0});
+    im::qt::MessageHistoryController history(&message_service);
     im::qt::FriendController friends(&friend_service);
     im::qt::ProfileController profile(&profile_service);
     sessions.start(QStringLiteral("account"));
@@ -114,17 +123,23 @@ void MessageUiTest::exposesChatWorkspaceAndSubmitsWithEnter() {
     list.sessions.push_back(chat);
     session_service._callback(std::move(list));
     messages.start(QStringLiteral("sid"));
+    history.start(QStringLiteral("sid"));
     messages.setCurrentUserId(QStringLiteral("self"));
-    im::qt::SessionPage page(&sessions, &friends, &profile, &messages);
+    im::qt::SessionPage page(
+        &sessions, &friends, &profile, &messages, &history);
     page.show();
     QCoreApplication::processEvents();
 
     auto* view = page.findChild<QListView*>(QStringLiteral("messageList"));
     auto* editor = page.findChild<QTextEdit*>(QStringLiteral("messageComposer"));
     auto* send = page.findChild<QPushButton*>(QStringLiteral("messageSendButton"));
+    auto* history_button = page.findChild<QPushButton*>(
+        QStringLiteral("messageHistoryEntryButton"));
     QVERIFY(view != nullptr);
     QVERIFY(editor != nullptr);
     QVERIFY(send != nullptr);
+    QVERIFY(history_button != nullptr);
+    QVERIFY(history_button->isEnabled());
     QVERIFY(qobject_cast<im::qt::MessageListModel*>(view->model()) != nullptr);
     im::qt::RecentMessagesResult recent;
     message_service._recent(std::move(recent));
@@ -133,6 +148,13 @@ void MessageUiTest::exposesChatWorkspaceAndSubmitsWithEnter() {
     QTest::keyClick(editor, Qt::Key_Return);
     QCOMPARE(message_service._sent, QStringLiteral("你好"));
     QVERIFY(!send->isEnabled());
+    QTest::mouseClick(history_button, Qt::LeftButton);
+    auto* history_dialog = page.findChild<QDialog*>(
+        QStringLiteral("messageHistoryDialog"));
+    QVERIFY(history_dialog != nullptr);
+    QVERIFY(history_dialog->isVisible());
+    QVERIFY(!history_dialog->isModal());
+    history_dialog->close();
 } // exposesChatWorkspaceAndSubmitsWithEnter：验证聊天控件、消息模型和 Enter 串行发送
 
 void MessageUiTest::rendersGreenBubblesWithBlackTextUnderDarkPalette() {

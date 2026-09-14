@@ -23,7 +23,7 @@ QVariant MessageListModel::data(const QModelIndex& index, int role) const {
     switch (role) {
     case Qt::DisplayRole:
     case TextRole:
-        return message.text;
+        return message.previewText();
     case Qt::ToolTipRole:
         return QStringLiteral("%1 · %2")
             .arg(message.senderName,

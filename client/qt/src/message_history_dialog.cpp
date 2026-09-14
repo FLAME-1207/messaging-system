@@ -1,0 +1,198 @@
+#include "im/qt/message_history_dialog.h"
+
+#include "im/qt/message_history_controller.h"
+#include "im/qt/message_item_delegate.h"
+#include "im/qt/message_list_model.h"
+
+#include <QAbstractItemView>
+#include <QCloseEvent>
+#include <QDateTime>
+#include <QDateTimeEdit>
+#include <QFormLayout>
+#include <QHBoxLayout>
+#include <QLabel>
+#include <QLineEdit>
+#include <QListView>
+#include <QPushButton>
+#include <QRadioButton>
+#include <QStackedWidget>
+#include <QStyle>
+#include <QVBoxLayout>
+#include <QWidget>
+
+#include <utility>
+
+namespace im::qt {
+
+MessageHistoryDialog::MessageHistoryDialog(
+    MessageHistoryController* controller,
+    QString chatSessionId,
+    QString chatTitle,
+    QWidget* parent)
+    : QDialog(parent),
+      _controller(controller),
+      _chat_session_id(std::move(chatSessionId)),
+      _status_label(new QLabel(this)),
+      _keyword_mode(new QRadioButton(QStringLiteral("关键词"), this)),
+      _hour_mode(new QRadioButton(QStringLiteral("时间范围"), this)),
+      _forms(new QStackedWidget(this)),
+      _keyword_edit(new QLineEdit(this)),
+      _start_hour_edit(new QDateTimeEdit(this)),
+      _end_hour_edit(new QDateTimeEdit(this)),
+      _result_view(new QListView(this)),
+      _result_model(new MessageListModel(this)),
+      _query_button(new QPushButton(QStringLiteral("查询"), this)),
+      _retry_button(new QPushButton(QStringLiteral("重试"), this)) {
+    setObjectName(QStringLiteral("messageHistoryDialog"));
+    setWindowTitle(QStringLiteral("查找消息"));
+    setModal(false);
+    setWindowModality(Qt::NonModal);
+    resize(680, 700);
+    setMinimumSize(560, 560);
+
+    auto* root = new QVBoxLayout(this);
+    root->setContentsMargins(22, 20, 22, 20);
+    root->setSpacing(12);
+    auto* title = new QLabel(
+        QStringLiteral("%1 · 历史消息").arg(chatTitle), this);
+    title->setObjectName(QStringLiteral("messageHistoryTitle"));
+    root->addWidget(title);
+
+    auto* modes = new QHBoxLayout;
+    _keyword_mode->setObjectName(QStringLiteral("historyKeywordMode"));
+    _hour_mode->setObjectName(QStringLiteral("historyHourMode"));
+    _keyword_mode->setChecked(true);
+    modes->addWidget(_keyword_mode);
+    modes->addWidget(_hour_mode);
+    modes->addStretch();
+    root->addLayout(modes);
+
+    auto* keyword_page = new QWidget(_forms);
+    auto* keyword_layout = new QVBoxLayout(keyword_page);
+    keyword_layout->setContentsMargins(0, 0, 0, 0);
+    _keyword_edit->setObjectName(QStringLiteral("historyKeywordEdit"));
+    _keyword_edit->setPlaceholderText(QStringLiteral("输入文字消息关键词"));
+    keyword_layout->addWidget(_keyword_edit);
+    _forms->addWidget(keyword_page);
+
+    auto* hour_page = new QWidget(_forms);
+    auto* hour_layout = new QFormLayout(hour_page);
+    hour_layout->setContentsMargins(0, 0, 0, 0);
+    _start_hour_edit->setObjectName(QStringLiteral("historyStartHourEdit"));
+    _end_hour_edit->setObjectName(QStringLiteral("historyEndHourEdit"));
+    for (auto* editor : {_start_hour_edit, _end_hour_edit}) {
+        editor->setDisplayFormat(QStringLiteral("yyyy-MM-dd HH '时'"));
+        editor->setCalendarPopup(true);
+    }
+    QDateTime end_hour = QDateTime::currentDateTime();
+    end_hour.setTime(QTime(end_hour.time().hour(), 0, 0));
+    _end_hour_edit->setDateTime(end_hour);
+    _start_hour_edit->setDateTime(end_hour.addSecs(-23 * 60 * 60));
+    hour_layout->addRow(QStringLiteral("开始小时"), _start_hour_edit);
+    hour_layout->addRow(QStringLiteral("结束小时"), _end_hour_edit);
+    _forms->addWidget(hour_page);
+    root->addWidget(_forms);
+
+    _status_label->setObjectName(QStringLiteral("messageHistoryStatus"));
+    _status_label->setWordWrap(true);
+    root->addWidget(_status_label);
+    _result_view->setObjectName(QStringLiteral("messageHistoryResult"));
+    _result_view->setModel(_result_model);
+    _result_view->setItemDelegate(new MessageItemDelegate(_result_view));
+    _result_view->setSelectionMode(QAbstractItemView::NoSelection);
+    _result_view->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    _result_view->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
+    root->addWidget(_result_view, 1);
+
+    auto* actions = new QHBoxLayout;
+    _retry_button->setObjectName(QStringLiteral("messageHistoryRetryButton"));
+    _query_button->setObjectName(QStringLiteral("messageHistoryQueryButton"));
+    actions->addStretch();
+    actions->addWidget(_retry_button);
+    actions->addWidget(_query_button);
+    root->addLayout(actions);
+
+    connect(_keyword_mode, &QRadioButton::toggled,
+            this, &MessageHistoryDialog::refreshMode);
+    connect(_query_button, &QPushButton::clicked,
+            this, &MessageHistoryDialog::submitQuery);
+    connect(_retry_button, &QPushButton::clicked, this, [this]() {
+        if (_controller != nullptr) {
+            _controller->retry();
+        }
+    });
+    connect(_keyword_edit, &QLineEdit::returnPressed,
+            this, &MessageHistoryDialog::submitQuery);
+    if (_controller != nullptr) {
+        connect(_controller, &MessageHistoryController::stateChanged,
+                this, &MessageHistoryDialog::refreshState);
+        _controller->bindSession(_chat_session_id, std::move(chatTitle));
+    }
+    refreshMode();
+    refreshState();
+} // MessageHistoryDialog：创建按关键词或自然小时查询的非模态独立结果窗口
+
+const QString& MessageHistoryDialog::boundChatSessionId() const {
+    return _chat_session_id;
+} // boundChatSessionId：返回窗口打开时绑定且不会随主界面漂移的会话 ID
+
+void MessageHistoryDialog::closeEvent(QCloseEvent* event) {
+    if (_closing) {
+        QDialog::closeEvent(event);
+        return;
+    }
+    _closing = true;
+    if (_controller != nullptr) {
+        _controller->releaseSession(_chat_session_id);
+    }
+    QDialog::closeEvent(event);
+} // closeEvent：关闭窗口时作废本会话仍在途的查询回调
+
+void MessageHistoryDialog::refreshMode() {
+    _forms->setCurrentIndex(_keyword_mode->isChecked() ? 0 : 1);
+    _keyword_edit->setEnabled(_keyword_mode->isChecked());
+    _start_hour_edit->setEnabled(_hour_mode->isChecked());
+    _end_hour_edit->setEnabled(_hour_mode->isChecked());
+} // refreshMode：在关键词输入与自然小时范围表单之间切换
+
+void MessageHistoryDialog::refreshState() {
+    if (_controller == nullptr
+        || _controller->chatSessionId() != _chat_session_id) {
+        _result_model->setMessages({}, {});
+        _status_label->setText(QStringLiteral("历史消息服务尚未就绪"));
+        _query_button->setEnabled(false);
+        _retry_button->hide();
+        if (!_closing && _controller != nullptr
+            && !_chat_session_id.isEmpty()) {
+            close();
+        }
+        return;
+    }
+    _status_label->setText(_controller->stateMessage());
+    const bool failed = _controller->state()
+        == MessageHistoryController::State::Failed;
+    _status_label->setProperty("error", failed);
+    _status_label->style()->unpolish(_status_label);
+    _status_label->style()->polish(_status_label);
+    _result_model->setMessages(_controller->messages(),
+                               _controller->currentUserId());
+    const bool loading = _controller->state()
+        == MessageHistoryController::State::Loading;
+    _query_button->setEnabled(!loading);
+    _retry_button->setVisible(failed && _controller->canRetry());
+    _retry_button->setEnabled(!loading);
+} // refreshState：映射独立查询状态、结果、失败样式与重试入口
+
+void MessageHistoryDialog::submitQuery() {
+    if (_controller == nullptr) {
+        return;
+    }
+    if (_keyword_mode->isChecked()) {
+        _controller->searchKeyword(_keyword_edit->text());
+    } else {
+        _controller->searchHours(_start_hour_edit->dateTime(),
+                                 _end_hour_edit->dateTime());
+    }
+} // submitQuery：把当前模式的输入交给历史查询控制器验证并提交
+
+} // namespace im::qt

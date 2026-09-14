@@ -14,6 +14,15 @@ public:
                      QString chatSessionId,
                      int count,
                      RecentMessagesCallback callback) override;
+    void fetchHistory(QString sessionId,
+                      QString chatSessionId,
+                      qint64 startTime,
+                      qint64 endTime,
+                      MessageQueryCallback callback) override;
+    void searchMessages(QString sessionId,
+                        QString chatSessionId,
+                        QString keyword,
+                        MessageQueryCallback callback) override;
     void sendText(QString sessionId,
                   QString chatSessionId,
                   QString text,

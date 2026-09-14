@@ -58,11 +58,26 @@ bite_im::MessageInfo Text(QString id, QString chat, QString body) {
     return message;
 } // Text：构造完整权威文字消息
 
+bite_im::MessageInfo Image(QString id, QString chat) {
+    auto message = Text(std::move(id), std::move(chat), QStringLiteral("占位"));
+    bite_im::ImageMessageInfo image;
+    image.setFileId(QStringLiteral("file-id"));
+    image.setImageContent(QByteArrayLiteral("image"));
+    bite_im::MessageContent content;
+    content.setMessageType(bite_im::MessageTypeGadget::MessageType::IMAGE);
+    content.setImageMessage(std::move(image));
+    message.setMessage(std::move(content));
+    return message;
+} // Image：构造协议合法但不应出现在关键词搜索中的图片消息
+
 class MessageApiTest final : public QObject {
     Q_OBJECT
 
 private slots:
     void fetchesRecentAndMapsText();
+    void fetchesHistoryWithExactClosedInterval();
+    void searchesMessagesAndPreservesResponseOrder();
+    void rejectsNonTextKeywordSearchResponse();
     void rejectsDuplicateAndCrossSessionMessages();
     void sendsExactTextOneof();
 };
@@ -92,6 +107,86 @@ void MessageApiTest::fetchesRecentAndMapsText() {
     QCOMPARE(request.msgCount(), 50);
     QVERIFY(!request.hasUserId());
 } // fetchesRecentAndMapsText：验证最近消息路由、数量和严格文字映射
+
+void MessageApiTest::fetchesHistoryWithExactClosedInterval() {
+    bite_im::GetHistoryMsgRsp response;
+    response.setRequestId(QStringLiteral("message-request"));
+    response.setSuccess(true);
+    response.setMsgList({Text(QStringLiteral("m1"), QStringLiteral("chat"),
+                              QStringLiteral("历史"))});
+    FakeHttpTransport transport;
+    transport.setResult({{}, Serialize(response), 200});
+    auto client = Client(&transport);
+    im::qt::MessageApi api(&client);
+    im::qt::MessageQueryResult received;
+    api.fetchHistory(QStringLiteral("sid"), QStringLiteral("chat"),
+                     3600, 7199,
+                     [&received](auto result) { received = std::move(result); });
+
+    QVERIFY(received.isOk());
+    QCOMPARE(received.messages.size(), 1);
+    QCOMPARE(transport._request.url.path(),
+             QStringLiteral("/service/message_storage/get_history"));
+    bite_im::GetHistoryMsgReq request;
+    QProtobufSerializer serializer;
+    QVERIFY(request.deserialize(&serializer, transport._request.body));
+    QCOMPARE(request.startTime(), 3600);
+    QCOMPARE(request.overTime(), 7199);
+    QVERIFY(request.hasSessionId());
+    QVERIFY(!request.hasUserId());
+} // fetchesHistoryWithExactClosedInterval：验证历史路由原样携带客户端规范化后的闭区间秒数
+
+void MessageApiTest::searchesMessagesAndPreservesResponseOrder() {
+    bite_im::MsgSearchRsp response;
+    response.setRequestId(QStringLiteral("message-request"));
+    response.setSuccess(true);
+    response.setMsgList({
+        Text(QStringLiteral("relevant"), QStringLiteral("chat"),
+             QStringLiteral("更相关")),
+        Text(QStringLiteral("older"), QStringLiteral("chat"),
+             QStringLiteral("较早"))});
+    FakeHttpTransport transport;
+    transport.setResult({{}, Serialize(response), 200});
+    auto client = Client(&transport);
+    im::qt::MessageApi api(&client);
+    im::qt::MessageQueryResult received;
+    api.searchMessages(QStringLiteral("sid"), QStringLiteral("chat"),
+                       QStringLiteral("  课程  "),
+                       [&received](auto result) { received = std::move(result); });
+
+    QVERIFY(received.isOk());
+    QCOMPARE(received.messages.size(), 2);
+    QCOMPARE(received.messages.at(0).messageId, QStringLiteral("relevant"));
+    QCOMPARE(received.messages.at(1).messageId, QStringLiteral("older"));
+    QCOMPARE(transport._request.url.path(),
+             QStringLiteral("/service/message_storage/search_history"));
+    bite_im::MsgSearchReq request;
+    QProtobufSerializer serializer;
+    QVERIFY(request.deserialize(&serializer, transport._request.body));
+    QCOMPARE(request.searchKey(), QStringLiteral("课程"));
+    QVERIFY(request.hasSessionId());
+    QVERIFY(!request.hasUserId());
+} // searchesMessagesAndPreservesResponseOrder：验证关键词规范化、路由和服务端相关性顺序不被重排
+
+void MessageApiTest::rejectsNonTextKeywordSearchResponse() {
+    bite_im::MsgSearchRsp response;
+    response.setRequestId(QStringLiteral("message-request"));
+    response.setSuccess(true);
+    response.setMsgList({Image(QStringLiteral("image"),
+                               QStringLiteral("chat"))});
+    FakeHttpTransport transport;
+    transport.setResult({{}, Serialize(response), 200});
+    auto client = Client(&transport);
+    im::qt::MessageApi api(&client);
+    im::qt::MessageQueryResult received;
+    api.searchMessages(QStringLiteral("sid"), QStringLiteral("chat"),
+                       QStringLiteral("关键词"),
+                       [&received](auto result) { received = std::move(result); });
+
+    QCOMPARE(received.error.code,
+             im::qt::ClientErrorCode::MalformedProtobuf);
+    QVERIFY(received.messages.isEmpty());
+} // rejectsNonTextKeywordSearchResponse：验证关键词响应混入非文字消息时整批安全失败
 
 void MessageApiTest::rejectsDuplicateAndCrossSessionMessages() {
     FakeHttpTransport transport;

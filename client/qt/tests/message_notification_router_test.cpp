@@ -27,6 +27,12 @@ public:
     void fetchRecent(QString, QString, int,
                      im::qt::RecentMessagesCallback) override {
     } // fetchRecent：通知路由测试不完成最近消息请求
+    void fetchHistory(QString, QString, qint64, qint64,
+                      im::qt::MessageQueryCallback) override {
+    } // fetchHistory：通知路由测试不执行历史查询
+    void searchMessages(QString, QString, QString,
+                        im::qt::MessageQueryCallback) override {
+    } // searchMessages：通知路由测试不执行关键词搜索
     void sendText(QString, QString, QString,
                   im::qt::SendTextCallback) override {
     } // sendText：通知路由测试不发送文字

@@ -38,6 +38,15 @@ struct RecentMessagesResult {
     } // isOk：判断最近消息请求是否成功
 };
 
+struct MessageQueryResult {
+    ClientError error;
+    QList<ChatMessage> messages;
+
+    [[nodiscard]] bool isOk() const {
+        return error.isOk();
+    } // isOk：判断历史或关键词消息查询是否成功
+};
+
 struct SendTextResult {
     ClientError error;
 
@@ -47,6 +56,7 @@ struct SendTextResult {
 };
 
 using RecentMessagesCallback = std::function<void(RecentMessagesResult)>;
+using MessageQueryCallback = std::function<void(MessageQueryResult)>;
 using SendTextCallback = std::function<void(SendTextResult)>;
 
 class MessageService {
@@ -57,6 +67,15 @@ public:
                              QString chatSessionId,
                              int count,
                              RecentMessagesCallback callback) = 0;
+    virtual void fetchHistory(QString sessionId,
+                              QString chatSessionId,
+                              qint64 startTime,
+                              qint64 endTime,
+                              MessageQueryCallback callback) = 0;
+    virtual void searchMessages(QString sessionId,
+                                QString chatSessionId,
+                                QString keyword,
+                                MessageQueryCallback callback) = 0;
     virtual void sendText(QString sessionId,
                           QString chatSessionId,
                           QString text,

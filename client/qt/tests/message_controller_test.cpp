@@ -32,6 +32,12 @@ public:
         _counts.push_back(count);
         _recent.push_back(std::move(callback));
     } // fetchRecent：记录会话与数量并保留最近消息回调
+    void fetchHistory(QString, QString, qint64, qint64,
+                      im::qt::MessageQueryCallback) override {
+    } // fetchHistory：实时消息控制器测试不执行历史查询
+    void searchMessages(QString, QString, QString,
+                        im::qt::MessageQueryCallback) override {
+    } // searchMessages：实时消息控制器测试不执行关键词搜索
     void sendText(QString, QString chatSessionId, QString text,
                   im::qt::SendTextCallback callback) override {
         _send_chats.push_back(std::move(chatSessionId));

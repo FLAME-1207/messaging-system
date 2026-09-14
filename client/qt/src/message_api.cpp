@@ -14,18 +14,22 @@ namespace im::qt {
 namespace {
 
 template <typename Result>
-Result InvalidClientResult() {
+Result InvalidClientResult(QString message =
+                               QStringLiteral("消息 API 未正确初始化")) {
     Result result;
     result.error.code = ClientErrorCode::InvalidRequest;
-    result.error.message = QStringLiteral("消息 API 未正确初始化");
+    result.error.message = std::move(message);
     return result;
 } // InvalidClientResult：构造协议客户端缺失时的消息错误
 
-RecentMessagesResult MapRecent(
+template <typename Result>
+Result MapMessages(
     ClientError error,
     const QList<bite_im::MessageInfo>& source,
-    const QString& requestedSessionId) {
-    RecentMessagesResult result;
+    const QString& requestedSessionId,
+    const QString& operationName,
+    bool textOnly = false) {
+    Result result;
     result.error = std::move(error);
     if (!result.isOk()) {
         return result;
@@ -34,23 +38,26 @@ RecentMessagesResult MapRecent(
     for (const auto& info : source) {
         ChatMessage message;
         QString mapping_error;
-        if (!mapMessageInfo(info, &message, &mapping_error)
-            || message.sessionId != requestedSessionId
-            || message_ids.contains(message.messageId)) {
+        const bool mapped = mapMessageInfo(info, &message, &mapping_error);
+        if (!mapped || message.sessionId != requestedSessionId
+            || message_ids.contains(message.messageId)
+            || (textOnly && message.kind != ChatMessageKind::Text)) {
             result.messages.clear();
             result.error.code = ClientErrorCode::MalformedProtobuf;
-            result.error.message = message_ids.contains(message.messageId)
-                ? QStringLiteral("最近消息响应包含重复消息 ID")
+            result.error.message = !mapped
+                ? mapping_error
+                : message_ids.contains(message.messageId)
+                ? QStringLiteral("%1响应包含重复消息 ID").arg(operationName)
                 : message.sessionId != requestedSessionId
-                    ? QStringLiteral("最近消息响应混入其他会话")
-                    : mapping_error;
+                    ? QStringLiteral("%1响应混入其他会话").arg(operationName)
+                    : QStringLiteral("%1响应包含非文字消息").arg(operationName);
             return result;
         }
         message_ids.insert(message.messageId);
         result.messages.push_back(std::move(message));
     }
     return result;
-} // MapRecent：严格映射最近消息并拒绝重复 ID 与跨会话数据
+} // MapMessages：严格映射消息列表并拒绝重复 ID 与跨会话数据
 
 } // namespace
 
@@ -79,11 +86,70 @@ void MessageApi::fetchRecent(QString sessionId,
         QStringLiteral("/service/message_storage/get_recent"),
         std::move(request),
         [callback = std::move(callback), requested_session_id](auto result) mutable {
-            callback(MapRecent(std::move(result.error),
-                               result.response.msgList(),
-                               requested_session_id));
+            callback(MapMessages<RecentMessagesResult>(
+                std::move(result.error), result.response.msgList(),
+                requested_session_id, QStringLiteral("最近消息")));
         });
 } // fetchRecent：携带 Session 获取并严格校验指定会话最近消息
+
+void MessageApi::fetchHistory(QString sessionId,
+                              QString chatSessionId,
+                              qint64 startTime,
+                              qint64 endTime,
+                              MessageQueryCallback callback) {
+    if (!callback) {
+        return;
+    }
+    if (_client == nullptr || sessionId.isEmpty() || chatSessionId.isEmpty()
+        || startTime < 0 || endTime < startTime) {
+        callback(InvalidClientResult<MessageQueryResult>(
+            QStringLiteral("历史消息请求参数无效")));
+        return;
+    }
+    const QString requested_session_id = chatSessionId;
+    bite_im::GetHistoryMsgReq request;
+    request.setSessionId(std::move(sessionId));
+    request.setChatSessionId(std::move(chatSessionId));
+    request.setStartTime(startTime);
+    request.setOverTime(endTime);
+    _client->post<bite_im::GetHistoryMsgReq, bite_im::GetHistoryMsgRsp>(
+        QStringLiteral("/service/message_storage/get_history"),
+        std::move(request),
+        [callback = std::move(callback), requested_session_id](auto result) mutable {
+            callback(MapMessages<MessageQueryResult>(
+                std::move(result.error), result.response.msgList(),
+                requested_session_id, QStringLiteral("历史消息")));
+        });
+} // fetchHistory：按秒级闭区间查询并严格映射指定会话历史消息
+
+void MessageApi::searchMessages(QString sessionId,
+                                QString chatSessionId,
+                                QString keyword,
+                                MessageQueryCallback callback) {
+    if (!callback) {
+        return;
+    }
+    keyword = keyword.trimmed();
+    if (_client == nullptr || sessionId.isEmpty() || chatSessionId.isEmpty()
+        || keyword.isEmpty()) {
+        callback(InvalidClientResult<MessageQueryResult>(
+            QStringLiteral("消息搜索请求参数无效")));
+        return;
+    }
+    const QString requested_session_id = chatSessionId;
+    bite_im::MsgSearchReq request;
+    request.setSessionId(std::move(sessionId));
+    request.setChatSessionId(std::move(chatSessionId));
+    request.setSearchKey(std::move(keyword));
+    _client->post<bite_im::MsgSearchReq, bite_im::MsgSearchRsp>(
+        QStringLiteral("/service/message_storage/search_history"),
+        std::move(request),
+        [callback = std::move(callback), requested_session_id](auto result) mutable {
+            callback(MapMessages<MessageQueryResult>(
+                std::move(result.error), result.response.msgList(),
+                requested_session_id, QStringLiteral("消息搜索"), true));
+        });
+} // searchMessages：按关键词搜索并保持消息存储服务的相关性返回顺序
 
 void MessageApi::sendText(QString sessionId,
                           QString chatSessionId,

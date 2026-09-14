@@ -7,6 +7,7 @@
 #include "im/qt/friend_notification_router.h"
 #include "im/qt/friend_page.h"
 #include "im/qt/message_controller.h"
+#include "im/qt/message_history_controller.h"
 #include "im/qt/message_notification_router.h"
 #include "im/qt/profile_controller.h"
 #include "im/qt/profile_edit_dialog.h"
@@ -62,6 +63,7 @@ AppWindow::AppWindow(const AppConfig& config,
                      SessionNotificationRouter* sessionNotificationRouter,
                      MessageController* messageController,
                      MessageNotificationRouter* messageNotificationRouter,
+                     MessageHistoryController* messageHistoryController,
                      QWidget* parent)
     : QMainWindow(parent),
       _auth_controller(authController),
@@ -73,6 +75,7 @@ AppWindow::AppWindow(const AppConfig& config,
       _session_notification_router(sessionNotificationRouter),
       _message_controller(messageController),
       _message_notification_router(messageNotificationRouter),
+      _message_history_controller(messageHistoryController),
       _websocket_url(config.websocketUrl()),
       _pages(new QStackedWidget(this)) {
     setObjectName(QStringLiteral("appWindow"));
@@ -100,6 +103,9 @@ AppWindow::AppWindow(const AppConfig& config,
                     if (_message_controller != nullptr) {
                         _message_controller->start(sessionId);
                     }
+                    if (_message_history_controller != nullptr) {
+                        _message_history_controller->start(sessionId);
+                    }
                     showPage(Page::Overview);
                     if (_realtime_controller != nullptr) {
                         _realtime_controller->connectToGateway(
@@ -126,6 +132,9 @@ AppWindow::AppWindow(const AppConfig& config,
                     }
                     if (_message_controller != nullptr) {
                         _message_controller->clear();
+                    }
+                    if (_message_history_controller != nullptr) {
+                        _message_history_controller->clear();
                     }
                     if (_auth_controller != nullptr) {
                         _auth_controller->invalidateSession(reason);
@@ -231,7 +240,7 @@ QWidget* AppWindow::createOverviewPage(const AppConfig& config) {
     workspace_tabs->setObjectName(QStringLiteral("workspaceTabs"));
     _session_page = new SessionPage(
         _session_controller, _friend_controller, _profile_controller,
-        _message_controller,
+        _message_controller, _message_history_controller,
         workspace_tabs);
     _friend_page = new FriendPage(_friend_controller, workspace_tabs);
     workspace_tabs->addTab(_session_page, QStringLiteral("会话"));
@@ -383,6 +392,10 @@ void AppWindow::refreshProfile() {
     _profile_phone_label->setToolTip(ready ? profile.phone : QString{});
     if (_message_controller != nullptr) {
         _message_controller->setCurrentUserId(
+            ready ? profile.userId : QString{});
+    }
+    if (_message_history_controller != nullptr) {
+        _message_history_controller->setCurrentUserId(
             ready ? profile.userId : QString{});
     }
 

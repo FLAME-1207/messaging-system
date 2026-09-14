@@ -42,6 +42,8 @@ add_library(im_qt_client_core STATIC
     include/im/qt/http_transport.h
     include/im/qt/message_api.h
     include/im/qt/message_controller.h
+    include/im/qt/message_history_controller.h
+    include/im/qt/message_history_dialog.h
     include/im/qt/message_item_delegate.h
     include/im/qt/message_list_model.h
     include/im/qt/message_notification_router.h
@@ -77,6 +79,8 @@ add_library(im_qt_client_core STATIC
     src/friend_search_dialog.cpp
     src/message_api.cpp
     src/message_controller.cpp
+    src/message_history_controller.cpp
+    src/message_history_dialog.cpp
     src/message_item_delegate.cpp
     src/message_list_model.cpp
     src/message_notification_router.cpp
@@ -151,6 +155,9 @@ if(BUILD_TESTING)
     target_sources(im_qt_session_ui_test PRIVATE resources/client.qrc)
     add_im_qt_test(im_qt_message_api_test tests/message_api_test.cpp)
     add_im_qt_test(im_qt_message_controller_test tests/message_controller_test.cpp)
+    add_im_qt_test(im_qt_message_history_controller_test tests/message_history_controller_test.cpp)
+    add_im_qt_test(im_qt_message_history_ui_test tests/message_history_ui_test.cpp)
+    target_sources(im_qt_message_history_ui_test PRIVATE resources/client.qrc)
     add_im_qt_test(im_qt_message_notification_router_test tests/message_notification_router_test.cpp)
     add_im_qt_test(im_qt_message_model_test tests/message_model_test.cpp)
     add_im_qt_test(im_qt_message_ui_test tests/message_ui_test.cpp)

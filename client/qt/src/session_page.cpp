@@ -4,6 +4,8 @@
 #include "im/qt/create_group_dialog.h"
 #include "im/qt/friend_controller.h"
 #include "im/qt/message_controller.h"
+#include "im/qt/message_history_controller.h"
+#include "im/qt/message_history_dialog.h"
 #include "im/qt/message_item_delegate.h"
 #include "im/qt/message_list_model.h"
 #include "im/qt/profile_controller.h"
@@ -43,12 +45,14 @@ SessionPage::SessionPage(SessionController* controller,
                          FriendController* friendController,
                          ProfileController* profileController,
                          MessageController* messageController,
+                         MessageHistoryController* messageHistoryController,
                          QWidget* parent)
     : QWidget(parent),
       _controller(controller),
       _friend_controller(friendController),
       _profile_controller(profileController),
       _message_controller(messageController),
+      _message_history_controller(messageHistoryController),
       _model(new ChatSessionListModel(this)),
       _message_model(new MessageListModel(this)),
       _status_label(new QLabel(this)),
@@ -64,7 +68,8 @@ SessionPage::SessionPage(SessionController* controller,
       _message_view(new QListView(this)),
       _message_edit(new QTextEdit(this)),
       _send_button(new QPushButton(QStringLiteral("发送"), this)),
-      _member_button(new QPushButton(QStringLiteral("查看成员"), this)) {
+      _member_button(new QPushButton(QStringLiteral("查看成员"), this)),
+      _history_button(new QPushButton(QStringLiteral("查找消息"), this)) {
     setObjectName(QStringLiteral("sessionPage"));
     auto* root = new QVBoxLayout(this);
     root->setContentsMargins(24, 22, 24, 22);
@@ -121,6 +126,8 @@ SessionPage::SessionPage(SessionController* controller,
     detail_titles->addWidget(_detail_id);
     detail_heading->addLayout(detail_titles, 1);
     _member_button->setObjectName(QStringLiteral("sessionMemberButton"));
+    _history_button->setObjectName(QStringLiteral("messageHistoryEntryButton"));
+    detail_heading->addWidget(_history_button, 0, Qt::AlignTop);
     detail_heading->addWidget(_member_button, 0, Qt::AlignTop);
     detail_layout->addLayout(detail_heading);
     detail_layout->addWidget(_detail_peer);
@@ -175,6 +182,8 @@ SessionPage::SessionPage(SessionController* controller,
             });
     connect(_member_button, &QPushButton::clicked,
             this, &SessionPage::showMembers);
+    connect(_history_button, &QPushButton::clicked,
+            this, &SessionPage::openMessageHistory);
     connect(_send_button, &QPushButton::clicked,
             this, &SessionPage::submitDraft);
     connect(_message_edit, &QTextEdit::textChanged, this, [this]() {
@@ -284,6 +293,7 @@ void SessionPage::refreshSelection() {
         _message_edit->setEnabled(false);
         _send_button->setEnabled(false);
         _member_button->setEnabled(false);
+        _history_button->setEnabled(false);
         return;
     }
     const bool changed = _displayed_session_id != session->sessionId;
@@ -306,6 +316,7 @@ void SessionPage::refreshSelection() {
     }
     _message_edit->setEnabled(_message_controller != nullptr);
     _member_button->setEnabled(true);
+    _history_button->setEnabled(_message_history_controller != nullptr);
     if (_message_controller != nullptr) {
         _message_controller->selectSession(session->sessionId);
     }
@@ -398,6 +409,31 @@ void SessionPage::openCreateGroup() {
     dialog->setAttribute(Qt::WA_DeleteOnClose);
     dialog->open();
 } // openCreateGroup：用当前好友快照和本人稳定 ID 打开全局建群对话框
+
+void SessionPage::openMessageHistory() {
+    const auto* session = _controller == nullptr
+        ? nullptr : _controller->selectedSession();
+    if (_message_history_controller == nullptr || session == nullptr) {
+        return;
+    }
+    if (_history_dialog != nullptr) {
+        if (_history_dialog->isVisible()
+            && _history_dialog->boundChatSessionId() == session->sessionId) {
+            _history_dialog->show();
+            _history_dialog->raise();
+            _history_dialog->activateWindow();
+            return;
+        }
+        _history_dialog->close();
+        _history_dialog = nullptr;
+    }
+    _history_dialog = new MessageHistoryDialog(
+        _message_history_controller, session->sessionId, session->name, this);
+    _history_dialog->setAttribute(Qt::WA_DeleteOnClose);
+    _history_dialog->show();
+    _history_dialog->raise();
+    _history_dialog->activateWindow();
+} // openMessageHistory：为当前稳定会话打开或激活唯一非模态历史查询窗口
 
 void SessionPage::showMembers() {
     if (_controller == nullptr || _controller->selectedSession() == nullptr) {
