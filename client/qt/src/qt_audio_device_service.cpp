@@ -1,5 +1,6 @@
 #include "im/qt/qt_audio_device_service.h"
 
+#include "im/qt/audio_format_converter.h"
 #include "im/qt/voice_policy.h"
 
 #include <QAudioDevice>
@@ -29,12 +30,17 @@ QtAudioDeviceService::~QtAudioDeviceService() {
 bool QtAudioDeviceService::startRecording(QString* errorMessage) {
     resetRecording();
     const QAudioDevice device = QMediaDevices::defaultAudioInput();
-    const QAudioFormat format = voiceFormat();
+    const QAudioFormat protocol_format = voiceFormat();
     QString error;
     if (device.isNull()) {
         error = QStringLiteral("没有可用的默认麦克风");
-    } else if (!device.isFormatSupported(format)) {
-        error = QStringLiteral("麦克风不支持 16 kHz 单声道 Int16 PCM");
+    } else {
+        _recording_format = device.isFormatSupported(protocol_format)
+            ? protocol_format : device.preferredFormat();
+        if (!device.isFormatSupported(_recording_format)
+            || !isConvertiblePcmFormat(_recording_format)) {
+            error = QStringLiteral("麦克风首选 PCM 格式无法转换");
+        }
     }
     if (!error.isEmpty()) {
         if (errorMessage != nullptr) {
@@ -51,7 +57,7 @@ bool QtAudioDeviceService::startRecording(QString* errorMessage) {
         resetRecording();
         return false;
     }
-    _source = new QAudioSource(device, format, this);
+    _source = new QAudioSource(device, _recording_format, this);
     connect(_source, &QAudioSource::stateChanged, this,
             [this, source = _source](QAudio::State state) {
                 if (state == QAudio::StoppedState && !_stopping_recording
@@ -78,7 +84,7 @@ bool QtAudioDeviceService::startRecording(QString* errorMessage) {
     }
     _record_limit_timer->start(kMaximumVoiceDurationMs);
     return true;
-} // startRecording：校验默认输入设备并开始写入固定格式内存 PCM
+} // startRecording：使用麦克风原生格式开始录制并保留后续归一化上下文
 
 AudioCaptureResult QtAudioDeviceService::stopRecording() {
     AudioCaptureResult result;
@@ -90,13 +96,18 @@ AudioCaptureResult QtAudioDeviceService::stopRecording() {
     _record_limit_timer->stop();
     _source->stop();
     _record_buffer->close();
-    result.content = _recorded_content.left(kMaximumVoiceBytes);
-    if (result.content.size() % kVoiceBytesPerSample != 0) {
-        result.content.chop(result.content.size() % kVoiceBytesPerSample);
+    result.content = convertPcmFormat(_recorded_content, _recording_format,
+                                      voiceFormat(), &result.error);
+    if (result.error.isEmpty()) {
+        result.content = result.content.left(kMaximumVoiceBytes);
+        if (result.content.size() % kVoiceBytesPerSample != 0) {
+            result.content.chop(
+                result.content.size() % kVoiceBytesPerSample);
+        }
     }
     resetRecording();
     return result;
-} // stopRecording：停止麦克风并交付不超过 60 秒且按 Int16 对齐的 PCM
+} // stopRecording：停止麦克风并将原生采集数据归一化为协议固定 PCM
 
 void QtAudioDeviceService::cancelRecording() {
     _stopping_recording = true;
@@ -110,12 +121,18 @@ bool QtAudioDeviceService::play(QByteArray content,
                                 QString* errorMessage) {
     stopPlayback();
     const QAudioDevice device = QMediaDevices::defaultAudioOutput();
-    const QAudioFormat format = voiceFormat();
+    const QAudioFormat protocol_format = voiceFormat();
+    QAudioFormat output_format;
     QString error;
     if (device.isNull()) {
         error = QStringLiteral("没有可用的默认扬声器");
-    } else if (!device.isFormatSupported(format)) {
-        error = QStringLiteral("扬声器不支持 16 kHz 单声道 Int16 PCM");
+    } else {
+        output_format = device.isFormatSupported(protocol_format)
+            ? protocol_format : device.preferredFormat();
+        if (!device.isFormatSupported(output_format)
+            || !isConvertiblePcmFormat(output_format)) {
+            error = QStringLiteral("扬声器首选 PCM 格式无法转换");
+        }
     }
     if (!error.isEmpty()) {
         if (errorMessage != nullptr) {
@@ -123,7 +140,15 @@ bool QtAudioDeviceService::play(QByteArray content,
         }
         return false;
     }
-    _playback_content = std::move(content);
+    _playback_content = convertPcmFormat(content, protocol_format,
+                                         output_format, &error);
+    if (!error.isEmpty()) {
+        if (errorMessage != nullptr) {
+            *errorMessage = error;
+        }
+        resetPlayback();
+        return false;
+    }
     _playback_buffer = new QBuffer(&_playback_content, this);
     if (!_playback_buffer->open(QIODevice::ReadOnly)) {
         if (errorMessage != nullptr) {
@@ -132,7 +157,7 @@ bool QtAudioDeviceService::play(QByteArray content,
         resetPlayback();
         return false;
     }
-    _sink = new QAudioSink(device, format, this);
+    _sink = new QAudioSink(device, output_format, this);
     connect(_sink, &QAudioSink::stateChanged, this,
             [this, sink = _sink](QAudio::State state) {
                 if (_sink != sink || _stopping_playback) {
@@ -168,7 +193,7 @@ bool QtAudioDeviceService::play(QByteArray content,
         return false;
     }
     return true;
-} // play：校验默认输出设备并以固定格式播放内存 PCM
+} // play：将协议固定 PCM 转为扬声器支持的原生格式并播放
 
 void QtAudioDeviceService::stopPlayback() {
     _stopping_playback = true;
@@ -199,6 +224,7 @@ void QtAudioDeviceService::resetRecording() {
         _record_buffer = nullptr;
     }
     _recorded_content.clear();
+    _recording_format = {};
     _stopping_recording = false;
 } // resetRecording：释放输入对象、缓冲区与临时录音正文
 

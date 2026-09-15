@@ -31,6 +31,7 @@ private:
 
     QByteArray _recorded_content;
     QByteArray _playback_content;
+    QAudioFormat _recording_format;
     QAudioSource* _source = nullptr;
     QAudioSink* _sink = nullptr;
     QBuffer* _record_buffer = nullptr;

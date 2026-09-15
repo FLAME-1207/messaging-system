@@ -27,6 +27,7 @@ target_link_libraries(im_qt_proto PUBLIC Qt6::Protobuf)
 add_library(im_qt_client_core STATIC
     include/im/qt/app_config.h
     include/im/qt/app_window.h
+    include/im/qt/audio_format_converter.h
     include/im/qt/audio_device_service.h
     include/im/qt/attachment_controller.h
     include/im/qt/attachment_policy.h
@@ -80,6 +81,7 @@ add_library(im_qt_client_core STATIC
     include/im/qt/websocket_transport.h
     src/app_config.cpp
     src/app_window.cpp
+    src/audio_format_converter.cpp
     src/attachment_controller.cpp
     src/attachment_utils.cpp
     src/auth_controller.cpp
