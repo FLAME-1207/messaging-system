@@ -31,6 +31,7 @@ public:
     [[nodiscard]] SendState sendState(const QString& sessionId) const;
     [[nodiscard]] QString sendMessage(const QString& sessionId) const;
     [[nodiscard]] bool canSend(const QString& sessionId) const;
+    [[nodiscard]] bool hasPendingSend() const;
 
     void start(const QString& sessionId);
     void setCurrentUserId(QString userId);

@@ -6,7 +6,7 @@
 
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
-| 用户/Codex | Qt-15 稳定性与 Windows 交付实现 | `client/qt/**`、`scripts/windows/**`、`TASKS.md`、`docs/qt-client-roadmap.md`、`docs/qt-stability-delivery-learning.md` | `1A + 2A + 3A + 4A` 已冻结；准备创建单一功能分支 |
+| 用户/Codex | Qt-15 Windows 与云端人工验收 | `client/qt/**`、`scripts/windows/**`、`TASKS.md`、`docs/qt-client-roadmap.md`、`docs/qt-stability-delivery-learning.md` | 功能与 Windows 34/34、便携打包已完成；待人工验收 |
 | 另一个 AI | 暂未分配；不得修改当前任务文件 | 暂不修改 | 待分配 |
 
 ## 当前项目位置
@@ -79,9 +79,9 @@ Qt-14 已完成并合并。Qt-15 已完成老师固定提交、当前客户端�
 - [x] 核对服务端 WebSocket 关闭即移除 Session 的语义，明确不做透明重连
 - [x] 输出 `docs/qt-stability-delivery-learning.md`，修正代码预算并提出四组候选语义
 - [x] 用户确认 `1A + 2A + 3A + 4A`：条件确认注销/退出、全量同步、最小非敏感设置、目录/ZIP/哈希/自检交付
-- [ ] 从确认后的 `master` 创建 `feature/qt-stability-delivery`
-- [ ] 完成单阶段生产实现与自动测试
-- [ ] 完成 Windows 全新构建、全部 Qt CTest、便携包和云端双客户端真实验收
+- [x] 从确认后的 `master@d247085` 创建 `feature/qt-stability-delivery`
+- [x] 完成单阶段生产实现与自动测试
+- [ ] 完成 Windows 全新构建、全部 Qt CTest、便携包和云端双客户端真实验收（自动部分已通过，待人工部分）
 - [ ] 提交验收记录并核对祖先关系后 fast-forward 合并
 
 审计结论：
@@ -100,6 +100,15 @@ Qt-14 已完成并合并。Qt-15 已完成老师固定提交、当前客户端�
 - `3A`：仅通过 `QSettings` 持久化窗口几何和顶层页签；端点仍只来自默认值或命令行
 - `4A`：生成版本化目录、ZIP、SHA-256 清单和 `--self-check`，并验证解压启动
 - 固定排除：透明重连、Session 续期、通知 ACK、离线数据库、TLS、自动更新、代码签名和正式安装器
+
+### 2026-09-15 - Codex - Qt-15 生产实现与 Windows 自动门槛
+
+- 分支：`feature/qt-stability-delivery`；实现条件确认注销/退出、统一账号清理、HTTP 批量取消、主动 WebSocket 断开、在线全量同步、最小 `QSettings`、固定事件有界日志与 0.15 `--self-check`
+- 会话页账号清理覆盖文字/语音草稿、附件待执行动作、历史/预览等子窗口；已有各控制器代次继续拒绝旧账号迟到响应
+- 新增日志测试并扩展 HTTP、实时连接、主窗口和会话 UI 测试；测试程序由 33 增至 34
+- Windows 全新 Release 构建与 CTest 34/34、0 失败、12.86 秒；消除编译警告并完成同步按钮反馈后，最终增量复验 34/34、0 失败、10.50 秒
+- `package_qt_client.ps1` 已真实生成版本化目录、ZIP 和 SHA-256 清单，校验 Qt/Multimedia/FFmpeg/平台插件与 MSVC 运行库，目录内及 ZIP 解压后 `--self-check` 均通过
+- 自动打包目录：`D:\im-qt-package\qt15-candidate`；尚未执行云端双客户端、服务故障恢复和干净 Windows 人工验收，因此不得合并
 
 ## 最近完成任务：Qt-14 语音消息与模拟识别
 

@@ -74,6 +74,17 @@ bool MessageController::canSend(const QString& sessionId) const {
     return state != SendState::Submitting && state != SendState::Syncing;
 } // canSend：按账号、会话和单会话串行状态判断是否可提交消息
 
+bool MessageController::hasPendingSend() const {
+    for (auto entry = _entries.cbegin(); entry != _entries.cend(); ++entry) {
+        if (entry->sendState == SendState::Submitting
+            || entry->sendState == SendState::Syncing
+            || entry->sendState == SendState::Waiting) {
+            return true;
+        }
+    }
+    return false;
+} // hasPendingSend：判断任一会话是否仍在提交或等待权威消息同步
+
 void MessageController::start(const QString& sessionId) {
     clear();
     _session_id = sessionId;

@@ -66,6 +66,7 @@ void QtHttpTransport::post(HttpRequest request, HttpCallback callback) {
                              QStringLiteral("application/x-protobuf"));
 
     QNetworkReply* reply = _manager->post(networkRequest, request.body);
+    _active_replies.insert(reply);
     QTimer* deadline = new QTimer(reply);
     deadline->setSingleShot(true);
 
@@ -81,8 +82,9 @@ void QtHttpTransport::post(HttpRequest request, HttpCallback callback) {
     }; // takeCallback：以共享门闩取得唯一一次向上层交付结果的权利
 
     connect(reply, &QNetworkReply::finished, this,
-            [reply, deadline, takeCallback]() mutable {
+            [this, reply, deadline, takeCallback]() mutable {
                 deadline->stop();
+                _active_replies.remove(reply);
 
                 HttpCallback callback = takeCallback();
                 if (!callback) {
@@ -116,11 +118,13 @@ void QtHttpTransport::post(HttpRequest request, HttpCallback callback) {
             });
 
     connect(deadline, &QTimer::timeout, this,
-            [reply, takeCallback]() mutable {
+            [this, reply, takeCallback]() mutable {
                 HttpCallback callback = takeCallback();
                 if (!callback) {
                     return;
                 }
+
+                _active_replies.remove(reply);
 
                 HttpResult result;
                 result.error = makeTransportError(ClientErrorCode::Timeout,
@@ -134,5 +138,18 @@ void QtHttpTransport::post(HttpRequest request, HttpCallback callback) {
 
     deadline->start(request.timeout);
 } // post：异步发送 Protobuf POST，并统一处理状态码、网络错误、总超时和安全清理
+
+void QtHttpTransport::cancelAll() {
+    const QList<QNetworkReply*> replies = _active_replies.values();
+    for (QNetworkReply* reply : replies) {
+        if (reply != nullptr && !reply->isFinished()) {
+            reply->abort();
+        }
+    }
+} // cancelAll：终止当前账号仍在途的全部 HTTP 请求并由原完成链唯一收尾
+
+int QtHttpTransport::activeRequestCount() const {
+    return _active_replies.size();
+} // activeRequestCount：返回尚未完成或取消的真实 HTTP 请求数量供生命周期测试使用
 
 } // namespace im::qt

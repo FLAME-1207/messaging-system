@@ -157,6 +157,17 @@ void AuthController::invalidateSession(QString message) {
     emit stateChanged();
 } // invalidateSession：清除已失效的内存 Session 并恢复带错误提示的登录状态
 
+void AuthController::signOut() {
+    ++_request_generation;
+    _operation = Operation::None;
+    _session_id.clear();
+    _mode = Mode::Login;
+    clearPhoneCredential(true);
+    _message = QStringLiteral("已退出登录");
+    _message_is_error = false;
+    emit stateChanged();
+} // signOut：清除当前内存凭证并以普通提示恢复登录状态
+
 void AuthController::submit(const QString& nickname,
                             const QString& password,
                             const QString& confirmation) {

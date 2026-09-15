@@ -3,8 +3,11 @@
 
 #include <QApplication>
 #include <QLabel>
+#include <QPushButton>
+#include <QSettings>
 #include <QStackedWidget>
 #include <QTabWidget>
+#include <QTemporaryDir>
 #include <QTest>
 
 class AppWindowTest final : public QObject {
@@ -14,6 +17,7 @@ private slots:
     void createsAndShowsOverviewObjectTree();
     void showsInjectedAddresses();
     void keepsValidPageSelection();
+    void persistsOnlyWindowPreferences();
 };
 
 void AppWindowTest::createsAndShowsOverviewObjectTree() {
@@ -29,6 +33,8 @@ void AppWindowTest::createsAndShowsOverviewObjectTree() {
     QVERIFY(window.findChild<QWidget*>(QStringLiteral("overviewPage")));
     QVERIFY(window.findChild<QWidget*>(QStringLiteral("friendPage")));
     QVERIFY(window.findChild<QWidget*>(QStringLiteral("sessionPage")));
+    QVERIFY(window.findChild<QPushButton*>(QStringLiteral("logoutButton")));
+    QVERIFY(window.findChild<QPushButton*>(QStringLiteral("fullSyncButton")));
     const auto* workspace_tabs =
         window.findChild<QTabWidget*>(QStringLiteral("workspaceTabs"));
     QVERIFY(workspace_tabs != nullptr);
@@ -76,6 +82,35 @@ void AppWindowTest::keepsValidPageSelection() {
     QVERIFY(!window.showPage(static_cast<im::qt::AppWindow::Page>(99)));
     QCOMPARE(window.currentPageIndex(), 1);
 } // keepsValidPageSelection：验证合法切换成功且非法页码不会破坏当前页面
+
+void AppWindowTest::persistsOnlyWindowPreferences() {
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    QSettings::setDefaultFormat(QSettings::IniFormat);
+    QSettings::setPath(QSettings::IniFormat, QSettings::UserScope,
+                       directory.path());
+    QCoreApplication::setOrganizationName(QStringLiteral("qt15-test"));
+    QCoreApplication::setApplicationName(QStringLiteral("settings-test"));
+
+    {
+        im::qt::AppWindow window(im::qt::AppConfig::defaults(), nullptr);
+        auto* tabs = window.findChild<QTabWidget*>(
+            QStringLiteral("workspaceTabs"));
+        QVERIFY(tabs != nullptr);
+        tabs->setCurrentIndex(1);
+        window.resize(1110, 710);
+        window.close();
+    }
+
+    QSettings settings;
+    const QStringList keys = settings.allKeys();
+    QCOMPARE(keys,
+             QStringList({QStringLiteral("window/geometry"),
+                          QStringLiteral("window/topLevelTab")}));
+    QCOMPARE(settings.value(QStringLiteral("window/topLevelTab")).toInt(), 1);
+    QVERIFY(!settings.contains(QStringLiteral("session")));
+    QVERIFY(!settings.contains(QStringLiteral("http-url")));
+} // persistsOnlyWindowPreferences：验证 3A 仅保存窗口几何与顶层页签且不落盘 Session 或端点
 
 QTEST_MAIN(AppWindowTest)
 

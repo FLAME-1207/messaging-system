@@ -4,8 +4,10 @@
 #include <QUrl>
 
 class QLabel;
+class QCloseEvent;
 class QPushButton;
 class QStackedWidget;
+class QTabWidget;
 class QWidget;
 
 namespace im::qt {
@@ -16,10 +18,12 @@ class AuthController;
 class FriendController;
 class FriendNotificationRouter;
 class FriendPage;
+class HttpTransport;
 class MessageController;
 class MessageHistoryController;
 class MessageNotificationRouter;
 class ProfileController;
+class PrivacyLogger;
 class RealtimeController;
 class SessionController;
 class SessionNotificationRouter;
@@ -48,6 +52,8 @@ public:
               MessageHistoryController* messageHistoryController = nullptr,
               AttachmentController* attachmentController = nullptr,
               VoiceController* voiceController = nullptr,
+              HttpTransport* httpTransport = nullptr,
+              PrivacyLogger* privacyLogger = nullptr,
               QWidget* parent = nullptr);
 
     int pageCount() const;
@@ -55,6 +61,7 @@ public:
     bool showPage(Page page);
 
 private:
+    void closeEvent(QCloseEvent* event) override;
     QWidget* createOverviewPage(const AppConfig& config);
     QWidget* createProfileCard(QWidget* parent);
     QWidget* createEndpointRow(
@@ -66,6 +73,12 @@ private:
     void refreshProfile();
     void loadDataWhenReady();
     void openProfileEditor();
+    void requestLogout();
+    void requestFullSync();
+    void endAccount(QString reason, bool showLogin, bool sessionInvalid);
+    [[nodiscard]] bool confirmDiscardIfNeeded(const QString& action);
+    void restorePreferences();
+    void savePreferences() const;
 
     AuthController* _auth_controller;
     RealtimeController* _realtime_controller;
@@ -79,6 +92,8 @@ private:
     MessageHistoryController* _message_history_controller;
     AttachmentController* _attachment_controller;
     VoiceController* _voice_controller;
+    HttpTransport* _http_transport;
+    PrivacyLogger* _privacy_logger;
     QUrl _websocket_url;
     QStackedWidget* _pages{};
     QLabel* _realtime_status_label{};
@@ -91,6 +106,9 @@ private:
     QLabel* _profile_status_label{};
     QPushButton* _profile_retry_button{};
     QPushButton* _profile_edit_button{};
+    QPushButton* _logout_button{};
+    QPushButton* _full_sync_button{};
+    QTabWidget* _workspace_tabs{};
     SessionPage* _session_page{};
     FriendPage* _friend_page{};
 };

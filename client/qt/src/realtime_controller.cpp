@@ -91,6 +91,18 @@ void RealtimeController::retry() {
     }
 } // retry：仅在失败且上下文完整时使用同一地址和 Session 发起人工重试
 
+void RealtimeController::disconnectFromGateway() {
+    ++_generation;
+    _authentication_timer.stop();
+    _url.clear();
+    _session_id.clear();
+    _request_id.clear();
+    if (_transport != nullptr) {
+        _transport->close();
+    }
+    setState(State::Disconnected, QStringLiteral("实时连接已关闭"));
+} // disconnectFromGateway：主动作废旧连接回调并关闭传输且不触发认证丢失通知
+
 void RealtimeController::handleConnected(quint64 generation) {
     if (generation != _generation || _state != State::Connecting) {
         return;

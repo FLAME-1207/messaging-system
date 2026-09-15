@@ -63,6 +63,10 @@ public:
         return _sent_messages.back();
     } // lastSentMessage：返回最近一次提交给传输层的二进制消息
 
+    [[nodiscard]] int closeCount() const {
+        return _close_count;
+    } // closeCount：返回控制器主动关闭底层传输的次数
+
 private:
     im::qt::WebSocketCallbacks& callback(int attempt) {
         const int index = attempt < 0 ? openCount() - 1 : attempt;
@@ -102,6 +106,7 @@ private slots:
     void rejectsInvalidResponsesAndTextFrames();
     void handlesSendFailureTimeoutAndStaleCallbacks();
     void requiresFreshLoginAfterReadyDisconnect();
+    void explicitDisconnectRejectsLateCallbacksWithoutAuthenticationLoss();
 };
 
 void RealtimeControllerTest::authenticatesBeforeForwardingNotifications() {
@@ -218,6 +223,30 @@ void RealtimeControllerTest::requiresFreshLoginAfterReadyDisconnect() {
     transport.triggerError(QStringLiteral("duplicate"));
     QCOMPARE(lost.count(), 1);
 } // requiresFreshLoginAfterReadyDisconnect：验证 Ready 连接断开后清除重试上下文并只通知一次重新登录
+
+void RealtimeControllerTest::explicitDisconnectRejectsLateCallbacksWithoutAuthenticationLoss() {
+    FakeWebSocketTransport transport;
+    im::qt::RealtimeController controller(&transport, 1000);
+    QSignalSpy lost(&controller,
+                    &im::qt::RealtimeController::authenticationLost);
+
+    controller.connectToGateway(
+        QUrl(QStringLiteral("ws://127.0.0.1:9001/ws")),
+        QStringLiteral("session-five"));
+    const int closes_before_disconnect = transport.closeCount();
+    controller.disconnectFromGateway();
+    QCOMPARE(controller.state(),
+             im::qt::RealtimeController::State::Disconnected);
+    QCOMPARE(transport.closeCount(), closes_before_disconnect + 1);
+    QVERIFY(!controller.canRetry());
+
+    transport.triggerConnected();
+    transport.triggerError(QStringLiteral("late"));
+    transport.triggerDisconnected();
+    QCOMPARE(controller.state(),
+             im::qt::RealtimeController::State::Disconnected);
+    QCOMPARE(lost.count(), 0);
+} // explicitDisconnectRejectsLateCallbacksWithoutAuthenticationLoss：验证正常注销作废旧连接事件且不误报 Session 丢失
 
 } // namespace
 

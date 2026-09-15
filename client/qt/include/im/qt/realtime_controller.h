@@ -32,6 +32,7 @@ public:
 
     void connectToGateway(const QUrl& url, const QString& sessionId);
     void retry();
+    void disconnectFromGateway();
 
 signals:
     void stateChanged();

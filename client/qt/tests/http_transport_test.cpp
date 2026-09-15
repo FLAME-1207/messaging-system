@@ -109,6 +109,7 @@ private slots:
     void nonSuccessStatusIsHttpError();
     void totalTimeoutCompletesOnlyOnce();
     void refusedConnectionIsNetworkError();
+    void cancelAllAbortsEveryActiveRequestOnce();
 };
 
 void HttpTransportTest::postSendsProtobufContentTypeAndBody() {
@@ -178,6 +179,32 @@ void HttpTransportTest::refusedConnectionIsNetworkError() {
     QCOMPARE(result.error.code, im::qt::ClientErrorCode::Network);
     QCOMPARE(result.httpStatus, 0);
 } // refusedConnectionIsNetworkError：以服务端主动拒绝连接验证纯网络错误不会被归类为超时或业务错误
+
+void HttpTransportTest::cancelAllAbortsEveryActiveRequestOnce() {
+    LocalHttpServer server(QByteArray{}, false);
+    QVERIFY(server.listen());
+
+    im::qt::QtHttpTransport transport;
+    int callback_count = 0;
+    im::qt::ClientErrorCode error = im::qt::ClientErrorCode::None;
+    for (int index = 0; index < 2; ++index) {
+        transport.post(
+            {server.url(), QByteArray("request"),
+             std::chrono::milliseconds{1000}},
+            [&callback_count, &error](im::qt::HttpResult result) {
+                ++callback_count;
+                error = result.error.code;
+            });
+    }
+    QTRY_COMPARE_WITH_TIMEOUT(transport.activeRequestCount(), 2, 500);
+
+    transport.cancelAll();
+    QTRY_COMPARE_WITH_TIMEOUT(callback_count, 2, 500);
+    QCOMPARE(transport.activeRequestCount(), 0);
+    QCOMPARE(error, im::qt::ClientErrorCode::Network);
+    QTest::qWait(50);
+    QCOMPARE(callback_count, 2);
+} // cancelAllAbortsEveryActiveRequestOnce：验证批量取消物理终止全部请求且每项只回调一次
 
 } // namespace
 

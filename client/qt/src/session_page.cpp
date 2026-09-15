@@ -312,6 +312,53 @@ SessionPage::SessionPage(SessionController* controller,
     refreshVoiceDraft();
 } // SessionPage：创建会话列表、四类权威气泡与录音草稿发送工作区
 
+bool SessionPage::hasUnsavedWork() const {
+    if (!_message_edit->toPlainText().trimmed().isEmpty()) {
+        return true;
+    }
+    for (auto draft = _drafts.cbegin(); draft != _drafts.cend(); ++draft) {
+        if (!draft.value().trimmed().isEmpty()) {
+            return true;
+        }
+    }
+    if (_voice_controller != nullptr
+        && _voice_controller->draftState() != VoiceController::DraftState::Idle) {
+        return true;
+    }
+    return _message_controller != nullptr
+        && _message_controller->hasPendingSend();
+} // hasUnsavedWork：判断退出是否会丢失文字草稿、语音草稿或在途发送
+
+void SessionPage::clearAccountState() {
+    const QList<QDialog*> dialogs = findChildren<QDialog*>();
+    for (QDialog* dialog : dialogs) {
+        dialog->close();
+    }
+    _history_dialog = nullptr;
+    _drafts.clear();
+    _last_send_states.clear();
+    _pending_image_previews.clear();
+    _pending_file_saves.clear();
+    _pending_voice_actions.clear();
+    _displayed_session_id.clear();
+    {
+        const QSignalBlocker blocker(_message_edit);
+        _message_edit->clear();
+    }
+    _model->setSessions({});
+    _message_model->setMessages({}, {});
+    _message_status->clear();
+    refreshSelection();
+    refreshVoiceDraft();
+} // clearAccountState：关闭账号窗口并清空草稿、待执行动作和列表展示状态
+
+void SessionPage::refreshSelectedMessages() {
+    if (_controller != nullptr && _message_controller != nullptr
+        && !_controller->selectedSessionId().isEmpty()) {
+        _message_controller->refreshRecent(_controller->selectedSessionId());
+    }
+} // refreshSelectedMessages：在全量同步时刷新当前稳定会话的权威最近消息
+
 bool SessionPage::eventFilter(QObject* watched, QEvent* event) {
     if (watched == _message_edit && event->type() == QEvent::KeyPress) {
         const auto* key_event = static_cast<QKeyEvent*>(event);

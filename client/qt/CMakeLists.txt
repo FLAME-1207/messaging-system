@@ -61,6 +61,7 @@ add_library(im_qt_client_core STATIC
     include/im/qt/profile_controller.h
     include/im/qt/profile_edit_dialog.h
     include/im/qt/profile_service.h
+    include/im/qt/privacy_logger.h
     include/im/qt/qt_http_transport.h
     include/im/qt/qt_audio_device_service.h
     include/im/qt/qt_websocket_transport.h
@@ -107,6 +108,7 @@ add_library(im_qt_client_core STATIC
     src/protobuf_http_client.cpp
     src/profile_controller.cpp
     src/profile_edit_dialog.cpp
+    src/privacy_logger.cpp
     src/qt_audio_device_service.cpp
     src/qt_http_transport.cpp
     src/qt_websocket_transport.cpp
@@ -167,6 +169,7 @@ if(BUILD_TESTING)
     add_im_qt_test(im_qt_realtime_controller_test tests/realtime_controller_test.cpp)
     add_im_qt_test(im_qt_profile_controller_test tests/profile_controller_test.cpp)
     add_im_qt_test(im_qt_profile_edit_dialog_test tests/profile_edit_dialog_test.cpp)
+    add_im_qt_test(im_qt_privacy_logger_test tests/privacy_logger_test.cpp)
     add_im_qt_test(im_qt_websocket_transport_test tests/websocket_transport_test.cpp)
     add_im_qt_test(im_qt_friend_api_test tests/friend_api_test.cpp)
     add_im_qt_test(im_qt_friend_controller_test tests/friend_controller_test.cpp)

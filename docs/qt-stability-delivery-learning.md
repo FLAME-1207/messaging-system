@@ -1,6 +1,6 @@
 # Qt-15 稳定性与 Windows 交付学习说明
 
-> 阶段状态：课程固定实现与当前项目链路的只读审计已经完成；用户已于 2026-09-15 确认 `1A + 2A + 3A + 4A`。语义已经冻结，下一步从该基线创建 `feature/qt-stability-delivery`，但生产代码尚未实现。
+> 阶段状态：课程固定实现与当前项目链路审计、`1A + 2A + 3A + 4A` 语义冻结、生产实现和 Windows 自动门槛已经完成。当前等待便携包与云端双客户端人工验收；功能分支尚未合并。
 
 审计日期：2026-09-15。当前项目基线：`master@f9c4d6f`，Qt-14 Windows CTest 33/33 与云端真实验收已完成。课程基线：老师仓库固定提交 `0238559de87edc8abf2206df2144abecde98c8b3`。
 
@@ -216,6 +216,14 @@ Qt 官方 `windeployqt` 会扫描目标 EXE 并复制 Qt 库、平台插件、�
 4. 断开 Ready WebSocket，确认立即回登录；重新登录后通过权威快照恢复；
 5. 在没有 Qt 开发环境的 Windows 账号或干净机器上解压便携包，运行 `--self-check` 并启动登录页；
 6. 检查设置和日志，确认没有 Session、密码、手机号、验证码、正文和完整文件路径。
+
+### 10.3 当前自动证据
+
+- 正式全新命令：`scripts/windows/verify_qt_client.ps1 -BuildDir D:\im-qt-build\qt-stability-delivery-full -BuildJobs 2`；Qt 6.8.3 + MSVC 19.44 完整 Release 构建和 CTest 34/34 通过，0 失败，总测试 12.86 秒；消除日志返回值警告并完成同步按钮反馈后，最终增量复验仍为 34/34、0 失败、10.50 秒。
+- 新增自动覆盖：两项在途 HTTP 批量取消且每项只回调一次、主动 WebSocket 断开拒绝迟到事件且不误报认证失效、窗口设置只出现几何/顶层页签、账号清理移除文字草稿、固定事件日志轮转且无凭证字段。
+- 正式自动打包命令：`scripts/windows/package_qt_client.ps1 -BuildDir D:\im-qt-build\qt-stability-delivery-full -OutputRoot D:\im-qt-package\qt15-candidate -Version 0.15`；关键 Qt/Multimedia/FFmpeg/平台插件与 MSVC 运行库校验通过，目录内和 ZIP 解压后的 `--self-check` 均返回 Qt 6.8.3、客户端 0.15 成功。
+- 自动交付物位于 `D:\im-qt-package\qt15-candidate`，包含版本化目录、ZIP 和 `SHA256SUMS.txt`；该目录不进入 Git。
+- `windeployqt` 报告未发现 `dxcompiler.dll`/`dxil.dll`，但已部署 `opengl32sw.dll`、`D3Dcompiler_47.dll`，目录与解压自检均通过；是否能在真正干净 Windows 环境启动仍必须由人工验收确认。
 
 ## 11. 范围与代码预算
 

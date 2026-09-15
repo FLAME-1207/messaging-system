@@ -39,6 +39,10 @@ public:
                 VoiceController* voiceController = nullptr,
                 QWidget* parent = nullptr);
 
+    [[nodiscard]] bool hasUnsavedWork() const;
+    void clearAccountState();
+    void refreshSelectedMessages();
+
 private:
     bool eventFilter(QObject* watched, QEvent* event) override;
     void refreshSessions();

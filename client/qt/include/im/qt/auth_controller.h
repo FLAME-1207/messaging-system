@@ -41,6 +41,7 @@ public:
     void updatePhoneNumber(const QString& phone);
     void requestPhoneCode(const QString& phone);
     void invalidateSession(QString message);
+    void signOut();
     void submit(const QString& nickname,
                 const QString& password,
                 const QString& confirmation = {});

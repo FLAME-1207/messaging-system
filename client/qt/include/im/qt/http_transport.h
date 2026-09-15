@@ -33,6 +33,8 @@ public:
     virtual ~HttpTransport() = default; // ~HttpTransport：允许通过抽象传输接口安全销毁具体实现
 
     virtual void post(HttpRequest request, HttpCallback callback) = 0;
+    virtual void cancelAll() {
+    } // cancelAll：为账号生命周期提供可选的全部在途请求物理取消入口
 };
 
 } // namespace im::qt

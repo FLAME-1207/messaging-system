@@ -7,11 +7,13 @@
 #include "im/qt/friend_controller.h"
 #include "im/qt/friend_notification_router.h"
 #include "im/qt/friend_page.h"
+#include "im/qt/http_transport.h"
 #include "im/qt/message_controller.h"
 #include "im/qt/message_history_controller.h"
 #include "im/qt/message_notification_router.h"
 #include "im/qt/profile_controller.h"
 #include "im/qt/profile_edit_dialog.h"
+#include "im/qt/privacy_logger.h"
 #include "im/qt/realtime_controller.h"
 #include "im/qt/session_controller.h"
 #include "im/qt/session_notification_router.h"
@@ -19,16 +21,22 @@
 #include "im/qt/voice_controller.h"
 
 #include <QColor>
+#include <QCloseEvent>
+#include <QCoreApplication>
+#include <QDialog>
 #include <QFrame>
 #include <QGridLayout>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QMessageBox>
 #include <QPainter>
 #include <QPixmap>
 #include <QPushButton>
+#include <QSettings>
 #include <QStackedWidget>
 #include <QStyle>
 #include <QTabWidget>
+#include <QTimer>
 #include <QVBoxLayout>
 #include <QWidget>
 
@@ -68,6 +76,8 @@ AppWindow::AppWindow(const AppConfig& config,
                      MessageHistoryController* messageHistoryController,
                      AttachmentController* attachmentController,
                      VoiceController* voiceController,
+                     HttpTransport* httpTransport,
+                     PrivacyLogger* privacyLogger,
                      QWidget* parent)
     : QMainWindow(parent),
       _auth_controller(authController),
@@ -82,6 +92,8 @@ AppWindow::AppWindow(const AppConfig& config,
       _message_history_controller(messageHistoryController),
       _attachment_controller(attachmentController),
       _voice_controller(voiceController),
+      _http_transport(httpTransport),
+      _privacy_logger(privacyLogger),
       _websocket_url(config.websocketUrl()),
       _pages(new QStackedWidget(this)) {
     setObjectName(QStringLiteral("appWindow"));
@@ -93,10 +105,15 @@ AppWindow::AppWindow(const AppConfig& config,
     _pages->addWidget(createOverviewPage(config));
     _pages->setCurrentIndex(static_cast<int>(Page::Auth));
     setCentralWidget(_pages);
+    restorePreferences();
 
     if (authController != nullptr) {
         connect(authController, &AuthController::authenticated,
                 this, [this](const QString& sessionId) {
+                    if (_privacy_logger != nullptr) {
+                        (void)_privacy_logger->write(
+                            ClientLogEvent::Authenticated);
+                    }
                     if (_profile_controller != nullptr) {
                         _profile_controller->clear();
                     }
@@ -133,31 +150,11 @@ AppWindow::AppWindow(const AppConfig& config,
                 });
         connect(realtimeController, &RealtimeController::authenticationLost,
                 this, [this](const QString& reason) {
-                    if (_profile_controller != nullptr) {
-                        _profile_controller->clear();
+                    if (_privacy_logger != nullptr) {
+                        (void)_privacy_logger->write(
+                            ClientLogEvent::AuthenticationLost);
                     }
-                    if (_friend_controller != nullptr) {
-                        _friend_controller->clear();
-                    }
-                    if (_session_controller != nullptr) {
-                        _session_controller->clear();
-                    }
-                    if (_message_controller != nullptr) {
-                        _message_controller->clear();
-                    }
-                    if (_message_history_controller != nullptr) {
-                        _message_history_controller->clear();
-                    }
-                    if (_attachment_controller != nullptr) {
-                        _attachment_controller->clear();
-                    }
-                    if (_voice_controller != nullptr) {
-                        _voice_controller->clear();
-                    }
-                    if (_auth_controller != nullptr) {
-                        _auth_controller->invalidateSession(reason);
-                    }
-                    showPage(Page::Auth);
+                    endAccount(reason, true, true);
                 });
         if (_friend_notification_router != nullptr) {
             connect(realtimeController,
@@ -245,6 +242,20 @@ QWidget* AppWindow::createOverviewPage(const AppConfig& config) {
     });
     sidebar_layout->addWidget(_realtime_status_label);
     sidebar_layout->addWidget(_realtime_retry_button, 0, Qt::AlignLeft);
+
+    auto* account_actions = new QHBoxLayout;
+    _full_sync_button = new QPushButton(
+        QStringLiteral("重新同步全部"), sidebar);
+    _full_sync_button->setObjectName(QStringLiteral("fullSyncButton"));
+    _logout_button = new QPushButton(QStringLiteral("退出登录"), sidebar);
+    _logout_button->setObjectName(QStringLiteral("logoutButton"));
+    connect(_full_sync_button, &QPushButton::clicked,
+            this, &AppWindow::requestFullSync);
+    connect(_logout_button, &QPushButton::clicked,
+            this, &AppWindow::requestLogout);
+    account_actions->addWidget(_full_sync_button);
+    account_actions->addWidget(_logout_button);
+    sidebar_layout->addLayout(account_actions);
     sidebar_layout->addStretch();
     sidebar_layout->addWidget(createEndpointRow(
         sidebar, QStringLiteral("HTTP"), config.httpBaseUrl().toString(),
@@ -254,18 +265,18 @@ QWidget* AppWindow::createOverviewPage(const AppConfig& config) {
         config.websocketUrl().toString(),
         QStringLiteral("websocketEndpointValue")));
 
-    auto* workspace_tabs = new QTabWidget(page);
-    workspace_tabs->setObjectName(QStringLiteral("workspaceTabs"));
+    _workspace_tabs = new QTabWidget(page);
+    _workspace_tabs->setObjectName(QStringLiteral("workspaceTabs"));
     _session_page = new SessionPage(
         _session_controller, _friend_controller, _profile_controller,
         _message_controller, _message_history_controller,
         _attachment_controller, _voice_controller,
-        workspace_tabs);
-    _friend_page = new FriendPage(_friend_controller, workspace_tabs);
-    workspace_tabs->addTab(_session_page, QStringLiteral("会话"));
-    workspace_tabs->addTab(_friend_page, QStringLiteral("好友"));
+        _workspace_tabs);
+    _friend_page = new FriendPage(_friend_controller, _workspace_tabs);
+    _workspace_tabs->addTab(_session_page, QStringLiteral("会话"));
+    _workspace_tabs->addTab(_friend_page, QStringLiteral("好友"));
     layout->addWidget(sidebar);
-    layout->addWidget(workspace_tabs, 1);
+    layout->addWidget(_workspace_tabs, 1);
     return page;
 } // createOverviewPage：按 1A 保留个人侧栏并创建会话与好友顶层导航
 
@@ -370,6 +381,11 @@ void AppWindow::refreshRealtimeStatus() {
     _realtime_status_label->style()->polish(_realtime_status_label);
     _realtime_retry_button->setVisible(
         available && _realtime_controller->canRetry());
+    if (_full_sync_button != nullptr) {
+        _full_sync_button->setEnabled(
+            available
+            && _realtime_controller->state() == RealtimeController::State::Ready);
+    }
 } // refreshRealtimeStatus：把鉴权状态文本和可重试性同步到概览页控件
 
 void AppWindow::refreshProfile() {
@@ -462,5 +478,152 @@ void AppWindow::openProfileEditor() {
     dialog->setAttribute(Qt::WA_DeleteOnClose);
     dialog->open();
 } // openProfileEditor：仅在资料就绪且无编辑请求在途时打开模态资料编辑对话框
+
+void AppWindow::requestLogout() {
+    if (!confirmDiscardIfNeeded(QStringLiteral("退出登录"))) {
+        return;
+    }
+    if (_privacy_logger != nullptr) {
+        (void)_privacy_logger->write(ClientLogEvent::SignedOut);
+    }
+    endAccount(QStringLiteral("已退出登录"), true, false);
+} // requestLogout：按 1A 在存在未保存工作时确认并结束当前账号
+
+void AppWindow::requestFullSync() {
+    if (_realtime_controller == nullptr || _auth_controller == nullptr
+        || _realtime_controller->state() != RealtimeController::State::Ready
+        || _auth_controller->sessionId().isEmpty()) {
+        return;
+    }
+    const QString session_id = _auth_controller->sessionId();
+    if (_profile_controller != nullptr) {
+        _profile_controller->load(session_id);
+    }
+    if (_friend_controller != nullptr) {
+        _friend_controller->retryFriends();
+        _friend_controller->retryPendingApplications();
+    }
+    if (_session_controller != nullptr) {
+        _session_controller->retrySessions();
+    }
+    if (_session_page != nullptr) {
+        _session_page->refreshSelectedMessages();
+    }
+    if (_privacy_logger != nullptr) {
+        (void)_privacy_logger->write(ClientLogEvent::FullSyncRequested);
+    }
+    _full_sync_button->setText(QStringLiteral("同步请求已发送"));
+    _full_sync_button->setEnabled(false);
+    QTimer::singleShot(1200, this, [this]() {
+        _full_sync_button->setText(QStringLiteral("重新同步全部"));
+        refreshRealtimeStatus();
+    });
+} // requestFullSync：在 Session 有效时刷新资料、好友申请、会话和当前消息权威快照
+
+void AppWindow::endAccount(QString reason,
+                           bool showLogin,
+                           bool sessionInvalid) {
+    if (_profile_controller != nullptr) {
+        _profile_controller->clear();
+    }
+    if (_friend_controller != nullptr) {
+        _friend_controller->clear();
+    }
+    if (_session_controller != nullptr) {
+        _session_controller->clear();
+    }
+    if (_message_controller != nullptr) {
+        _message_controller->clear();
+    }
+    if (_message_history_controller != nullptr) {
+        _message_history_controller->clear();
+    }
+    if (_attachment_controller != nullptr) {
+        _attachment_controller->clear();
+    }
+    if (_voice_controller != nullptr) {
+        _voice_controller->clear();
+    }
+    if (_session_page != nullptr) {
+        _session_page->clearAccountState();
+    }
+    const QList<QDialog*> dialogs = findChildren<QDialog*>();
+    for (QDialog* dialog : dialogs) {
+        dialog->close();
+    }
+    if (_http_transport != nullptr) {
+        _http_transport->cancelAll();
+    }
+    if (_realtime_controller != nullptr) {
+        _realtime_controller->disconnectFromGateway();
+    }
+    if (_auth_controller != nullptr) {
+        if (sessionInvalid) {
+            _auth_controller->invalidateSession(std::move(reason));
+        } else {
+            _auth_controller->signOut();
+        }
+    }
+    if (showLogin) {
+        showPage(Page::Auth);
+    }
+} // endAccount：统一作废领域状态、关闭账号窗口、取消网络并清除内存 Session
+
+bool AppWindow::confirmDiscardIfNeeded(const QString& action) {
+    if (_session_page == nullptr || !_session_page->hasUnsavedWork()) {
+        return true;
+    }
+    return QMessageBox::question(
+        this, action,
+        QStringLiteral("存在未发送草稿、录音或在途操作，继续将丢弃这些内容。"),
+        QMessageBox::Yes | QMessageBox::No,
+        QMessageBox::No) == QMessageBox::Yes;
+} // confirmDiscardIfNeeded：仅在账号仍有未保存工作时请求用户确认丢弃
+
+void AppWindow::restorePreferences() {
+    if (QCoreApplication::organizationName().isEmpty()
+        || QCoreApplication::applicationName().isEmpty()) {
+        return;
+    }
+    QSettings settings;
+    const QByteArray geometry = settings.value(
+        QStringLiteral("window/geometry")).toByteArray();
+    if (!geometry.isEmpty()) {
+        restoreGeometry(geometry);
+    }
+    if (_workspace_tabs != nullptr) {
+        const int index = settings.value(
+            QStringLiteral("window/topLevelTab"), 0).toInt();
+        if (index >= 0 && index < _workspace_tabs->count()) {
+            _workspace_tabs->setCurrentIndex(index);
+        }
+    }
+} // restorePreferences：只恢复窗口几何和顶层页签并忽略越界配置
+
+void AppWindow::savePreferences() const {
+    if (QCoreApplication::organizationName().isEmpty()
+        || QCoreApplication::applicationName().isEmpty()) {
+        return;
+    }
+    QSettings settings;
+    settings.setValue(QStringLiteral("window/geometry"), saveGeometry());
+    if (_workspace_tabs != nullptr) {
+        settings.setValue(QStringLiteral("window/topLevelTab"),
+                          _workspace_tabs->currentIndex());
+    }
+} // savePreferences：仅持久化 3A 允许的窗口几何和顶层页签
+
+void AppWindow::closeEvent(QCloseEvent* event) {
+    if (!confirmDiscardIfNeeded(QStringLiteral("退出客户端"))) {
+        event->ignore();
+        return;
+    }
+    if (_privacy_logger != nullptr) {
+        (void)_privacy_logger->write(ClientLogEvent::Closing);
+    }
+    savePreferences();
+    endAccount(QStringLiteral("应用正在关闭"), false, false);
+    event->accept();
+} // closeEvent：按 1A 确认未保存工作后完成账号清理并保存非敏感偏好
 
 } // namespace im::qt

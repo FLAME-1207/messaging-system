@@ -17,6 +17,7 @@
 #include <QStyle>
 #include <QStyleOptionViewItem>
 #include <QTest>
+#include <QTextEdit>
 
 namespace {
 
@@ -92,6 +93,7 @@ private slots:
     void pageAndDialogExposeExpectedObjectTree();
     void groupFormLabelsRemainReadableWithDarkSystemPalette();
     void uncheckedGroupMemberIndicatorRemainsVisible();
+    void clearsUnsentAccountDrafts();
 };
 
 void SessionUiTest::modelFindsSessionsByStableId() {
@@ -232,6 +234,20 @@ void SessionUiTest::uncheckedGroupMemberIndicatorRemainsVisible() {
     qApp->setStyleSheet(original_style_sheet);
     QApplication::setPalette(original_palette);
 } // uncheckedGroupMemberIndicatorRemainsVisible：验证低对比系统调色板下建群未选框仍有清晰描边
+
+void SessionUiTest::clearsUnsentAccountDrafts() {
+    im::qt::SessionPage page(nullptr, nullptr, nullptr);
+    auto* composer = page.findChild<QTextEdit*>(
+        QStringLiteral("messageComposer"));
+    QVERIFY(composer != nullptr);
+    QVERIFY(!page.hasUnsavedWork());
+
+    composer->setPlainText(QStringLiteral("未发送内容"));
+    QVERIFY(page.hasUnsavedWork());
+    page.clearAccountState();
+    QVERIFY(!page.hasUnsavedWork());
+    QVERIFY(composer->toPlainText().isEmpty());
+} // clearsUnsentAccountDrafts：验证账号结束会清除未发送文字草稿且不会遗留退出确认条件
 
 } // namespace
 
