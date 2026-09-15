@@ -180,6 +180,9 @@ QPushButton#messageHistoryRetryButton,
 QPushButton#messageSendButton,
 QPushButton#messageImageButton,
 QPushButton#messageFileButton,
+QPushButton#messageVoiceButton,
+QPushButton#voicePreviewButton,
+QPushButton#voiceSendButton,
 QPushButton#imagePreviewSaveButton,
 QPushButton#imagePreviewCloseButton,
 QPushButton#groupCreateButton {
@@ -199,9 +202,62 @@ QPushButton#messageHistoryRetryButton:disabled,
 QPushButton#messageSendButton:disabled,
 QPushButton#messageImageButton:disabled,
 QPushButton#messageFileButton:disabled,
+QPushButton#messageVoiceButton:disabled,
+QPushButton#voicePreviewButton:disabled,
+QPushButton#voiceSendButton:disabled,
 QPushButton#imagePreviewSaveButton:disabled,
 QPushButton#groupCreateButton:disabled {
     background: #91a4b8;
+}
+
+QPushButton#messageVoiceButton:hover,
+QPushButton#voicePreviewButton:hover,
+QPushButton#voiceSendButton:hover {
+    color: #ffffff;
+    background: #0f5a94;
+}
+
+QPushButton#messageVoiceButton[recording="true"] {
+    color: #ffffff;
+    background: #b42318;
+}
+
+QPushButton#messageVoiceButton[recording="true"]:hover {
+    color: #ffffff;
+    background: #8f1c13;
+}
+
+QFrame#voiceDraftPanel {
+    color: #18212f;
+    background: #eef6fd;
+    border: 1px solid #b9d7ee;
+    border-radius: 7px;
+}
+
+QLabel#voiceDraftStatus {
+    color: #18212f;
+    background: transparent;
+    border: 0;
+}
+
+QLabel#voiceDraftStatus[error="true"] {
+    color: #b42318;
+}
+
+QPushButton#voiceCancelButton {
+    min-height: 36px;
+    padding: 0 18px;
+    color: #344054;
+    background: #ffffff;
+    border: 1px solid #aeb8c5;
+    border-radius: 7px;
+    font-weight: 600;
+}
+
+QPushButton#voiceCancelButton:hover {
+    color: #18212f;
+    background: #e3ebf3;
+    border-color: #7d8b9b;
 }
 
 QPushButton#groupCancelButton {

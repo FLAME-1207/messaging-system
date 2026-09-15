@@ -661,16 +661,27 @@ void SessionPage::refreshVoiceDraft() {
         return;
     }
     const auto state = _voice_controller->draftState();
-    _voice_button->setText(state == VoiceController::DraftState::Recording
-        ? QStringLiteral("停止录音") : QStringLiteral("录音"));
+    const bool recording = state == VoiceController::DraftState::Recording;
+    const bool failed = state == VoiceController::DraftState::Failed;
+    _voice_button->setText(recording
+        ? QStringLiteral("停止并生成草稿") : QStringLiteral("录音"));
+    _voice_button->setAccessibleName(recording
+        ? QStringLiteral("停止录音并生成草稿") : QStringLiteral("开始录音"));
+    _voice_button->setToolTip(recording
+        ? QStringLiteral("录音进行中，点击后停止并生成可试听草稿")
+        : QStringLiteral("点击开始录制最长 60 秒的语音"));
+    _voice_button->setProperty("recording", recording);
+    _voice_button->style()->unpolish(_voice_button);
+    _voice_button->style()->polish(_voice_button);
     _voice_draft_panel->setVisible(state != VoiceController::DraftState::Idle);
     _voice_draft_label->setText(_voice_controller->draftMessage());
+    RefreshStateStyle(_voice_draft_label, failed);
     const bool ready = state == VoiceController::DraftState::Ready;
     _voice_preview_button->setVisible(ready);
     _voice_send_button->setVisible(ready);
     _voice_cancel_button->setVisible(state != VoiceController::DraftState::Idle);
-    _voice_cancel_button->setText(state == VoiceController::DraftState::Failed
-        ? QStringLiteral("清除") : QStringLiteral("取消"));
+    _voice_cancel_button->setText(failed
+        ? QStringLiteral("清除提示") : QStringLiteral("取消录音"));
     refreshSendState();
 } // refreshVoiceDraft：展示录制、失败或可试听发送草稿并同步按钮状态
 

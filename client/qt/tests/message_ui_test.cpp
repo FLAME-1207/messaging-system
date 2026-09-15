@@ -13,10 +13,12 @@
 #include <QApplication>
 #include <QImage>
 #include <QDialog>
+#include <QFile>
 #include <QListView>
 #include <QPainter>
 #include <QPalette>
 #include <QPushButton>
+#include <QScopeGuard>
 #include <QStyleOptionViewItem>
 #include <QTest>
 #include <QTextEdit>
@@ -227,6 +229,21 @@ void MessageUiTest::exposesChatWorkspaceAndSubmitsWithEnter() {
 } // exposesChatWorkspaceAndSubmitsWithEnter：验证聊天控件、消息模型和 Enter 串行发送
 
 void MessageUiTest::recordsPreviewsAndSubmitsVoiceDraft() {
+    const QPalette original_palette = QApplication::palette();
+    const QString original_style_sheet = qApp->styleSheet();
+    const auto restore_appearance = qScopeGuard(
+        [original_palette, original_style_sheet]() {
+            qApp->setStyleSheet(original_style_sheet);
+            QApplication::setPalette(original_palette);
+        });
+    QPalette dark_palette = original_palette;
+    dark_palette.setColor(QPalette::ButtonText, Qt::white);
+    dark_palette.setColor(QPalette::WindowText, Qt::white);
+    QApplication::setPalette(dark_palette);
+    QFile style_file(QStringLiteral(":/styles/app.qss"));
+    QVERIFY(style_file.open(QIODevice::ReadOnly));
+    qApp->setStyleSheet(QString::fromUtf8(style_file.readAll()));
+
     SessionService session_service;
     MessageService message_service;
     NullFriendService friend_service;
@@ -270,9 +287,27 @@ void MessageUiTest::recordsPreviewsAndSubmitsVoiceDraft() {
     QVERIFY(cancel != nullptr);
     QVERIFY(record->isEnabled());
 
+    audio_service._content.clear();
+    QTest::mouseClick(record, Qt::LeftButton);
+    QTest::mouseClick(record, Qt::LeftButton);
+    QCOMPARE(voice.draftState(), im::qt::VoiceController::DraftState::Failed);
+    QVERIFY(panel->isVisible());
+    QCOMPARE(cancel->text(), QStringLiteral("清除提示"));
+    QVERIFY(record->isVisible());
+    QTest::mouseClick(cancel, Qt::LeftButton);
+    QCOMPARE(voice.draftState(), im::qt::VoiceController::DraftState::Idle);
+    QVERIFY(!panel->isVisible());
+
+    audio_service._content = QByteArray(im::qt::kMinimumVoiceBytes, '\0');
     QTest::mouseClick(record, Qt::LeftButton);
     QVERIFY(audio_service._recording);
-    QCOMPARE(record->text(), QStringLiteral("停止录音"));
+    QCOMPARE(record->text(), QStringLiteral("停止并生成草稿"));
+    QVERIFY(record->property("recording").toBool());
+    QVERIFY(panel->isVisible());
+    QTest::mouseMove(record);
+    QCoreApplication::processEvents();
+    QVERIFY(record->isVisible());
+    QCOMPARE(record->text(), QStringLiteral("停止并生成草稿"));
     QTest::mouseClick(record, Qt::LeftButton);
     QVERIFY(panel->isVisible());
     QVERIFY(preview->isVisible());
