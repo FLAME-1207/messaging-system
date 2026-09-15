@@ -1,6 +1,6 @@
 # Qt-14 语音消息与模拟识别学习说明
 
-> 阶段状态：课程与当前链路审计、`1A + 2A + 3A` 语义冻结和生产实现已完成。Qt Multimedia 已安装到同一 MSVC Kit，正式全新 Release 构建与 CTest 33/33 通过；云端双账号真实验收待完成。
+> 阶段状态：课程与当前链路审计、`1A + 2A + 3A` 语义冻结和生产实现已完成。Qt Multimedia 已安装到同一 MSVC Kit，设备格式适配后的正式全新 Release 构建与 CTest 33/33 通过；云端双账号真实录制、播放、模拟识别、失败恢复、离线恢复和历史消息验收均已通过，待 Git 闭环。
 
 审计日期：2026-09-14。语义确认日期：2026-09-15。项目审计提交：`master@b86b15a`。课程基线：老师仓库固定提交 `0238559de87edc8abf2206df2144abecde98c8b3`。
 
@@ -197,7 +197,7 @@ Idle -> Recording -> DraftReady -> Sending -> Idle
 ## 8. 必须防守的边界
 
 1. 无默认输入/输出设备，或设备对象为 null；
-2. 设备不支持 16 kHz/mono/Int16，不能悄悄换成服务端未知格式；
+2. 设备不原生支持 16 kHz/mono/Int16 时，必须以设备首选格式采集/播放并在设备边界显式转换，传入协议和服务端的内容仍只能是固定 PCM；
 3. 录音启动前目标 `QIODevice` 打不开，或启动后进入错误停止；
 4. 录音过短、正文为空、超过最大时长，以及停止/取消被重复触发；
 5. 录音中切换会话、退出账号、关闭窗口或麦克风被拔出；
@@ -272,25 +272,39 @@ Idle -> Recording -> DraftReady -> Sending -> Idle
 
 Qt-14 在 `feature/qt-voice-message` 按冻结范围完成了以下闭环：
 
-- `AudioDeviceService` 隔离设备依赖，`QtAudioDeviceService` 使用 `QAudioSource`、`QAudioSink` 与内存 `QBuffer` 实现固定 PCM 录制和播放；无设备、不支持格式、启动失败、运行中停止和 60 秒上限均有明确状态；
+- `AudioDeviceService` 隔离设备依赖，`QtAudioDeviceService` 使用 `QAudioSource`、`QAudioSink` 与内存 `QBuffer` 实现录制和播放；设备原生支持协议格式时直接使用，否则按设备首选格式采集/播放并由 `AudioFormatConverter` 在设备边界转换，控制器和 wire 契约始终只接触 16 kHz/mono/Int16 PCM；
 - `VoiceController` 以当前账号代际管理录音草稿、全客户端单路播放和逐消息识别缓存；切换会话丢弃草稿，退出账号停止设备，重复识别合并在途请求，失败可重试，旧账号回调被拒绝；
 - `MessageApi/MessageController` 新增 `SPEECH` 精确 oneof 发送，正文必须满足 16 kHz/mono/Int16 的 0.5～60 秒边界，使用 30 秒附件总期限，并按新消息 ID、本人、类型与 SHA-256 摘要等待权威消息；
 - `SpeechApi` 只提交可信 Session 与 PCM 正文，严格验证 request ID、业务结果和非空 `recognition_result`；结果仍来自服务端 `MockAsrClient`，不是实际语音识别；
 - 主会话与独立历史窗口复用同一消息模型、附件懒加载和语音控制器，支持左键播放、右键“转文字”、时长及加载/失败/结果展示；录音停止后先显示可试听、发送或取消的草稿；
 - Qt 协议副本仅把 `SpeechRecognitionRsp.errmsg/recognition_result` 的 optional presence 对齐 canonical `proto/rpc/speech.proto`，没有修改服务器 wire 契约。
 
-自动测试新增 `speech_api_test`、`voice_controller_test` 与 `voice_policy_test`，并扩展消息 API、发送状态机、模型与 UI 覆盖。正式执行 `scripts/windows/verify_qt_client.ps1 -BuildDir D:\im-qt-build\qt-voice-message-final -BuildJobs 2`，完成 `--fresh` 配置、完整 Release 构建与 CTest **33/33**，0 失败、总耗时 **9.77 秒**；33 个测试程序、9 份协议生成和客户端 EXE 门禁全部通过。云端双账号录制、实时接收、播放、模拟识别和重启恢复仍待人工验收。
+自动测试新增 `speech_api_test`、`voice_controller_test` 与 `voice_policy_test`，并扩展消息 API、发送状态机、模型与 UI 覆盖。设备适配修复后正式执行 `scripts/windows/verify_qt_client.ps1 -BuildDir D:\im-qt-build\qt-voice-message-device-format -BuildJobs 2`，完成 `--fresh` 配置、完整 Release 构建与 CTest **33/33**，0 失败、总耗时 **10.56 秒**；33 个测试程序、9 份协议生成和客户端 EXE 门禁全部通过。
 
-## 13. 建议阅读顺序
+## 13. Windows 与云端真实验收结果
 
-1. 先读 `proto/base.proto` 与 `proto/rpc/speech.proto`：理解语音消息存储正文和语音识别请求是两份不同协议，以及格式/时长为何只能由客户端约定。
-2. 再读 `services/transmit/src/message_transmit_service_impl.cpp`、`services/message/src/message_persistence_handler.cpp` 与 `message_storage_service_impl.cpp`：串起内联 PCM 如何获得 `file_id` 并在查询时补回正文。
-3. 接着读 `common/speech/`、`services/speech/` 与 `tests/speech_service_test.cpp`：确认当前 ASR 是可替换模拟实现，非空正文只返回固定文本。
-4. 再读 `services/gateway/src/http_processor.cpp`：确认消息发送和识别都是受保护路由，网关会用 Session 覆盖可信 `user_id`。
-5. 回到 Qt 的 `message_service.h`、`message_proto_mapper.cpp` 与 `attachment_controller.cpp`：看懂语音域对象已被保留、为什么目前不可见，以及缺正文下载如何复用。
-6. 最后读 `message_controller.cpp`、`session_page.cpp`、`message_history_dialog.cpp`、`message_item_delegate.cpp` 和 `main.cpp`：确定发送权威回查、主/历史交互和新控制器装配位置。
+用户于 2026-09-15 使用两个独立客户端和云端业务栈完成以下真实验证：
 
-## 14. 参考资料
+1. `windeployqt` 后的正式 Release 客户端能加载 Qt Core、Network、WebSockets、Multimedia、Windows 平台插件、FFmpeg 多媒体插件与编译器运行库；
+2. 首次录音发现麦克风不原生支持协议格式，设备格式转换修复后可形成 2.3 秒草稿并试听，验证了“设备格式可以不同、协议格式不能漂移”的边界；
+3. `qt0904b` 向 `qt0907d` 发送 3.6 秒和 4.1 秒语音，接收方无需刷新实时出现，双方播放均有声音，会话摘要显示 `[语音]`；
+4. 云端 `speech` 服务在 10001 端口就绪后，右键手动转文字显示“语音识别模拟结果”；这是固定 Mock ASR 结果，只证明端到端调用链；
+5. 小于 0.5 秒的录音显示“录音不足 0.5 秒”且不产生草稿；清除提示后能立即录制 2.1 秒草稿并取消；
+6. 接收方离线期间发送 2.1 秒语音，重新启动、登录和选择会话后通过权威快照恢复并可播放，随后手动刷新没有重复消息；
+7. 独立历史窗口查询得到包含语音的 7 条消息，离线恢复语音能播放并手动转文字。
+
+账号内识别缓存、重复和迟到响应、设备热拔插、60 秒上限自动停止、畸形协议以及缺正文懒加载等难以稳定人工制造的路径由 Windows 自动测试覆盖，不伪装成真实云端手工覆盖。阶段明确不包含真实 ASR 准确率验证。
+
+## 14. 建议阅读顺序
+
+1. 先读 `client/qt/proto/speech_recognition.proto`、`include/im/qt/message_service.h`、`speech_service.h`、`audio_device_service.h` 与 `voice_policy.h`：理解语音消息、识别结果、设备接口和固定 PCM 约束；这些类型是后续实现的共同输入。
+2. 再读 `audio_format_converter.cpp`、`qt_audio_device_service.cpp`、`speech_api.cpp` 与 `voice_controller.cpp`：依次看设备原生格式怎样转成协议 PCM、识别请求怎样映射，以及账号代际下的录音草稿、单路播放和识别缓存怎样协作。
+3. 接着读 `message_api.cpp`、`message_controller.cpp`、`message_item_delegate.cpp`、`session_page.cpp` 与 `message_history_dialog.cpp`：从语音发送的权威回查一路跟到主会话/历史气泡和用户操作；之后读 `main.cpp` 确认这些对象的生命周期装配。
+4. 先看成功路径测试 `speech_api_test.cpp`、`voice_controller_test.cpp` 与 `message_api_test.cpp`：把协议成功、草稿/播放/识别和语音发送串成最小闭环，再与本节云端双账号证据对照。
+5. 再看失败与边界测试 `voice_policy_test.cpp`、`message_controller_test.cpp`、`message_ui_test.cpp` 与 `message_history_ui_test.cpp`：重点理解设备格式转换、0.5～60 秒边界、迟到/失败恢复、深色主题控件可见性和历史窗口状态。
+6. 最后读 `client/qt/CMakeLists.txt`、`scripts/windows/verify_qt_client.ps1`、本文件与 `TASKS.md`：核对 Qt Multimedia 链接、33 个测试程序/9 份协议/EXE 门禁，以及自动证据与人工证据为何分别记录。
+
+## 15. 参考资料
 
 - [课程录音与播放实现](https://gitee.com/bitedu-tech/cpp-chatsystem/blob/0238559de87edc8abf2206df2144abecde98c8b3/code/client/ChatClient/soundrecorder.cpp)
 - [课程消息编辑区](https://gitee.com/bitedu-tech/cpp-chatsystem/blob/0238559de87edc8abf2206df2144abecde98c8b3/code/client/ChatClient/messageeditarea.cpp)

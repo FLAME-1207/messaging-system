@@ -6,14 +6,14 @@
 
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
-| 用户/Codex | Qt-14 语音与模拟识别实现及验收 | `client/qt/`、`docs/qt-voice-message-learning.md`、`TASKS.md`、Qt 路线图 | `1A + 2A + 3A` 已实现，正式 Windows CTest 33/33，准备云端双账号验收 |
+| 用户/Codex | Qt-14 语音与模拟识别收尾 | `client/qt/`、`docs/qt-voice-message-learning.md`、`TASKS.md`、Qt 路线图 | `1A + 2A + 3A` 已实现，正式 Windows CTest 33/33 与云端双账号验收通过，待 Git 闭环 |
 | 另一个 AI | 暂未分配；不得修改当前任务文件 | 暂不修改 | 待分配 |
 
 ## 当前项目位置
 
 老师最终仓库包含网关、用户、好友、文件、语音、消息转发和消息存储 7 个服务。当前项目还没有进入这些服务的完整联调阶段，真实位置是：
 
-> 基础构建与 RPC 能力已验证，`base.proto`、用户、文件、语音、消息转发、消息存储、好友 RPC、WebSocket 通知协议、网关整理和 Qt 生成入口均已完成闭环；UUID/ID（CTest 83/83）、Etcd 注册发现（CTest 86/86）、brpc Channel 管理（CTest 89/89）、统一服务骨架（CTest 93/93）、可替换语音识别模拟服务（CTest 98/98）、文件存储服务（CTest 103/103）、三项独立数据层、用户服务 11 个 RPC（CTest 164/164）、1B + 2B 消息转发（CTest 173/173）、消息存储（CTest 192/192）、好友管理（CTest 216/216）与网关 1A + 2A 已通过 Linux 验收，当前完整基线为 CTest 241/241。Qt-0 至 Qt-13 均已完成 Windows 门槛与各阶段可自然触发的云端真实验收；Qt-13 最终 Windows CTest 30/30，真实验证覆盖图片/文件实时往返、预览与保存、零字节、非法图片恢复和历史富媒体，缺正文懒加载等难以自然触发的后备路径由自动测试覆盖。好友服务改进 1A + 2A、网关 2B 与网关优雅关停保留在 `improve.md`。
+> 基础构建与 RPC 能力已验证，`base.proto`、用户、文件、语音、消息转发、消息存储、好友 RPC、WebSocket 通知协议、网关整理和 Qt 生成入口均已完成闭环；UUID/ID（CTest 83/83）、Etcd 注册发现（CTest 86/86）、brpc Channel 管理（CTest 89/89）、统一服务骨架（CTest 93/93）、可替换语音识别模拟服务（CTest 98/98）、文件存储服务（CTest 103/103）、三项独立数据层、用户服务 11 个 RPC（CTest 164/164）、1B + 2B 消息转发（CTest 173/173）、消息存储（CTest 192/192）、好友管理（CTest 216/216）与网关 1A + 2A 已通过 Linux 验收，当前完整基线为 CTest 241/241。Qt-0 至 Qt-14 均已完成 Windows 门槛与各阶段可自然触发的云端真实验收；Qt-14 最终 Windows CTest 33/33，真实验证覆盖录音草稿、实时语音往返、双端播放、模拟转写、过短失败恢复、离线重启恢复、刷新去重与历史语音。好友服务改进 1A + 2A、网关 2B 与网关优雅关停保留在 `improve.md`。
 
 已经完成：
 
@@ -70,7 +70,7 @@
 
 目标：在 Qt-13 权威富媒体消息与附件懒加载基础上，引入 Qt Multimedia，完成固定 PCM 录音、语音发送/播放和手动模拟识别，并覆盖设备、生命周期、恢复与边界测试。
 
-当前状态：老师固定提交、当前服务端语音/消息链路和 Qt 扩展点审计已提交至 `master@b86b15a`；用户于 2026-09-15 确认 `1A + 2A + 3A`，语义冻结提交为 `master@5d5c44b`。当前 `feature/qt-voice-message` 已完成生产实现与自动测试；Qt Multimedia 已装入同一 MSVC Kit，正式全新 Release 构建与 CTest 33/33 通过，待部署运行时并完成云端双账号真实验收。
+当前状态：老师固定提交、当前服务端语音/消息链路和 Qt 扩展点审计已提交至 `master@b86b15a`；用户于 2026-09-15 确认 `1A + 2A + 3A`，语义冻结提交为 `master@5d5c44b`。当前 `feature/qt-voice-message` 已完成生产实现、音频设备格式适配、正式 Windows CTest 33/33 与云端双账号真实验收，待提交验收记录并完成 Git 闭环。
 
 明确边界：不接真实 ASR SDK 或密钥，不实现降噪、回声消除、语音通话、流式/分块传输、编码压缩、WAV 转码、波形编辑、持久化转写结果或服务器协议扩展。
 
@@ -84,7 +84,7 @@
 - [x] 安装并验证同 Kit 的 Qt Multimedia，冻结代码预算与测试范围
 - [x] 从语义冻结基线创建 `feature/qt-voice-message`
 - [x] 完成单阶段生产实现与自动测试
-- [ ] 完成 Windows 全新构建、全部 Qt CTest 与云端双账号真实验收
+- [x] 完成 Windows 全新构建、全部 Qt CTest 与云端双账号真实验收
 - [ ] 提交验收记录并核对祖先关系后 fast-forward 合并
 
 审计结论：
@@ -110,6 +110,18 @@
 - 新增 `speech_api_test`、`voice_controller_test`、`voice_policy_test`，并扩展消息 API、控制器、模型和 UI 测试；增量 Release 构建后 CTest 33/33、0 失败、8.12 秒
 - Windows 正式命令：`scripts/windows/verify_qt_client.ps1 -BuildDir D:\im-qt-build\qt-voice-message-final -BuildJobs 2`；`--fresh` 配置、完整 Release 构建、CTest 33/33、0 失败、9.77 秒，33 个测试程序、9 份协议生成和客户端 EXE 门禁通过
 - 运行时部署检查和云端双账号真实验收尚未执行，当前结果不得视为阶段关闭
+
+### 2026-09-15 - 用户/Codex - Qt-14 Windows 与云端双账号真实验收
+
+- 设备适配修复后的正式命令：`scripts/windows/verify_qt_client.ps1 -BuildDir D:\im-qt-build\qt-voice-message-device-format -BuildJobs 2`；Qt 6.8.3 + MSVC 19.44 全新配置、完整 Release 构建、CTest 33/33、0 失败、总测试 10.56 秒，33 个测试程序、9 份协议生成和客户端 EXE 门禁通过
+- `windeployqt` 后已核对 Qt Core、Network、WebSockets、Multimedia、Windows 平台插件、FFmpeg 多媒体插件与编译器运行库；双客户端均从该正式 Release 目录启动
+- 初次真实录音暴露“麦克风不原生支持 16 kHz 单声道 Int16 PCM”；客户端随后改为用设备首选格式采集/播放并在边界转换为协议固定 PCM，未修改 wire 协议、服务端或引入 WAV/压缩编码
+- `qt0904b` 与 `qt0907d` 完成在线真实语音收发：录音停止后可试听、发送或取消草稿，接收方无需刷新实时出现语音，发送方与接收方均确认可以播放
+- 云端语音服务以本地忽略配置启用并在 10001 端口就绪；手动“转文字”返回固定的“语音识别模拟结果”，这里只证明鉴权、网关、Etcd、RPC 与 UI 状态链，不代表真实 ASR 准确率
+- 小于 0.5 秒的真实录音被拒绝并显示“录音不足 0.5 秒”；清除提示后可立即重新录制 2.1 秒草稿并取消，验证失败恢复与草稿生命周期
+- 接收方离线期间发送 2.1 秒语音，重新启动并登录后通过权威最近消息恢复且可播放；手动刷新后消息不重复
+- 独立历史窗口按时间查询得到包含语音的 7 条消息，离线恢复语音可在历史窗口播放并手动转文字；账号内识别缓存、重复/迟到响应与缺正文懒加载等难以稳定人工制造的后备路径由 Windows 自动测试覆盖
+- 阶段边界保持不变：没有接入真实 ASR、降噪、回声消除、通话、流式/分块传输、压缩编码、WAV、波形编辑或持久化转写结果
 
 ## 最近完成任务：Qt-13 图片与文件（1A + 2A + 3A）
 
