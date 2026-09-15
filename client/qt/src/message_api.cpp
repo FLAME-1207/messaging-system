@@ -3,6 +3,7 @@
 #include "im/qt/attachment_policy.h"
 #include "im/qt/message_proto_mapper.h"
 #include "im/qt/protobuf_http_client.h"
+#include "im/qt/voice_policy.h"
 
 #include "message_storage.qpb.h"
 #include "message_transmit.qpb.h"
@@ -220,6 +221,30 @@ void MessageApi::sendFile(QString sessionId,
     sendContent(std::move(sessionId), std::move(chatSessionId),
                 std::move(content), true, std::move(callback));
 } // sendFile：构造名称、大小和正文一致且允许零字节的文件 oneof
+
+void MessageApi::sendSpeech(QString sessionId,
+                            QString chatSessionId,
+                            QByteArray contentBytes,
+                            SendTextCallback callback) {
+    if (!callback) {
+        return;
+    }
+    QString validation_error;
+    if (_client == nullptr || sessionId.isEmpty() || chatSessionId.isEmpty()
+        || !validateVoiceContent(contentBytes, &validation_error)) {
+        callback(InvalidClientResult<SendTextResult>(
+            validation_error.isEmpty()
+                ? QStringLiteral("语音消息参数无效") : validation_error));
+        return;
+    }
+    bite_im::SpeechMessageInfo speech;
+    speech.setFileContents(std::move(contentBytes));
+    bite_im::MessageContent content;
+    content.setMessageType(bite_im::MessageTypeGadget::MessageType::SPEECH);
+    content.setSpeechMessage(std::move(speech));
+    sendContent(std::move(sessionId), std::move(chatSessionId),
+                std::move(content), true, std::move(callback));
+} // sendSpeech：构造无文件 ID 的固定 PCM oneof 并按附件期限提交
 
 void MessageApi::sendContent(QString sessionId,
                              QString chatSessionId,

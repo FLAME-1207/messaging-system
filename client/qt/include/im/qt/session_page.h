@@ -24,6 +24,7 @@ class MessageHistoryDialog;
 class MessageListModel;
 class ProfileController;
 class SessionController;
+class VoiceController;
 
 class SessionPage final : public QWidget {
     Q_OBJECT
@@ -35,6 +36,7 @@ public:
                 MessageController* messageController = nullptr,
                 MessageHistoryController* messageHistoryController = nullptr,
                 AttachmentController* attachmentController = nullptr,
+                VoiceController* voiceController = nullptr,
                 QWidget* parent = nullptr);
 
 private:
@@ -50,7 +52,15 @@ private:
     void submitDraft();
     void selectAndSendImage();
     void selectAndSendFile();
+    void toggleVoiceRecording();
+    void refreshVoiceDraft();
+    void previewVoiceDraft();
+    void sendVoiceDraft();
+    void cancelVoiceDraft();
     void activateMessage(const QModelIndex& index);
+    void showVoiceContextMenu(const QPoint& position);
+    void recognizeVoiceMessage(const QModelIndex& index);
+    void performVoiceAction(const QString& fileId, int action);
     void completeAttachmentAction(const QString& fileId);
     void showAttachmentMessage(QString message, bool error);
     void saveFileContent(const QString& path, const QByteArray& content);
@@ -61,6 +71,7 @@ private:
     MessageController* _message_controller;
     MessageHistoryController* _message_history_controller;
     AttachmentController* _attachment_controller;
+    VoiceController* _voice_controller;
     ChatSessionListModel* _model;
     MessageListModel* _message_model;
     QLabel* _status_label;
@@ -78,6 +89,12 @@ private:
     QPushButton* _send_button;
     QPushButton* _image_button;
     QPushButton* _file_button;
+    QPushButton* _voice_button;
+    QWidget* _voice_draft_panel;
+    QLabel* _voice_draft_label;
+    QPushButton* _voice_preview_button;
+    QPushButton* _voice_send_button;
+    QPushButton* _voice_cancel_button;
     QPushButton* _member_button;
     QPushButton* _history_button;
     QString _displayed_session_id;
@@ -85,6 +102,7 @@ private:
     QHash<QString, int> _last_send_states;
     QSet<QString> _pending_image_previews;
     QHash<QString, QString> _pending_file_saves;
+    QHash<QString, int> _pending_voice_actions;
     QPointer<MessageHistoryDialog> _history_dialog;
 };
 

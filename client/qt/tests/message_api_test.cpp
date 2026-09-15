@@ -2,6 +2,7 @@
 #include "im/qt/attachment_policy.h"
 #include "im/qt/protobuf_http_client.h"
 #include "im/qt/message_proto_mapper.h"
+#include "im/qt/voice_policy.h"
 
 #include "message_storage.qpb.h"
 #include "message_transmit.qpb.h"
@@ -89,6 +90,21 @@ bite_im::MessageInfo File(QString id, QString chat, QByteArray body,
     return message;
 } // File：构造可切换内联正文 presence 的权威文件消息
 
+bite_im::MessageInfo Speech(QString id, QString chat, QByteArray body,
+                            bool inlineBody = true) {
+    auto message = Text(std::move(id), std::move(chat), QStringLiteral("占位"));
+    bite_im::SpeechMessageInfo speech;
+    speech.setFileId(QStringLiteral("stored-speech"));
+    if (inlineBody) {
+        speech.setFileContents(std::move(body));
+    }
+    bite_im::MessageContent content;
+    content.setMessageType(bite_im::MessageTypeGadget::MessageType::SPEECH);
+    content.setSpeechMessage(std::move(speech));
+    message.setMessage(std::move(content));
+    return message;
+} // Speech：构造可切换内联正文 presence 的权威语音消息
+
 class MessageApiTest final : public QObject {
     Q_OBJECT
 
@@ -100,6 +116,7 @@ private slots:
     void rejectsDuplicateAndCrossSessionMessages();
     void sendsExactTextOneof();
     void sendsExactImageAndZeroByteFileOneofs();
+    void sendsExactSpeechOneofAndRejectsShortPcm();
     void mapsInlineAndRemoteAttachmentPresence();
 };
 
@@ -315,6 +332,8 @@ void MessageApiTest::mapsInlineAndRemoteAttachmentPresence() {
     im::qt::ChatMessage image;
     im::qt::ChatMessage inline_file;
     im::qt::ChatMessage remote_file;
+    im::qt::ChatMessage inline_speech;
+    im::qt::ChatMessage remote_speech;
     QString error;
     QVERIFY(im::qt::mapMessageInfo(
         Image(QStringLiteral("image"), QStringLiteral("chat")),
@@ -338,6 +357,14 @@ void MessageApiTest::mapsInlineAndRemoteAttachmentPresence() {
         File(QStringLiteral("remote"), QStringLiteral("chat"),
              QByteArray{}, false),
         &remote_file, &error));
+    QVERIFY(im::qt::mapMessageInfo(
+        Speech(QStringLiteral("inline-speech"), QStringLiteral("chat"),
+               QByteArray(im::qt::kMinimumVoiceBytes, '\0')),
+        &inline_speech, &error));
+    QVERIFY(im::qt::mapMessageInfo(
+        Speech(QStringLiteral("remote-speech"), QStringLiteral("chat"),
+               QByteArray{}, false),
+        &remote_speech, &error));
 
     QCOMPARE(image.kind, im::qt::ChatMessageKind::Image);
     QVERIFY(image.hasAttachmentContent);
@@ -347,7 +374,46 @@ void MessageApiTest::mapsInlineAndRemoteAttachmentPresence() {
              QByteArrayLiteral("abc"));
     QVERIFY(!remote_file.hasAttachmentContent);
     QCOMPARE(remote_file.fileId, QStringLiteral("stored-file"));
-} // mapsInlineAndRemoteAttachmentPresence：验证图片、内联文件与仅文件 ID 三种权威形态
+    QCOMPARE(inline_speech.kind, im::qt::ChatMessageKind::Speech);
+    QVERIFY(inline_speech.hasAttachmentContent);
+    QCOMPARE(inline_speech.fileSize, im::qt::kMinimumVoiceBytes);
+    QVERIFY(!remote_speech.hasAttachmentContent);
+    QCOMPARE(remote_speech.fileId, QStringLiteral("stored-speech"));
+    QCOMPARE(remote_speech.fileSize, -1);
+} // mapsInlineAndRemoteAttachmentPresence：验证图片、文件与语音的内联或仅文件 ID 权威形态
+
+void MessageApiTest::sendsExactSpeechOneofAndRejectsShortPcm() {
+    bite_im::NewMessageRsp response;
+    response.setRequestId(QStringLiteral("message-request"));
+    response.setSuccess(true);
+    FakeHttpTransport transport;
+    transport.setResult({{}, Serialize(response), 200});
+    auto client = Client(&transport);
+    im::qt::MessageApi api(&client);
+    im::qt::SendTextResult received;
+    const QByteArray pcm(im::qt::kMinimumVoiceBytes, '\0');
+
+    api.sendSpeech(QStringLiteral("sid"), QStringLiteral("chat"), pcm,
+                   [&received](auto result) { received = std::move(result); });
+    QVERIFY(received.isOk());
+    QCOMPARE(transport._request.timeout,
+             std::chrono::duration_cast<std::chrono::milliseconds>(
+                 im::qt::kAttachmentRequestTimeout));
+    bite_im::NewMessageReq request;
+    QProtobufSerializer serializer;
+    QVERIFY(request.deserialize(&serializer, transport._request.body));
+    QCOMPARE(request.message().messageType(),
+             bite_im::MessageTypeGadget::MessageType::SPEECH);
+    QVERIFY(request.message().hasSpeechMessage());
+    QVERIFY(!request.message().speechMessage().hasFileId());
+    QVERIFY(request.message().speechMessage().hasFileContents());
+    QCOMPARE(request.message().speechMessage().fileContents(), pcm);
+
+    api.sendSpeech(QStringLiteral("sid"), QStringLiteral("chat"),
+                   QByteArrayLiteral("short"),
+                   [&received](auto result) { received = std::move(result); });
+    QCOMPARE(received.error.code, im::qt::ClientErrorCode::InvalidRequest);
+} // sendsExactSpeechOneofAndRejectsShortPcm：验证语音 oneof、附件期限与最短时长边界
 
 } // namespace
 

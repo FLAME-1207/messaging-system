@@ -6,7 +6,7 @@
 
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
-| 用户/Codex | Qt-14 语音与模拟识别实现准备 | `client/qt/`、`docs/qt-voice-message-learning.md`、`TASKS.md`、Qt 路线图 | 已确认 `1A + 2A + 3A`，等待安装同 Kit 的 Qt Multimedia |
+| 用户/Codex | Qt-14 语音与模拟识别实现及验收 | `client/qt/`、`docs/qt-voice-message-learning.md`、`TASKS.md`、Qt 路线图 | `1A + 2A + 3A` 已实现，正式 Windows CTest 33/33，准备云端双账号验收 |
 | 另一个 AI | 暂未分配；不得修改当前任务文件 | 暂不修改 | 待分配 |
 
 ## 当前项目位置
@@ -70,7 +70,7 @@
 
 目标：在 Qt-13 权威富媒体消息与附件懒加载基础上，引入 Qt Multimedia，完成固定 PCM 录音、语音发送/播放和手动模拟识别，并覆盖设备、生命周期、恢复与边界测试。
 
-当前状态：已在 `master@b86b15a` 完成老师固定提交、当前服务端语音/消息链路、现有 Qt 扩展点和本机环境的只读审计，输出 `docs/qt-voice-message-learning.md`；用户于 2026-09-15 确认 `1A + 2A + 3A`，尚未创建功能分支或修改生产代码，当前等待安装并验证同 Kit 的 Qt Multimedia。
+当前状态：老师固定提交、当前服务端语音/消息链路和 Qt 扩展点审计已提交至 `master@b86b15a`；用户于 2026-09-15 确认 `1A + 2A + 3A`，语义冻结提交为 `master@5d5c44b`。当前 `feature/qt-voice-message` 已完成生产实现与自动测试；Qt Multimedia 已装入同一 MSVC Kit，正式全新 Release 构建与 CTest 33/33 通过，待部署运行时并完成云端双账号真实验收。
 
 明确边界：不接真实 ASR SDK 或密钥，不实现降噪、回声消除、语音通话、流式/分块传输、编码压缩、WAV 转码、波形编辑、持久化转写结果或服务器协议扩展。
 
@@ -81,8 +81,9 @@
 - [x] 核对本机 Qt 6.8.3 MSVC Kit 的 Multimedia 安装状态
 - [x] 输出 `docs/qt-voice-message-learning.md` 并区分课程事实、项目事实、风险和候选语义
 - [x] 用户确认 `1A + 2A + 3A`：点击录音形成可试听草稿、手动转文字、固定 PCM 0.5～60 秒
-- [ ] 安装并验证同 Kit 的 Qt Multimedia，冻结代码预算与测试范围
-- [ ] 创建 `feature/qt-voice-message` 并完成单阶段实现
+- [x] 安装并验证同 Kit 的 Qt Multimedia，冻结代码预算与测试范围
+- [x] 从语义冻结基线创建 `feature/qt-voice-message`
+- [x] 完成单阶段生产实现与自动测试
 - [ ] 完成 Windows 全新构建、全部 Qt CTest 与云端双账号真实验收
 - [ ] 提交验收记录并核对祖先关系后 fast-forward 合并
 
@@ -92,7 +93,7 @@
 - 当前服务端已经支持 `SPEECH` 内联发送、文件持久化/查询补正文和受保护的 `/service/speech/recognition`；生产语音服务注入模拟 ASR，任意非空正文只返回固定识别文本
 - Qt-13 已保留语音域对象、通知和按 `file_id` 懒加载能力，但主动隐藏语音消息，尚无发送、录音、播放、识别 API/控制器/UI
 - 语音发送与识别都会内联完整 PCM，网关总正文上限为 16 MiB；建议固定 0.5～60 秒，60 秒为 1.92 MB（约 1.83 MiB），并沿用附件 30 秒总超时
-- 当前 `D:\Qt\6.8.3\msvc2022_64` 没有 Qt Multimedia，实施前必须通过同一 Maintenance Tool 安装 MSVC 2022 64-bit 组件，不混用其他 Qt 版本或 MinGW DLL
+- 当前 `D:\Qt\6.8.3\msvc2022_64` 已通过同一 Maintenance Tool 安装 Qt Multimedia；CMake 配置、`Qt6Multimedia.dll` 加载和语音相关测试均已验证，不混用其他 Qt 版本或 MinGW DLL
 - 推荐 `1A + 2A + 3A`：点击录音并形成可试听/发送/取消草稿，手动转文字并按消息缓存/重试，固定 PCM 0.5～60 秒；预计生产代码 `850～1,150` 行、测试 `700～1,000` 行
 
 已确认语义：
@@ -100,6 +101,15 @@
 - `1A`：点击开始录音，再次点击停止并形成草稿；草稿可试听、发送或取消，停止录音不自动发送
 - `2A`：只在用户手动触发时转文字；结果显示在语音气泡下方并按当前账号内存缓存，失败不影响播放且允许重试
 - `3A`：固定裸 PCM 16 kHz、单声道、Int16，最短 0.5 秒、最长 60 秒；达到上限自动停止成草稿，发送与识别均使用 30 秒总超时
+
+### 2026-09-15 - Codex - Qt-14 生产实现与增量自动验证
+
+- 分支：`feature/qt-voice-message`；新增可注入音频设备、Qt Multimedia 适配器、固定 PCM 策略、语音控制器与模拟识别 API
+- 主会话和历史窗口已支持语音气泡、按消息 ID 单路播放、缺正文懒加载、右键手动转文字，以及录音草稿的试听、发送、取消和设备失败恢复
+- 语音发送继续复用 `new_message` 和发送端权威最近消息回查；Qt `speech_recognition.proto` 仅对齐 canonical optional presence，未修改字段号、wire 类型或服务器代码
+- 新增 `speech_api_test`、`voice_controller_test`、`voice_policy_test`，并扩展消息 API、控制器、模型和 UI 测试；增量 Release 构建后 CTest 33/33、0 失败、8.12 秒
+- Windows 正式命令：`scripts/windows/verify_qt_client.ps1 -BuildDir D:\im-qt-build\qt-voice-message-final -BuildJobs 2`；`--fresh` 配置、完整 Release 构建、CTest 33/33、0 失败、9.77 秒，33 个测试程序、9 份协议生成和客户端 EXE 门禁通过
+- 运行时部署检查和云端双账号真实验收尚未执行，当前结果不得视为阶段关闭
 
 ## 最近完成任务：Qt-13 图片与文件（1A + 2A + 3A）
 

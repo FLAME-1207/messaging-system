@@ -3,6 +3,7 @@
 #include "im/qt/attachment_controller.h"
 #include "im/qt/attachment_utils.h"
 #include "im/qt/message_list_model.h"
+#include "im/qt/voice_controller.h"
 
 #include <QAbstractTextDocumentLayout>
 #include <QApplication>
@@ -15,10 +16,48 @@
 #include <algorithm>
 
 namespace im::qt {
+namespace {
+
+QString VoiceBubbleText(const QModelIndex& index) {
+    const bool ready = index.data(
+        MessageListModel::AttachmentReadyRole).toBool();
+    const auto attachment_state = static_cast<AttachmentController::State>(
+        index.data(MessageListModel::AttachmentStateRole).toInt());
+    const auto playback_state = static_cast<VoiceController::PlaybackState>(
+        index.data(MessageListModel::VoicePlaybackStateRole).toInt());
+    const auto recognition_state =
+        static_cast<VoiceController::RecognitionState>(
+            index.data(MessageListModel::VoiceRecognitionStateRole).toInt());
+    QString action = playback_state == VoiceController::PlaybackState::Playing
+        ? QStringLiteral("■ 点击停止")
+        : ready ? QStringLiteral("▶ 点击播放")
+        : attachment_state == AttachmentController::State::Loading
+            ? QStringLiteral("正在加载语音…")
+            : attachment_state == AttachmentController::State::Failed
+                ? QStringLiteral("加载失败，点击重试")
+                : QStringLiteral("点击加载并播放");
+    QString text = QStringLiteral("语音 · %1\n%2 · 右键转文字")
+        .arg(index.data(MessageListModel::VoiceDurationRole).toString(), action);
+    const QString playback_message = index.data(
+        MessageListModel::VoicePlaybackMessageRole).toString();
+    if (!playback_message.isEmpty()) {
+        text += QStringLiteral("\n%1").arg(playback_message);
+    }
+    if (recognition_state == VoiceController::RecognitionState::Ready) {
+        text += QStringLiteral("\n转写：%1").arg(index.data(
+            MessageListModel::VoiceRecognitionTextRole).toString());
+    } else if (recognition_state != VoiceController::RecognitionState::Idle) {
+        text += QStringLiteral("\n%1").arg(index.data(
+            MessageListModel::VoiceRecognitionMessageRole).toString());
+    }
+    return text;
+} // VoiceBubbleText：组合语音时长、加载播放动作和逐消息识别反馈
+
+} // namespace
 
 MessageItemDelegate::MessageItemDelegate(QObject* parent)
     : QStyledItemDelegate(parent) {
-} // MessageItemDelegate：初始化文字、图片与文件消息气泡绘制委托
+} // MessageItemDelegate：初始化文字、图片、文件与语音气泡绘制委托
 
 void MessageItemDelegate::paint(QPainter* painter,
                                 const QStyleOptionViewItem& option,
@@ -29,7 +68,9 @@ void MessageItemDelegate::paint(QPainter* painter,
     const auto kind = static_cast<ChatMessageKind>(
         index.data(MessageListModel::KindRole).toInt());
     QString text = index.data(MessageListModel::TextRole).toString();
-    if (kind == ChatMessageKind::File) {
+    if (kind == ChatMessageKind::Speech) {
+        text = VoiceBubbleText(index);
+    } else if (kind == ChatMessageKind::File) {
         const qint64 size = index.data(MessageListModel::FileSizeRole).toLongLong();
         const bool ready = index.data(
             MessageListModel::AttachmentReadyRole).toBool();
@@ -131,7 +172,7 @@ void MessageItemDelegate::paint(QPainter* painter,
     text_context.clip = QRectF(0, 0, bubble_width - 24, bubble_height - 18);
     document.documentLayout()->draw(painter, text_context);
     painter->restore();
-} // paint：按发送方向绘制高对比文字、文件卡片或受限图片缩略图
+} // paint：按发送方向绘制高对比文字、文件、语音或受限图片气泡
 
 QSize MessageItemDelegate::sizeHint(const QStyleOptionViewItem& option,
                                     const QModelIndex& index) const {
@@ -144,7 +185,9 @@ QSize MessageItemDelegate::sizeHint(const QStyleOptionViewItem& option,
                      (image.isNull() ? 76 : image.height()) + 64);
     }
     QString text = index.data(MessageListModel::TextRole).toString();
-    if (kind == ChatMessageKind::File) {
+    if (kind == ChatMessageKind::Speech) {
+        text = VoiceBubbleText(index);
+    } else if (kind == ChatMessageKind::File) {
         text += QStringLiteral("\n%1 · 点击下载并保存").arg(
             friendlyFileSize(index.data(
                 MessageListModel::FileSizeRole).toLongLong()));
@@ -155,6 +198,6 @@ QSize MessageItemDelegate::sizeHint(const QStyleOptionViewItem& option,
     document.setTextWidth(std::max(156, option.rect.width() * 2 / 3 - 24));
     return QSize(option.rect.width(),
                  std::max(78, static_cast<int>(document.size().height()) + 52));
-} // sizeHint：按文字、文件说明或图片缩略图为消息行预留高度
+} // sizeHint：按文字、文件、语音说明或图片缩略图预留消息高度
 
 } // namespace im::qt

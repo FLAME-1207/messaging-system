@@ -1,4 +1,7 @@
 #include "im/qt/message_list_model.h"
+#include "im/qt/audio_device_service.h"
+#include "im/qt/voice_controller.h"
+#include "im/qt/voice_policy.h"
 
 #include <QBuffer>
 #include <QImage>
@@ -7,6 +10,36 @@
 #include <utility>
 
 namespace {
+
+class FakeAudioDeviceService final : public im::qt::AudioDeviceService {
+public:
+    bool startRecording(QString*) override {
+        return true;
+    } // startRecording：模型测试不实际访问麦克风
+    im::qt::AudioCaptureResult stopRecording() override {
+        return {};
+    } // stopRecording：模型测试不交付录音草稿
+    void cancelRecording() override {
+    } // cancelRecording：模型测试无需取消真实录音
+    bool play(QByteArray content, QString*) override {
+        _played = std::move(content);
+        return true;
+    } // play：记录模型状态测试触发的语音正文
+    void stopPlayback() override {
+    } // stopPlayback：模型测试无需停止真实设备
+
+    QByteArray _played;
+};
+
+class FakeSpeechService final : public im::qt::SpeechService {
+public:
+    void recognize(QString, QByteArray,
+                   im::qt::SpeechRecognitionCallback callback) override {
+        _callback = std::move(callback);
+    } // recognize：保留模型识别角色使用的可控回调
+
+    im::qt::SpeechRecognitionCallback _callback;
+};
 
 im::qt::ChatMessage Message(QString id, QString sender, qint64 timestamp) {
     im::qt::ChatMessage message;
@@ -36,6 +69,7 @@ class MessageModelTest final : public QObject {
 private slots:
     void exposesStableRolesAndDirection();
     void exposesImagePreviewAndZeroByteFileMetadata();
+    void exposesVoiceDurationPlaybackAndRecognitionRoles();
 };
 
 void MessageModelTest::exposesStableRolesAndDirection() {
@@ -89,6 +123,43 @@ void MessageModelTest::exposesImagePreviewAndZeroByteFileMetadata() {
     QVERIFY(model.resolvedAttachmentAt(1, &content));
     QVERIFY(content.isEmpty());
 } // exposesImagePreviewAndZeroByteFileMetadata：验证缩略图与零字节附件 presence 角色
+
+void MessageModelTest::exposesVoiceDurationPlaybackAndRecognitionRoles() {
+    const QByteArray pcm(im::qt::kVoiceBytesPerSecond * 2, '\0');
+    auto speech = Message(QStringLiteral("speech"), QStringLiteral("peer"), 12);
+    speech.kind = im::qt::ChatMessageKind::Speech;
+    speech.hasAttachmentContent = true;
+    speech.attachmentContent = pcm;
+    FakeAudioDeviceService audio;
+    FakeSpeechService recognition;
+    im::qt::VoiceController voice(&audio, &recognition);
+    voice.start(QStringLiteral("sid"));
+    im::qt::MessageListModel model;
+    model.setVoiceController(&voice);
+    model.setMessages({speech}, QStringLiteral("self"));
+    const QModelIndex index = model.index(0, 0);
+
+    QCOMPARE(model.data(index, im::qt::MessageListModel::VoiceDurationRole)
+                 .toString(), QStringLiteral("2.0 秒"));
+    QVERIFY(voice.togglePlayback(QStringLiteral("speech"), pcm));
+    QCOMPARE(model.data(index,
+                        im::qt::MessageListModel::VoicePlaybackStateRole)
+                 .toInt(),
+             static_cast<int>(im::qt::VoiceController::PlaybackState::Playing));
+    QCOMPARE(audio._played, pcm);
+    QVERIFY(voice.recognize(QStringLiteral("speech"), pcm));
+    QCOMPARE(model.data(index,
+                        im::qt::MessageListModel::VoiceRecognitionStateRole)
+                 .toInt(),
+             static_cast<int>(
+                 im::qt::VoiceController::RecognitionState::Loading));
+    im::qt::SpeechRecognitionResult result;
+    result.text = QStringLiteral("模拟识别结果");
+    recognition._callback(std::move(result));
+    QCOMPARE(model.data(index,
+                        im::qt::MessageListModel::VoiceRecognitionTextRole)
+                 .toString(), QStringLiteral("模拟识别结果"));
+} // exposesVoiceDurationPlaybackAndRecognitionRoles：验证语音时长、单路播放与账号内识别缓存角色
 
 } // namespace
 

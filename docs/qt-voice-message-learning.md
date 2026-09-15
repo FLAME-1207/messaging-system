@@ -1,6 +1,6 @@
 # Qt-14 语音消息与模拟识别学习说明
 
-> 阶段状态：已完成课程固定提交、当前服务器链路、Qt-13 消息/附件扩展点与本机 Qt 环境的只读审计；用户已于 2026-09-15 确认 `1A + 2A + 3A`。尚未创建功能分支或修改生产代码，下一步先安装并验证同 Kit 的 Qt Multimedia，再进入 Qt-14 实现。
+> 阶段状态：课程与当前链路审计、`1A + 2A + 3A` 语义冻结和生产实现已完成。Qt Multimedia 已安装到同一 MSVC Kit，正式全新 Release 构建与 CTest 33/33 通过；云端双账号真实验收待完成。
 
 审计日期：2026-09-14。语义确认日期：2026-09-15。项目审计提交：`master@b86b15a`。课程基线：老师仓库固定提交 `0238559de87edc8abf2206df2144abecde98c8b3`。
 
@@ -125,11 +125,9 @@ Qt /service/speech/recognition
 
 Qt-14 应扩展现有消息、附件和历史窗口，不创建第二套会话模型或网络单例。
 
-### 4.3 当前本机环境缺少 Qt Multimedia
+### 4.3 Qt Multimedia 已安装到正式 Kit
 
-当前正式 Kit 为 `D:\Qt\6.8.3\msvc2022_64`，其中没有 `Qt6MultimediaConfig.cmake`、`Qt6Multimedia.dll` 或 `plugins/multimedia`。Qt-14 实现前必须通过 `D:\Qt\MaintenanceTool.exe` 为同一个 Qt 6.8.3 MSVC 2022 64-bit Kit 安装 Qt Multimedia。
-
-这是明确的环境前置条件。安装完成后要先验证 `find_package(Qt6 6.8 REQUIRED COMPONENTS Multimedia)`，再修改工程；不能通过复制其他 Qt 版本 DLL 或链接 MinGW 组件绕过 ABI 边界。
+当前正式 Kit 为 `D:\Qt\6.8.3\msvc2022_64`。用户已通过 `D:\Qt\MaintenanceTool.exe` 为该 Kit 安装 Qt Multimedia，并验证 `Qt6MultimediaConfig.cmake`、`Qt6Multimedia.dll` 和 CMake `find_package(Qt6 6.8 REQUIRED COMPONENTS Multimedia)` 可用；未复制其他 Qt 版本 DLL，也未混用 MinGW 组件。
 
 ## 5. 当前项目与课程实现的取舍
 
@@ -270,7 +268,20 @@ Idle -> Recording -> DraftReady -> Sending -> Idle
 
 明确不做：真实 ASR SDK、密钥、降噪、回声消除、语音通话、流式传输、分块上传、MP3/AAC/Opus 编码、WAV 转码、波形编辑、语速控制、持久化转写结果或服务器协议扩展。
 
-## 12. 建议阅读顺序
+## 12. 当前实现结果
+
+Qt-14 在 `feature/qt-voice-message` 按冻结范围完成了以下闭环：
+
+- `AudioDeviceService` 隔离设备依赖，`QtAudioDeviceService` 使用 `QAudioSource`、`QAudioSink` 与内存 `QBuffer` 实现固定 PCM 录制和播放；无设备、不支持格式、启动失败、运行中停止和 60 秒上限均有明确状态；
+- `VoiceController` 以当前账号代际管理录音草稿、全客户端单路播放和逐消息识别缓存；切换会话丢弃草稿，退出账号停止设备，重复识别合并在途请求，失败可重试，旧账号回调被拒绝；
+- `MessageApi/MessageController` 新增 `SPEECH` 精确 oneof 发送，正文必须满足 16 kHz/mono/Int16 的 0.5～60 秒边界，使用 30 秒附件总期限，并按新消息 ID、本人、类型与 SHA-256 摘要等待权威消息；
+- `SpeechApi` 只提交可信 Session 与 PCM 正文，严格验证 request ID、业务结果和非空 `recognition_result`；结果仍来自服务端 `MockAsrClient`，不是实际语音识别；
+- 主会话与独立历史窗口复用同一消息模型、附件懒加载和语音控制器，支持左键播放、右键“转文字”、时长及加载/失败/结果展示；录音停止后先显示可试听、发送或取消的草稿；
+- Qt 协议副本仅把 `SpeechRecognitionRsp.errmsg/recognition_result` 的 optional presence 对齐 canonical `proto/rpc/speech.proto`，没有修改服务器 wire 契约。
+
+自动测试新增 `speech_api_test`、`voice_controller_test` 与 `voice_policy_test`，并扩展消息 API、发送状态机、模型与 UI 覆盖。正式执行 `scripts/windows/verify_qt_client.ps1 -BuildDir D:\im-qt-build\qt-voice-message-final -BuildJobs 2`，完成 `--fresh` 配置、完整 Release 构建与 CTest **33/33**，0 失败、总耗时 **9.77 秒**；33 个测试程序、9 份协议生成和客户端 EXE 门禁全部通过。云端双账号录制、实时接收、播放、模拟识别和重启恢复仍待人工验收。
+
+## 13. 建议阅读顺序
 
 1. 先读 `proto/base.proto` 与 `proto/rpc/speech.proto`：理解语音消息存储正文和语音识别请求是两份不同协议，以及格式/时长为何只能由客户端约定。
 2. 再读 `services/transmit/src/message_transmit_service_impl.cpp`、`services/message/src/message_persistence_handler.cpp` 与 `message_storage_service_impl.cpp`：串起内联 PCM 如何获得 `file_id` 并在查询时补回正文。
@@ -279,7 +290,7 @@ Idle -> Recording -> DraftReady -> Sending -> Idle
 5. 回到 Qt 的 `message_service.h`、`message_proto_mapper.cpp` 与 `attachment_controller.cpp`：看懂语音域对象已被保留、为什么目前不可见，以及缺正文下载如何复用。
 6. 最后读 `message_controller.cpp`、`session_page.cpp`、`message_history_dialog.cpp`、`message_item_delegate.cpp` 和 `main.cpp`：确定发送权威回查、主/历史交互和新控制器装配位置。
 
-## 13. 参考资料
+## 14. 参考资料
 
 - [课程录音与播放实现](https://gitee.com/bitedu-tech/cpp-chatsystem/blob/0238559de87edc8abf2206df2144abecde98c8b3/code/client/ChatClient/soundrecorder.cpp)
 - [课程消息编辑区](https://gitee.com/bitedu-tech/cpp-chatsystem/blob/0238559de87edc8abf2206df2144abecde98c8b3/code/client/ChatClient/messageeditarea.cpp)

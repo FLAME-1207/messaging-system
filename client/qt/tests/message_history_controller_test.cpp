@@ -42,6 +42,9 @@ public:
     void sendFile(QString, QString, QString, QByteArray,
                   im::qt::SendTextCallback) override {
     } // sendFile：历史控制器测试不发送文件消息
+    void sendSpeech(QString, QString, QByteArray,
+                    im::qt::SendTextCallback) override {
+    } // sendSpeech：历史控制器测试不发送语音消息
 
     void complete(std::size_t index, im::qt::MessageQueryResult result) {
         auto callback = std::move(_callbacks.at(index));

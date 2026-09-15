@@ -1,4 +1,5 @@
 #include "im/qt/friend_controller.h"
+#include "im/qt/audio_device_service.h"
 #include "im/qt/message_controller.h"
 #include "im/qt/message_history_controller.h"
 #include "im/qt/message_item_delegate.h"
@@ -6,6 +7,8 @@
 #include "im/qt/profile_controller.h"
 #include "im/qt/session_controller.h"
 #include "im/qt/session_page.h"
+#include "im/qt/voice_controller.h"
+#include "im/qt/voice_policy.h"
 
 #include <QApplication>
 #include <QImage>
@@ -64,6 +67,11 @@ public:
         _attachment = std::move(content);
         _send = std::move(callback);
     } // sendFile：记录界面提交文件并保留回调
+    void sendSpeech(QString, QString, QByteArray content,
+                    im::qt::SendTextCallback callback) override {
+        _attachment = std::move(content);
+        _send = std::move(callback);
+    } // sendSpeech：记录界面提交语音并保留回调
     im::qt::RecentMessagesCallback _recent;
     im::qt::SendTextCallback _send;
     QString _sent;
@@ -110,13 +118,50 @@ public:
     } // setPhone：文字界面测试不修改手机号
 };
 
+class AudioService final : public im::qt::AudioDeviceService {
+public:
+    bool startRecording(QString*) override {
+        _recording = true;
+        return true;
+    } // startRecording：模拟界面点击后进入录音状态
+    im::qt::AudioCaptureResult stopRecording() override {
+        _recording = false;
+        return {_content, {}};
+    } // stopRecording：向界面交付合法固定 PCM 草稿
+    void cancelRecording() override {
+        _recording = false;
+    } // cancelRecording：模拟界面取消录音
+    bool play(QByteArray content, QString*) override {
+        _played = std::move(content);
+        return true;
+    } // play：记录界面试听或气泡播放正文
+    void stopPlayback() override {
+    } // stopPlayback：界面测试无需控制真实扬声器
+
+    QByteArray _content = QByteArray(im::qt::kMinimumVoiceBytes, '\0');
+    QByteArray _played;
+    bool _recording = false;
+};
+
+class SpeechService final : public im::qt::SpeechService {
+public:
+    void recognize(QString, QByteArray,
+                   im::qt::SpeechRecognitionCallback callback) override {
+        _callback = std::move(callback);
+    } // recognize：保留界面右键识别的可控回调
+
+    im::qt::SpeechRecognitionCallback _callback;
+};
+
 class MessageUiTest final : public QObject {
     Q_OBJECT
 
 private slots:
     void exposesChatWorkspaceAndSubmitsWithEnter();
+    void recordsPreviewsAndSubmitsVoiceDraft();
     void rendersGreenBubblesWithBlackTextUnderDarkPalette();
     void rendersFileCardAndImagePlaceholderWithBlackText();
+    void rendersVoiceCardWithBlackText();
 };
 
 void MessageUiTest::exposesChatWorkspaceAndSubmitsWithEnter() {
@@ -180,6 +225,67 @@ void MessageUiTest::exposesChatWorkspaceAndSubmitsWithEnter() {
     QVERIFY(!history_dialog->isModal());
     history_dialog->close();
 } // exposesChatWorkspaceAndSubmitsWithEnter：验证聊天控件、消息模型和 Enter 串行发送
+
+void MessageUiTest::recordsPreviewsAndSubmitsVoiceDraft() {
+    SessionService session_service;
+    MessageService message_service;
+    NullFriendService friend_service;
+    NullProfileService profile_service;
+    AudioService audio_service;
+    SpeechService speech_service;
+    im::qt::SessionController sessions(&session_service);
+    im::qt::MessageController messages(&message_service, &sessions, {0});
+    im::qt::MessageHistoryController history(&message_service);
+    im::qt::FriendController friends(&friend_service);
+    im::qt::ProfileController profile(&profile_service);
+    im::qt::VoiceController voice(&audio_service, &speech_service);
+    sessions.start(QStringLiteral("account"));
+    im::qt::SessionListResult list;
+    im::qt::ChatSessionSummary chat;
+    chat.sessionId = QStringLiteral("chat");
+    chat.name = QStringLiteral("Alice");
+    list.sessions.push_back(chat);
+    session_service._callback(std::move(list));
+    messages.start(QStringLiteral("sid"));
+    history.start(QStringLiteral("sid"));
+    voice.start(QStringLiteral("sid"));
+    messages.setCurrentUserId(QStringLiteral("self"));
+    im::qt::SessionPage page(&sessions, &friends, &profile, &messages,
+                             &history, nullptr, &voice);
+    page.show();
+    QCoreApplication::processEvents();
+
+    auto* record = page.findChild<QPushButton*>(
+        QStringLiteral("messageVoiceButton"));
+    auto* panel = page.findChild<QWidget*>(QStringLiteral("voiceDraftPanel"));
+    auto* preview = page.findChild<QPushButton*>(
+        QStringLiteral("voicePreviewButton"));
+    auto* send = page.findChild<QPushButton*>(QStringLiteral("voiceSendButton"));
+    auto* cancel = page.findChild<QPushButton*>(
+        QStringLiteral("voiceCancelButton"));
+    QVERIFY(record != nullptr);
+    QVERIFY(panel != nullptr);
+    QVERIFY(preview != nullptr);
+    QVERIFY(send != nullptr);
+    QVERIFY(cancel != nullptr);
+    QVERIFY(record->isEnabled());
+
+    QTest::mouseClick(record, Qt::LeftButton);
+    QVERIFY(audio_service._recording);
+    QCOMPARE(record->text(), QStringLiteral("停止录音"));
+    QTest::mouseClick(record, Qt::LeftButton);
+    QVERIFY(panel->isVisible());
+    QVERIFY(preview->isVisible());
+    QVERIFY(send->isEnabled());
+    QTest::mouseClick(preview, Qt::LeftButton);
+    QCOMPARE(audio_service._played, audio_service._content);
+    QTest::mouseClick(send, Qt::LeftButton);
+    QCOMPARE(message_service._attachment, audio_service._content);
+    QCOMPARE(voice.draftState(), im::qt::VoiceController::DraftState::Ready);
+    message_service._send(im::qt::SendTextResult{});
+    QCOMPARE(voice.draftState(), im::qt::VoiceController::DraftState::Idle);
+    QVERIFY(!panel->isVisible());
+} // recordsPreviewsAndSubmitsVoiceDraft：验证录音按钮、草稿试听确认与 HTTP 接受后清理界面闭环
 
 void MessageUiTest::rendersGreenBubblesWithBlackTextUnderDarkPalette() {
     const QPalette original_palette = QApplication::palette();
@@ -273,6 +379,42 @@ void MessageUiTest::rendersFileCardAndImagePlaceholderWithBlackText() {
                  "attachment card text must remain black and readable");
     }
 } // rendersFileCardAndImagePlaceholderWithBlackText：验证文件卡片和图片占位在绿色气泡上保持黑字
+
+void MessageUiTest::rendersVoiceCardWithBlackText() {
+    im::qt::ChatMessage message;
+    message.messageId = QStringLiteral("speech");
+    message.sessionId = QStringLiteral("chat");
+    message.timestamp = 1;
+    message.senderId = QStringLiteral("sender");
+    message.senderName = QStringLiteral("Alice");
+    message.kind = im::qt::ChatMessageKind::Speech;
+    message.hasAttachmentContent = true;
+    message.attachmentContent = QByteArray(im::qt::kMinimumVoiceBytes, '\0');
+    im::qt::MessageListModel model;
+    im::qt::MessageItemDelegate delegate;
+    QStyleOptionViewItem option;
+    option.rect = QRect(0, 0, 480, 150);
+    option.font = QApplication::font();
+    model.setMessages({message}, QStringLiteral("self"));
+    QImage image(option.rect.size(), QImage::Format_ARGB32_Premultiplied);
+    image.fill(Qt::white);
+    QPainter painter(&image);
+    delegate.paint(&painter, option, model.index(0, 0));
+    painter.end();
+
+    int black_pixel_count = 0;
+    for (int y = 30; y < 130; ++y) {
+        for (int x = 20; x < 360; ++x) {
+            const QColor color = image.pixelColor(x, y);
+            if (color.red() < 48 && color.green() < 48
+                && color.blue() < 48) {
+                ++black_pixel_count;
+            }
+        }
+    }
+    QVERIFY2(black_pixel_count > 20,
+             "voice duration, action and recognition hint must stay black");
+} // rendersVoiceCardWithBlackText：验证语音时长、播放入口和识别提示在绿色气泡上保持黑字
 
 } // namespace
 

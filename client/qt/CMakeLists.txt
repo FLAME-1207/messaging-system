@@ -6,7 +6,7 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-find_package(Qt6 6.8 REQUIRED COMPONENTS Network Protobuf WebSockets Widgets)
+find_package(Qt6 6.8 REQUIRED COMPONENTS Multimedia Network Protobuf WebSockets Widgets)
 qt_standard_project_setup(REQUIRES 6.8)
 set(CMAKE_AUTORCC ON)
 
@@ -27,6 +27,7 @@ target_link_libraries(im_qt_proto PUBLIC Qt6::Protobuf)
 add_library(im_qt_client_core STATIC
     include/im/qt/app_config.h
     include/im/qt/app_window.h
+    include/im/qt/audio_device_service.h
     include/im/qt/attachment_controller.h
     include/im/qt/attachment_policy.h
     include/im/qt/attachment_service.h
@@ -60,6 +61,7 @@ add_library(im_qt_client_core STATIC
     include/im/qt/profile_edit_dialog.h
     include/im/qt/profile_service.h
     include/im/qt/qt_http_transport.h
+    include/im/qt/qt_audio_device_service.h
     include/im/qt/qt_websocket_transport.h
     include/im/qt/realtime_controller.h
     include/im/qt/session_api.h
@@ -68,9 +70,13 @@ add_library(im_qt_client_core STATIC
     include/im/qt/session_page.h
     include/im/qt/session_proto_mapper.h
     include/im/qt/session_service.h
+    include/im/qt/speech_api.h
+    include/im/qt/speech_service.h
     include/im/qt/user_api.h
     include/im/qt/user_detail_dialog.h
     include/im/qt/user_list_model.h
+    include/im/qt/voice_controller.h
+    include/im/qt/voice_policy.h
     include/im/qt/websocket_transport.h
     src/app_config.cpp
     src/app_window.cpp
@@ -99,6 +105,7 @@ add_library(im_qt_client_core STATIC
     src/protobuf_http_client.cpp
     src/profile_controller.cpp
     src/profile_edit_dialog.cpp
+    src/qt_audio_device_service.cpp
     src/qt_http_transport.cpp
     src/qt_websocket_transport.cpp
     src/realtime_controller.cpp
@@ -107,14 +114,17 @@ add_library(im_qt_client_core STATIC
     src/session_notification_router.cpp
     src/session_page.cpp
     src/session_proto_mapper.cpp
+    src/speech_api.cpp
     src/user_api.cpp
     src/user_detail_dialog.cpp
     src/user_list_model.cpp
+    src/voice_controller.cpp
 )
 target_include_directories(im_qt_client_core PUBLIC include)
 target_link_libraries(im_qt_client_core PUBLIC
     im_qt_proto
     Qt6::Network
+    Qt6::Multimedia
     Qt6::Protobuf
     Qt6::WebSockets
     Qt6::Widgets
@@ -166,6 +176,7 @@ if(BUILD_TESTING)
     add_im_qt_test(im_qt_session_notification_router_test tests/session_notification_router_test.cpp)
     add_im_qt_test(im_qt_session_ui_test tests/session_ui_test.cpp)
     target_sources(im_qt_session_ui_test PRIVATE resources/client.qrc)
+    add_im_qt_test(im_qt_speech_api_test tests/speech_api_test.cpp)
     add_im_qt_test(im_qt_message_api_test tests/message_api_test.cpp)
     add_im_qt_test(im_qt_message_controller_test tests/message_controller_test.cpp)
     add_im_qt_test(im_qt_message_history_controller_test tests/message_history_controller_test.cpp)
@@ -175,4 +186,6 @@ if(BUILD_TESTING)
     add_im_qt_test(im_qt_message_model_test tests/message_model_test.cpp)
     add_im_qt_test(im_qt_message_ui_test tests/message_ui_test.cpp)
     target_sources(im_qt_message_ui_test PRIVATE resources/client.qrc)
+    add_im_qt_test(im_qt_voice_controller_test tests/voice_controller_test.cpp)
+    add_im_qt_test(im_qt_voice_policy_test tests/voice_policy_test.cpp)
 endif()

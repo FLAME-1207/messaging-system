@@ -114,6 +114,7 @@ bool mapMessageInfo(const bite_im::MessageInfo& source,
             }
             mapped.kind = ChatMessageKind::Speech;
             mapped.fileId = has_file_id ? speech.fileId() : QString{};
+            mapped.fileSize = has_inline ? speech.fileContents().size() : -1;
             mapped.hasAttachmentContent = has_inline;
             mapped.attachmentContent = has_inline
                 ? speech.fileContents() : QByteArray{};

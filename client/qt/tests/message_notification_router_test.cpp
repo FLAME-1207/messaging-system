@@ -42,6 +42,9 @@ public:
     void sendFile(QString, QString, QString, QByteArray,
                   im::qt::SendTextCallback) override {
     } // sendFile：通知路由测试不发送文件
+    void sendSpeech(QString, QString, QByteArray,
+                    im::qt::SendTextCallback) override {
+    } // sendSpeech：通知路由测试不发送语音
 };
 
 QByteArray Serialize(bite_im::NotifyMessage notification) {

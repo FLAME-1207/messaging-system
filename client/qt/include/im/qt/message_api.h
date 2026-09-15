@@ -40,6 +40,10 @@ public:
                   QString fileName,
                   QByteArray content,
                   SendTextCallback callback) override;
+    void sendSpeech(QString sessionId,
+                    QString chatSessionId,
+                    QByteArray content,
+                    SendTextCallback callback) override;
 
 private:
     void sendContent(QString sessionId,

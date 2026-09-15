@@ -19,7 +19,7 @@ QString ChatMessage::previewText() const {
 } // previewText：把消息类型转换为会话列表可展示的摘要
 
 bool ChatMessage::isVisible() const {
-    return kind != ChatMessageKind::Speech;
-} // isVisible：判断消息是否属于 Qt-13 可渲染的文字、图片或文件类型
+    return true;
+} // isVisible：判断当前四种已支持消息都可进入 Qt-14 气泡模型
 
 } // namespace im::qt

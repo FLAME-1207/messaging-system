@@ -2,6 +2,7 @@
 
 #include "im/qt/attachment_policy.h"
 #include "im/qt/session_controller.h"
+#include "im/qt/voice_policy.h"
 
 #include <QCryptographicHash>
 #include <QTimer>
@@ -49,7 +50,7 @@ QList<ChatMessage> MessageController::visibleMessages(
         }
     }
     return visible;
-} // visibleMessages：返回 Qt-13 可渲染的权威文字、图片与文件消息
+} // visibleMessages：返回 Qt-14 可渲染的四类权威消息
 
 MessageController::SendState MessageController::sendState(
     const QString& sessionId) const {
@@ -71,7 +72,7 @@ bool MessageController::canSend(const QString& sessionId) const {
     }
     const auto state = sendState(sessionId);
     return state != SendState::Submitting && state != SendState::Syncing;
-} // canSend：按账号、会话和单会话串行状态判断是否可提交文字
+} // canSend：按账号、会话和单会话串行状态判断是否可提交消息
 
 void MessageController::start(const QString& sessionId) {
     clear();
@@ -177,6 +178,24 @@ bool MessageController::sendFile(const QString& sessionId,
         });
     return true;
 } // sendFile：允许零字节文件并按名称、大小与摘要建立权威同步条件
+
+bool MessageController::sendSpeech(const QString& sessionId,
+                                   QByteArray content) {
+    if (!canSend(sessionId) || !validateVoiceContent(content)) {
+        return false;
+    }
+    auto& entry = _entries[sessionId];
+    beginPending(&entry, ChatMessageKind::Speech, {}, {}, content);
+    const quint64 generation = _generation;
+    const quint64 revision = ++entry.sendRevision;
+    emit sendStateChanged(sessionId);
+    _service->sendSpeech(
+        _session_id, sessionId, std::move(content),
+        [this, generation, revision, sessionId](SendTextResult result) {
+            completeSend(generation, revision, sessionId, std::move(result));
+        });
+    return true;
+} // sendSpeech：提交合法固定 PCM 并以正文摘要等待权威语音消息
 
 bool MessageController::applyIncoming(ChatMessage message) {
     if (_session_id.isEmpty() || message.messageId.isEmpty()
@@ -347,6 +366,8 @@ void MessageController::completeSend(quint64 generation,
     iterator->sendMessage = QStringLiteral("已提交，正在同步…");
     if (iterator->pendingKind == ChatMessageKind::Text) {
         emit draftAccepted(sessionId, iterator->pendingText);
+    } else if (iterator->pendingKind == ChatMessageKind::Speech) {
+        emit speechDraftAccepted(sessionId);
     }
     emit sendStateChanged(sessionId);
     scheduleNextSync(sessionId, sendRevision);
@@ -422,7 +443,7 @@ void MessageController::beginPending(SessionEntry* entry,
         entry->pendingBaselineIds.insert(message.messageId);
     }
     entry->nextSyncAttempt = 0;
-} // beginPending：统一初始化文字、图片或文件的单会话提交与回查描述
+} // beginPending：统一初始化文字、图片、文件或语音的提交与回查描述
 
 QByteArray MessageController::digest(const QByteArray& content) {
     return QCryptographicHash::hash(content, QCryptographicHash::Sha256);

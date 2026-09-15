@@ -95,6 +95,10 @@ public:
                           QString fileName,
                           QByteArray content,
                           SendTextCallback callback) = 0;
+    virtual void sendSpeech(QString sessionId,
+                            QString chatSessionId,
+                            QByteArray content,
+                            SendTextCallback callback) = 0;
 };
 
 } // namespace im::qt

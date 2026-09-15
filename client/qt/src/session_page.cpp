@@ -13,6 +13,7 @@
 #include "im/qt/image_preview_dialog.h"
 #include "im/qt/profile_controller.h"
 #include "im/qt/session_controller.h"
+#include "im/qt/voice_controller.h"
 
 #include <QAbstractItemView>
 #include <QDialog>
@@ -24,6 +25,7 @@
 #include <QLabel>
 #include <QListView>
 #include <QListWidget>
+#include <QMenu>
 #include <QPushButton>
 #include <QScrollBar>
 #include <QSignalBlocker>
@@ -51,6 +53,7 @@ SessionPage::SessionPage(SessionController* controller,
                          MessageController* messageController,
                          MessageHistoryController* messageHistoryController,
                          AttachmentController* attachmentController,
+                         VoiceController* voiceController,
                          QWidget* parent)
     : QWidget(parent),
       _controller(controller),
@@ -59,6 +62,7 @@ SessionPage::SessionPage(SessionController* controller,
       _message_controller(messageController),
       _message_history_controller(messageHistoryController),
       _attachment_controller(attachmentController),
+      _voice_controller(voiceController),
       _model(new ChatSessionListModel(this)),
       _message_model(new MessageListModel(this)),
       _status_label(new QLabel(this)),
@@ -76,6 +80,12 @@ SessionPage::SessionPage(SessionController* controller,
       _send_button(new QPushButton(QStringLiteral("发送"), this)),
       _image_button(new QPushButton(QStringLiteral("图片"), this)),
       _file_button(new QPushButton(QStringLiteral("文件"), this)),
+      _voice_button(new QPushButton(QStringLiteral("录音"), this)),
+      _voice_draft_panel(new QFrame(this)),
+      _voice_draft_label(new QLabel(this)),
+      _voice_preview_button(new QPushButton(QStringLiteral("试听"), this)),
+      _voice_send_button(new QPushButton(QStringLiteral("发送语音"), this)),
+      _voice_cancel_button(new QPushButton(QStringLiteral("取消"), this)),
       _member_button(new QPushButton(QStringLiteral("查看成员"), this)),
       _history_button(new QPushButton(QStringLiteral("查找消息"), this)) {
     setObjectName(QStringLiteral("sessionPage"));
@@ -144,21 +154,39 @@ SessionPage::SessionPage(SessionController* controller,
     _message_status->setWordWrap(true);
     _message_view->setObjectName(QStringLiteral("messageList"));
     _message_model->setAttachmentController(_attachment_controller);
+    _message_model->setVoiceController(_voice_controller);
     _message_view->setModel(_message_model);
     _message_view->setItemDelegate(new MessageItemDelegate(_message_view));
     _message_view->setSelectionMode(QAbstractItemView::NoSelection);
     _message_view->setEditTriggers(QAbstractItemView::NoEditTriggers);
     _message_view->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
+    _message_view->setContextMenuPolicy(Qt::CustomContextMenu);
     detail_layout->addWidget(_message_status);
     detail_layout->addWidget(_message_view, 1);
 
     auto* media_actions = new QHBoxLayout;
     _image_button->setObjectName(QStringLiteral("messageImageButton"));
     _file_button->setObjectName(QStringLiteral("messageFileButton"));
+    _voice_button->setObjectName(QStringLiteral("messageVoiceButton"));
     media_actions->addWidget(_image_button);
     media_actions->addWidget(_file_button);
+    media_actions->addWidget(_voice_button);
     media_actions->addStretch();
     detail_layout->addLayout(media_actions);
+
+    _voice_draft_panel->setObjectName(QStringLiteral("voiceDraftPanel"));
+    auto* voice_draft_layout = new QHBoxLayout(_voice_draft_panel);
+    voice_draft_layout->setContentsMargins(10, 6, 10, 6);
+    _voice_draft_label->setObjectName(QStringLiteral("voiceDraftStatus"));
+    _voice_draft_label->setWordWrap(true);
+    _voice_preview_button->setObjectName(QStringLiteral("voicePreviewButton"));
+    _voice_send_button->setObjectName(QStringLiteral("voiceSendButton"));
+    _voice_cancel_button->setObjectName(QStringLiteral("voiceCancelButton"));
+    voice_draft_layout->addWidget(_voice_draft_label, 1);
+    voice_draft_layout->addWidget(_voice_preview_button);
+    voice_draft_layout->addWidget(_voice_send_button);
+    voice_draft_layout->addWidget(_voice_cancel_button);
+    detail_layout->addWidget(_voice_draft_panel);
 
     auto* composer = new QHBoxLayout;
     _message_edit->setObjectName(QStringLiteral("messageComposer"));
@@ -207,8 +235,18 @@ SessionPage::SessionPage(SessionController* controller,
             this, &SessionPage::selectAndSendImage);
     connect(_file_button, &QPushButton::clicked,
             this, &SessionPage::selectAndSendFile);
+    connect(_voice_button, &QPushButton::clicked,
+            this, &SessionPage::toggleVoiceRecording);
+    connect(_voice_preview_button, &QPushButton::clicked,
+            this, &SessionPage::previewVoiceDraft);
+    connect(_voice_send_button, &QPushButton::clicked,
+            this, &SessionPage::sendVoiceDraft);
+    connect(_voice_cancel_button, &QPushButton::clicked,
+            this, &SessionPage::cancelVoiceDraft);
     connect(_message_view, &QListView::clicked,
             this, &SessionPage::activateMessage);
+    connect(_message_view, &QListView::customContextMenuRequested,
+            this, &SessionPage::showVoiceContextMenu);
     connect(_message_edit, &QTextEdit::textChanged, this, [this]() {
         if (_controller != nullptr
             && !_controller->selectedSessionId().isEmpty()) {
@@ -243,6 +281,13 @@ SessionPage::SessionPage(SessionController* controller,
                         _drafts.remove(sessionId);
                     }
                 });
+        connect(_message_controller, &MessageController::speechDraftAccepted,
+                this, [this](const QString& sessionId) {
+                    if (_controller != nullptr && _voice_controller != nullptr
+                        && _controller->selectedSessionId() == sessionId) {
+                        _voice_controller->acceptDraft();
+                    }
+                });
     }
     if (_attachment_controller != nullptr) {
         connect(_attachment_controller,
@@ -257,10 +302,15 @@ SessionPage::SessionPage(SessionController* controller,
         connect(_profile_controller, &ProfileController::stateChanged,
                 this, &SessionPage::refreshCreateAvailability);
     }
+    if (_voice_controller != nullptr) {
+        connect(_voice_controller, &VoiceController::draftChanged,
+                this, &SessionPage::refreshVoiceDraft);
+    }
     refreshSessions();
     refreshSelection();
     refreshCreateAvailability();
-} // SessionPage：创建会话列表、权威富媒体气泡与文字图片文件发送工作区
+    refreshVoiceDraft();
+} // SessionPage：创建会话列表、四类权威气泡与录音草稿发送工作区
 
 bool SessionPage::eventFilter(QObject* watched, QEvent* event) {
     if (watched == _message_edit && event->type() == QEvent::KeyPress) {
@@ -322,12 +372,20 @@ void SessionPage::refreshSelection() {
         _send_button->setEnabled(false);
         _image_button->setEnabled(false);
         _file_button->setEnabled(false);
+        _voice_button->setEnabled(false);
         _member_button->setEnabled(false);
         _history_button->setEnabled(false);
+        if (_voice_controller != nullptr) {
+            _voice_controller->bindChatSession({});
+        }
+        refreshVoiceDraft();
         return;
     }
     const bool changed = _displayed_session_id != session->sessionId;
     _displayed_session_id = session->sessionId;
+    if (_voice_controller != nullptr && changed) {
+        _voice_controller->bindChatSession(session->sessionId);
+    }
     _detail_title->setText(session->name);
     _detail_kind->setText(session->kind == ChatSessionKind::Single
         ? QStringLiteral("单聊") : QStringLiteral("群聊"));
@@ -352,7 +410,8 @@ void SessionPage::refreshSelection() {
     }
     refreshMessages(session->sessionId);
     refreshSendState(session->sessionId);
-} // refreshSelection：按稳定 ID 切换聊天标题、草稿和最近消息状态
+    refreshVoiceDraft();
+} // refreshSelection：按稳定 ID 切换聊天标题、双草稿和最近消息状态
 
 void SessionPage::refreshMessages(const QString& sessionId) {
     if (_controller == nullptr || _message_controller == nullptr
@@ -388,6 +447,8 @@ void SessionPage::refreshSendState(const QString& sessionId) {
         _send_button->setEnabled(false);
         _image_button->setEnabled(false);
         _file_button->setEnabled(false);
+        _voice_button->setEnabled(false);
+        _voice_send_button->setEnabled(false);
         return;
     }
     const QString selected_id = _controller->selectedSessionId();
@@ -409,11 +470,20 @@ void SessionPage::refreshSendState(const QString& sessionId) {
     const bool can_send_attachment = _message_controller->canSend(selected_id);
     _image_button->setEnabled(can_send_attachment);
     _file_button->setEnabled(can_send_attachment);
+    const bool recording = _voice_controller != nullptr
+        && _voice_controller->draftState()
+            == VoiceController::DraftState::Recording;
+    _voice_button->setEnabled(_voice_controller != nullptr
+                              && (recording || can_send_attachment));
+    _voice_send_button->setEnabled(
+        can_send_attachment && _voice_controller != nullptr
+        && _voice_controller->draftState()
+            == VoiceController::DraftState::Ready);
     if (state == MessageController::SendState::Synced
         && previous != state_value) {
         _message_view->scrollToBottom();
     }
-} // refreshSendState：统一映射文字、图片与文件提交状态及按钮可用性
+} // refreshSendState：统一映射四类消息提交状态及按钮可用性
 
 void SessionPage::refreshCreateAvailability() {
     const bool profile_ready = _profile_controller != nullptr
@@ -464,7 +534,7 @@ void SessionPage::openMessageHistory() {
     }
     _history_dialog = new MessageHistoryDialog(
         _message_history_controller, session->sessionId, session->name,
-        _attachment_controller, this);
+        _attachment_controller, _voice_controller, this);
     _history_dialog->setAttribute(Qt::WA_DeleteOnClose);
     _history_dialog->show();
     _history_dialog->raise();
@@ -576,15 +646,79 @@ void SessionPage::selectAndSendFile() {
     }
 } // selectAndSendFile：选择允许零字节的 12 MiB 内文件并交给统一发送状态机
 
+void SessionPage::toggleVoiceRecording() {
+    if (_voice_controller == nullptr || _controller == nullptr
+        || _controller->selectedSessionId().isEmpty()) {
+        return;
+    }
+    _voice_controller->toggleRecording();
+} // toggleVoiceRecording：把录音按钮点击映射为开始或停止形成草稿
+
+void SessionPage::refreshVoiceDraft() {
+    if (_voice_controller == nullptr) {
+        _voice_draft_panel->hide();
+        _voice_button->setEnabled(false);
+        return;
+    }
+    const auto state = _voice_controller->draftState();
+    _voice_button->setText(state == VoiceController::DraftState::Recording
+        ? QStringLiteral("停止录音") : QStringLiteral("录音"));
+    _voice_draft_panel->setVisible(state != VoiceController::DraftState::Idle);
+    _voice_draft_label->setText(_voice_controller->draftMessage());
+    const bool ready = state == VoiceController::DraftState::Ready;
+    _voice_preview_button->setVisible(ready);
+    _voice_send_button->setVisible(ready);
+    _voice_cancel_button->setVisible(state != VoiceController::DraftState::Idle);
+    _voice_cancel_button->setText(state == VoiceController::DraftState::Failed
+        ? QStringLiteral("清除") : QStringLiteral("取消"));
+    refreshSendState();
+} // refreshVoiceDraft：展示录制、失败或可试听发送草稿并同步按钮状态
+
+void SessionPage::previewVoiceDraft() {
+    if (_voice_controller != nullptr) {
+        _voice_controller->previewDraft();
+    }
+} // previewVoiceDraft：试听或停止当前会话的固定 PCM 草稿
+
+void SessionPage::sendVoiceDraft() {
+    if (_voice_controller == nullptr || _message_controller == nullptr
+        || _controller == nullptr) {
+        return;
+    }
+    if (!_message_controller->sendSpeech(
+            _controller->selectedSessionId(),
+            _voice_controller->draftContent())) {
+        showAttachmentMessage(QStringLiteral("当前会话暂不能发送语音"), true);
+    }
+} // sendVoiceDraft：把可试听草稿交给单会话权威语音发送状态机
+
+void SessionPage::cancelVoiceDraft() {
+    if (_voice_controller != nullptr) {
+        _voice_controller->cancelDraft();
+    }
+} // cancelVoiceDraft：停止录音或试听并丢弃当前会话语音草稿
+
 void SessionPage::activateMessage(const QModelIndex& index) {
     const auto* message = _message_model->messageAt(index.row());
     if (message == nullptr || (message->kind != ChatMessageKind::Image
-                               && message->kind != ChatMessageKind::File)) {
+                               && message->kind != ChatMessageKind::File
+                               && message->kind != ChatMessageKind::Speech)) {
         return;
     }
     QByteArray content;
     const bool ready = _message_model->resolvedAttachmentAt(
         index.row(), &content);
+    if (message->kind == ChatMessageKind::Speech) {
+        if (ready && _voice_controller != nullptr) {
+            _voice_controller->togglePlayback(message->messageId,
+                                              std::move(content));
+        } else if (_attachment_controller != nullptr
+                   && !message->fileId.isEmpty()) {
+            _pending_voice_actions.insert(message->fileId, 1);
+            _attachment_controller->request(message->fileId);
+        }
+        return;
+    }
     if (message->kind == ChatMessageKind::Image) {
         if (ready) {
             auto* dialog = new ImagePreviewDialog(
@@ -613,7 +747,37 @@ void SessionPage::activateMessage(const QModelIndex& index) {
         _pending_file_saves.insert(message->fileId, path);
         _attachment_controller->request(message->fileId, message->fileSize);
     }
-} // activateMessage：点击图片时预览或加载，点击文件时确认路径后下载并保存
+} // activateMessage：点击图片预览、文件保存或语音加载播放
+
+void SessionPage::showVoiceContextMenu(const QPoint& position) {
+    const QModelIndex index = _message_view->indexAt(position);
+    const auto* message = _message_model->messageAt(index.row());
+    if (message == nullptr || message->kind != ChatMessageKind::Speech) {
+        return;
+    }
+    QMenu menu(this);
+    auto* recognize = menu.addAction(QStringLiteral("转文字"));
+    if (menu.exec(_message_view->viewport()->mapToGlobal(position))
+        == recognize) {
+        recognizeVoiceMessage(index);
+    }
+} // showVoiceContextMenu：为语音气泡提供明确的手动转文字入口
+
+void SessionPage::recognizeVoiceMessage(const QModelIndex& index) {
+    const auto* message = _message_model->messageAt(index.row());
+    if (message == nullptr || message->kind != ChatMessageKind::Speech
+        || _voice_controller == nullptr) {
+        return;
+    }
+    QByteArray content;
+    if (_message_model->resolvedAttachmentAt(index.row(), &content)) {
+        _voice_controller->recognize(message->messageId, std::move(content));
+    } else if (_attachment_controller != nullptr
+               && !message->fileId.isEmpty()) {
+        _pending_voice_actions.insert(message->fileId, 2);
+        _attachment_controller->request(message->fileId);
+    }
+} // recognizeVoiceMessage：确保正文就绪后手动提交指定消息的模拟识别
 
 void SessionPage::completeAttachmentAction(const QString& fileId) {
     if (_attachment_controller == nullptr) {
@@ -623,6 +787,7 @@ void SessionPage::completeAttachmentAction(const QString& fileId) {
     if (state == AttachmentController::State::Failed) {
         _pending_image_previews.remove(fileId);
         _pending_file_saves.remove(fileId);
+        _pending_voice_actions.remove(fileId);
         showAttachmentMessage(_attachment_controller->message(fileId), true);
         return;
     }
@@ -642,7 +807,31 @@ void SessionPage::completeAttachmentAction(const QString& fileId) {
         _pending_file_saves.erase(save);
         saveFileContent(path, content);
     }
+    const int voice_action = _pending_voice_actions.take(fileId);
+    if (voice_action != 0) {
+        performVoiceAction(fileId, voice_action);
+    }
 } // completeAttachmentAction：在当前页面消费已就绪下载并拒绝失败后的待执行动作
+
+void SessionPage::performVoiceAction(const QString& fileId, int action) {
+    if (_voice_controller == nullptr || _attachment_controller == nullptr) {
+        return;
+    }
+    for (int row = 0; row < _message_model->rowCount(); ++row) {
+        const auto* message = _message_model->messageAt(row);
+        if (message == nullptr || message->kind != ChatMessageKind::Speech
+            || message->fileId != fileId) {
+            continue;
+        }
+        const QByteArray content = _attachment_controller->content(fileId);
+        if (action == 1) {
+            _voice_controller->togglePlayback(message->messageId, content);
+        } else if (action == 2) {
+            _voice_controller->recognize(message->messageId, content);
+        }
+        return;
+    }
+} // performVoiceAction：附件就绪后恢复原先的播放或手动识别意图
 
 void SessionPage::showAttachmentMessage(QString message, bool error) {
     _message_status->setText(std::move(message));

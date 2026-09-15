@@ -6,6 +6,7 @@
 #include "im/qt/message_history_controller.h"
 #include "im/qt/message_item_delegate.h"
 #include "im/qt/message_list_model.h"
+#include "im/qt/voice_controller.h"
 
 #include <QAbstractItemView>
 #include <QCloseEvent>
@@ -17,6 +18,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QListView>
+#include <QMenu>
 #include <QPushButton>
 #include <QRadioButton>
 #include <QStackedWidget>
@@ -33,10 +35,12 @@ MessageHistoryDialog::MessageHistoryDialog(
     QString chatSessionId,
     QString chatTitle,
     AttachmentController* attachmentController,
+    VoiceController* voiceController,
     QWidget* parent)
     : QDialog(parent),
       _controller(controller),
       _attachment_controller(attachmentController),
+      _voice_controller(voiceController),
       _chat_session_id(std::move(chatSessionId)),
       _status_label(new QLabel(this)),
       _keyword_mode(new QRadioButton(QStringLiteral("关键词"), this)),
@@ -104,11 +108,13 @@ MessageHistoryDialog::MessageHistoryDialog(
     root->addWidget(_status_label);
     _result_view->setObjectName(QStringLiteral("messageHistoryResult"));
     _result_model->setAttachmentController(_attachment_controller);
+    _result_model->setVoiceController(_voice_controller);
     _result_view->setModel(_result_model);
     _result_view->setItemDelegate(new MessageItemDelegate(_result_view));
     _result_view->setSelectionMode(QAbstractItemView::NoSelection);
     _result_view->setEditTriggers(QAbstractItemView::NoEditTriggers);
     _result_view->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
+    _result_view->setContextMenuPolicy(Qt::CustomContextMenu);
     root->addWidget(_result_view, 1);
 
     auto* actions = new QHBoxLayout;
@@ -132,6 +138,8 @@ MessageHistoryDialog::MessageHistoryDialog(
             this, &MessageHistoryDialog::submitQuery);
     connect(_result_view, &QListView::clicked,
             this, &MessageHistoryDialog::activateMessage);
+    connect(_result_view, &QListView::customContextMenuRequested,
+            this, &MessageHistoryDialog::showVoiceContextMenu);
     if (_controller != nullptr) {
         connect(_controller, &MessageHistoryController::stateChanged,
                 this, &MessageHistoryDialog::refreshState);
@@ -144,7 +152,7 @@ MessageHistoryDialog::MessageHistoryDialog(
     }
     refreshMode();
     refreshState();
-} // MessageHistoryDialog：创建支持附件操作的关键词或自然小时非模态结果窗口
+} // MessageHistoryDialog：创建支持富媒体播放识别的关键词或自然小时非模态结果窗口
 
 const QString& MessageHistoryDialog::boundChatSessionId() const {
     return _chat_session_id;
@@ -212,12 +220,24 @@ void MessageHistoryDialog::submitQuery() {
 void MessageHistoryDialog::activateMessage(const QModelIndex& index) {
     const auto* message = _result_model->messageAt(index.row());
     if (message == nullptr || (message->kind != ChatMessageKind::Image
-                               && message->kind != ChatMessageKind::File)) {
+                               && message->kind != ChatMessageKind::File
+                               && message->kind != ChatMessageKind::Speech)) {
         return;
     }
     QByteArray content;
     const bool ready = _result_model->resolvedAttachmentAt(
         index.row(), &content);
+    if (message->kind == ChatMessageKind::Speech) {
+        if (ready && _voice_controller != nullptr) {
+            _voice_controller->togglePlayback(message->messageId,
+                                              std::move(content));
+        } else if (_attachment_controller != nullptr
+                   && !message->fileId.isEmpty()) {
+            _pending_voice_actions.insert(message->fileId, 1);
+            _attachment_controller->request(message->fileId);
+        }
+        return;
+    }
     if (message->kind == ChatMessageKind::Image) {
         if (ready) {
             auto* dialog = new ImagePreviewDialog(
@@ -245,7 +265,37 @@ void MessageHistoryDialog::activateMessage(const QModelIndex& index) {
         _pending_file_saves.insert(message->fileId, path);
         _attachment_controller->request(message->fileId, message->fileSize);
     }
-} // activateMessage：在独立历史结果中预览图片或按需下载并保存文件
+} // activateMessage：在独立历史结果中预览图片、保存文件或播放语音
+
+void MessageHistoryDialog::showVoiceContextMenu(const QPoint& position) {
+    const QModelIndex index = _result_view->indexAt(position);
+    const auto* message = _result_model->messageAt(index.row());
+    if (message == nullptr || message->kind != ChatMessageKind::Speech) {
+        return;
+    }
+    QMenu menu(this);
+    auto* recognize = menu.addAction(QStringLiteral("转文字"));
+    if (menu.exec(_result_view->viewport()->mapToGlobal(position))
+        == recognize) {
+        recognizeVoiceMessage(index);
+    }
+} // showVoiceContextMenu：为历史语音气泡提供手动转文字菜单
+
+void MessageHistoryDialog::recognizeVoiceMessage(const QModelIndex& index) {
+    const auto* message = _result_model->messageAt(index.row());
+    if (message == nullptr || message->kind != ChatMessageKind::Speech
+        || _voice_controller == nullptr) {
+        return;
+    }
+    QByteArray content;
+    if (_result_model->resolvedAttachmentAt(index.row(), &content)) {
+        _voice_controller->recognize(message->messageId, std::move(content));
+    } else if (_attachment_controller != nullptr
+               && !message->fileId.isEmpty()) {
+        _pending_voice_actions.insert(message->fileId, 2);
+        _attachment_controller->request(message->fileId);
+    }
+} // recognizeVoiceMessage：加载历史语音正文后提交可重试模拟识别
 
 void MessageHistoryDialog::completeAttachmentAction(const QString& fileId) {
     if (_attachment_controller == nullptr) {
@@ -255,6 +305,7 @@ void MessageHistoryDialog::completeAttachmentAction(const QString& fileId) {
     if (state == AttachmentController::State::Failed) {
         _pending_image_previews.remove(fileId);
         _pending_file_saves.remove(fileId);
+        _pending_voice_actions.remove(fileId);
         showAttachmentMessage(_attachment_controller->message(fileId), true);
         return;
     }
@@ -274,7 +325,32 @@ void MessageHistoryDialog::completeAttachmentAction(const QString& fileId) {
         _pending_file_saves.erase(save);
         saveFileContent(path, content);
     }
+    const int voice_action = _pending_voice_actions.take(fileId);
+    if (voice_action != 0) {
+        performVoiceAction(fileId, voice_action);
+    }
 } // completeAttachmentAction：消费历史窗口仍在等待的附件预览或保存动作
+
+void MessageHistoryDialog::performVoiceAction(const QString& fileId,
+                                              int action) {
+    if (_voice_controller == nullptr || _attachment_controller == nullptr) {
+        return;
+    }
+    for (int row = 0; row < _result_model->rowCount(); ++row) {
+        const auto* message = _result_model->messageAt(row);
+        if (message == nullptr || message->kind != ChatMessageKind::Speech
+            || message->fileId != fileId) {
+            continue;
+        }
+        const QByteArray content = _attachment_controller->content(fileId);
+        if (action == 1) {
+            _voice_controller->togglePlayback(message->messageId, content);
+        } else if (action == 2) {
+            _voice_controller->recognize(message->messageId, content);
+        }
+        return;
+    }
+} // performVoiceAction：历史附件就绪后恢复播放或手动识别意图
 
 void MessageHistoryDialog::showAttachmentMessage(QString message,
                                                  bool error) {

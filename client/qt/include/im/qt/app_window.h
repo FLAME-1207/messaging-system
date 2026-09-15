@@ -24,6 +24,7 @@ class RealtimeController;
 class SessionController;
 class SessionNotificationRouter;
 class SessionPage;
+class VoiceController;
 
 class AppWindow final : public QMainWindow {
     Q_OBJECT
@@ -46,6 +47,7 @@ public:
               MessageNotificationRouter* messageNotificationRouter = nullptr,
               MessageHistoryController* messageHistoryController = nullptr,
               AttachmentController* attachmentController = nullptr,
+              VoiceController* voiceController = nullptr,
               QWidget* parent = nullptr);
 
     int pageCount() const;
@@ -76,6 +78,7 @@ private:
     MessageNotificationRouter* _message_notification_router;
     MessageHistoryController* _message_history_controller;
     AttachmentController* _attachment_controller;
+    VoiceController* _voice_controller;
     QUrl _websocket_url;
     QStackedWidget* _pages{};
     QLabel* _realtime_status_label{};

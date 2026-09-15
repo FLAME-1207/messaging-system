@@ -43,6 +43,9 @@ public:
     void sendFile(QString, QString, QString, QByteArray,
                   im::qt::SendTextCallback) override {
     } // sendFile：历史窗口测试不发送文件消息
+    void sendSpeech(QString, QString, QByteArray,
+                    im::qt::SendTextCallback) override {
+    } // sendSpeech：历史窗口测试不发送语音消息
 
     QString _keyword;
     qint64 _start = 0;

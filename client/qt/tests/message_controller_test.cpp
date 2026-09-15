@@ -1,5 +1,6 @@
 #include "im/qt/message_controller.h"
 #include "im/qt/session_controller.h"
+#include "im/qt/voice_policy.h"
 
 #include <QSignalSpy>
 #include <QTest>
@@ -58,6 +59,12 @@ public:
         _attachments.push_back(std::move(content));
         _sends.push_back(std::move(callback));
     } // sendFile：记录文件名称与正文并保留发送回调
+    void sendSpeech(QString, QString chatSessionId, QByteArray content,
+                    im::qt::SendTextCallback callback) override {
+        _send_chats.push_back(std::move(chatSessionId));
+        _attachments.push_back(std::move(content));
+        _sends.push_back(std::move(callback));
+    } // sendSpeech：记录固定 PCM 正文并保留发送回调
 
     std::vector<QString> _recent_chats;
     std::vector<int> _counts;
@@ -122,6 +129,7 @@ private slots:
     void mergesSnapshotAndNotificationWithUnread();
     void syncsOnlyAuthoritativeSendAndBoundsPolling();
     void serializesAndSyncsImageAndZeroByteFile();
+    void preservesFailedSpeechDraftAndAcceptsHttpSuccess();
     void ignoresLateAccountCallbacksAndReconcilesUnknownSession();
 };
 
@@ -267,6 +275,47 @@ void MessageControllerTest::serializesAndSyncsImageAndZeroByteFile() {
              im::qt::MessageController::SendState::Synced);
     QCOMPARE(controller.visibleMessages(QStringLiteral("chat")).size(), 2);
 } // serializesAndSyncsImageAndZeroByteFile：验证三类消息共用串行状态并按摘要与元数据权威收敛
+
+void MessageControllerTest::preservesFailedSpeechDraftAndAcceptsHttpSuccess() {
+    FakeSessionService session_service;
+    im::qt::SessionController sessions(&session_service);
+    LoadChats(&session_service, &sessions, {Chat(QStringLiteral("chat"))});
+    FakeMessageService service;
+    im::qt::MessageController controller(&service, &sessions, {0});
+    controller.start(QStringLiteral("sid"));
+    controller.setCurrentUserId(QStringLiteral("self"));
+    controller.selectSession(QStringLiteral("chat"));
+    service._recent.front()(im::qt::RecentMessagesResult{});
+    QSignalSpy accepted(&controller,
+                        &im::qt::MessageController::speechDraftAccepted);
+    const QByteArray pcm(im::qt::kMinimumVoiceBytes, '\0');
+
+    QVERIFY(!controller.sendSpeech(QStringLiteral("chat"),
+                                   QByteArrayLiteral("short")));
+    QVERIFY(controller.sendSpeech(QStringLiteral("chat"), pcm));
+    QCOMPARE(service._attachments.front(), pcm);
+    im::qt::SendTextResult failed;
+    failed.error.code = im::qt::ClientErrorCode::Network;
+    failed.error.message = QStringLiteral("发送失败");
+    service._sends.front()(std::move(failed));
+    QCOMPARE(controller.sendState(QStringLiteral("chat")),
+             im::qt::MessageController::SendState::Failed);
+    QCOMPARE(accepted.count(), 0);
+
+    QVERIFY(controller.sendSpeech(QStringLiteral("chat"), pcm));
+    service._sends.at(1)(im::qt::SendTextResult{});
+    QCOMPARE(accepted.count(), 1);
+    QCOMPARE(accepted.front().front().toString(), QStringLiteral("chat"));
+    QTRY_COMPARE(service._recent.size(), 2U);
+    im::qt::RecentMessagesResult authoritative;
+    authoritative.messages.push_back(AttachmentMessage(
+        im::qt::ChatMessageKind::Speech, QStringLiteral("speech-id"),
+        QStringLiteral("chat"), pcm));
+    service._recent.at(1)(std::move(authoritative));
+    QCOMPARE(controller.sendState(QStringLiteral("chat")),
+             im::qt::MessageController::SendState::Synced);
+    QCOMPARE(controller.visibleMessages(QStringLiteral("chat")).size(), 1);
+} // preservesFailedSpeechDraftAndAcceptsHttpSuccess：验证非法 PCM 拒绝、失败保留及 HTTP 接受后权威语音收敛
 
 void MessageControllerTest::ignoresLateAccountCallbacksAndReconcilesUnknownSession() {
     FakeSessionService session_service;

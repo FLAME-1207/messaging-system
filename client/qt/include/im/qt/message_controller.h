@@ -42,6 +42,7 @@ public:
     bool sendFile(const QString& sessionId,
                   QString fileName,
                   QByteArray content);
+    bool sendSpeech(const QString& sessionId, QByteArray content);
     bool applyIncoming(ChatMessage message);
     void markVisible(const QString& sessionId);
     void reconcileSessions();
@@ -50,6 +51,7 @@ signals:
     void messagesChanged(const QString& sessionId);
     void sendStateChanged(const QString& sessionId);
     void draftAccepted(const QString& sessionId, const QString& text);
+    void speechDraftAccepted(const QString& sessionId);
     void sessionRefreshRequested();
 
 private:

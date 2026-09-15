@@ -2,6 +2,8 @@
 
 #include "im/qt/attachment_controller.h"
 #include "im/qt/attachment_utils.h"
+#include "im/qt/voice_controller.h"
+#include "im/qt/voice_policy.h"
 
 #include <QDateTime>
 
@@ -11,7 +13,7 @@ namespace im::qt {
 
 MessageListModel::MessageListModel(QObject* parent)
     : QAbstractListModel(parent) {
-} // MessageListModel：初始化只读权威文字、图片与文件消息模型
+} // MessageListModel：初始化只读权威文字、图片、文件与语音消息模型
 
 int MessageListModel::rowCount(const QModelIndex& parent) const {
     return parent.isValid() ? 0 : _messages.size();
@@ -85,10 +87,37 @@ QVariant MessageListModel::data(const QModelIndex& index, int role) const {
         }
         return QVariant::fromValue(*preview);
     }
+    case VoiceDurationRole: {
+        if (message.kind != ChatMessageKind::Speech) {
+            return {};
+        }
+        QByteArray content;
+        return resolvedAttachmentAt(index.row(), &content)
+            ? formatVoiceDuration(content) : QStringLiteral("时长待加载");
+    }
+    case VoicePlaybackStateRole:
+        return _voice_controller == nullptr
+            ? static_cast<int>(VoiceController::PlaybackState::Idle)
+            : static_cast<int>(_voice_controller->playbackState(
+                  message.messageId));
+    case VoicePlaybackMessageRole:
+        return _voice_controller == nullptr ? QString{}
+            : _voice_controller->playbackMessage(message.messageId);
+    case VoiceRecognitionStateRole:
+        return _voice_controller == nullptr
+            ? static_cast<int>(VoiceController::RecognitionState::Idle)
+            : static_cast<int>(_voice_controller->recognitionState(
+                  message.messageId));
+    case VoiceRecognitionTextRole:
+        return _voice_controller == nullptr ? QString{}
+            : _voice_controller->recognitionText(message.messageId);
+    case VoiceRecognitionMessageRole:
+        return _voice_controller == nullptr ? QString{}
+            : _voice_controller->recognitionMessage(message.messageId);
     default:
         return {};
     }
-} // data：向气泡委托提供正文、方向、附件元数据、下载状态与受限图片预览
+} // data：向气泡委托提供正文、附件、语音播放识别状态与图片预览
 
 void MessageListModel::setAttachmentController(
     AttachmentController* controller) {
@@ -109,6 +138,23 @@ void MessageListModel::setAttachmentController(
         emit dataChanged(index(0, 0), index(_messages.size() - 1, 0));
     }
 } // setAttachmentController：切换当前账号附件缓存并刷新全部消息角色
+
+void MessageListModel::setVoiceController(VoiceController* controller) {
+    if (_voice_controller == controller) {
+        return;
+    }
+    if (_voice_controller != nullptr) {
+        disconnect(_voice_controller, nullptr, this, nullptr);
+    }
+    _voice_controller = controller;
+    if (_voice_controller != nullptr) {
+        connect(_voice_controller, &VoiceController::voiceChanged,
+                this, &MessageListModel::refreshVoice);
+    }
+    if (!_messages.isEmpty()) {
+        emit dataChanged(index(0, 0), index(_messages.size() - 1, 0));
+    }
+} // setVoiceController：切换当前账号语音状态源并刷新气泡角色
 
 void MessageListModel::setMessages(QList<ChatMessage> messages,
                                    QString currentUserId) {
@@ -151,5 +197,20 @@ void MessageListModel::refreshAttachment(const QString& fileId) {
         emit dataChanged(index(row, 0), index(row, 0));
     }
 } // refreshAttachment：只刷新引用已变化文件 ID 的消息行并作废缩略图
+
+void MessageListModel::refreshVoice(const QString& messageId) {
+    if (messageId.isEmpty()) {
+        if (!_messages.isEmpty()) {
+            emit dataChanged(index(0, 0), index(_messages.size() - 1, 0));
+        }
+        return;
+    }
+    for (int row = 0; row < _messages.size(); ++row) {
+        if (_messages.at(row).messageId == messageId) {
+            emit dataChanged(index(row, 0), index(row, 0));
+            return;
+        }
+    }
+} // refreshVoice：按稳定消息 ID 精确刷新播放或识别状态变化的语音行
 
 } // namespace im::qt

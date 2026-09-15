@@ -3,7 +3,7 @@ param(
     [string]$QtPrefix = "D:\Qt\6.8.3\msvc2022_64",
     [string]$VcpkgRoot = "D:\vcpkg-current",
     [string]$VcpkgInstalledDir = "D:\vcpkg-current\installed\im-qt-client",
-    [string]$BuildDir = "D:\im-qt-build\qt-image-file-message",
+    [string]$BuildDir = "D:\im-qt-build\qt-voice-message",
     [int]$BuildJobs = 2
 )
 
@@ -32,6 +32,8 @@ Assert-FileExists -Path (Join-Path $QtPrefix "lib\cmake\Qt6\Qt6Config.cmake") -D
 Assert-FileExists -Path (Join-Path $QtPrefix "bin\Qt6Test.dll") -Description "Qt Test runtime"
 Assert-FileExists -Path (Join-Path $QtPrefix "bin\Qt6WebSockets.dll") -Description "Qt WebSockets runtime"
 Assert-FileExists -Path (Join-Path $QtPrefix "lib\cmake\Qt6WebSockets\Qt6WebSocketsConfig.cmake") -Description "Qt WebSockets CMake config"
+Assert-FileExists -Path (Join-Path $QtPrefix "bin\Qt6Multimedia.dll") -Description "Qt Multimedia runtime"
+Assert-FileExists -Path (Join-Path $QtPrefix "lib\cmake\Qt6Multimedia\Qt6MultimediaConfig.cmake") -Description "Qt Multimedia CMake config"
 Assert-FileExists -Path (Join-Path $VcpkgRoot "scripts\buildsystems\vcpkg.cmake") -Description "vcpkg CMake toolchain"
 Assert-FileExists -Path (Join-Path $VcpkgInstalledDir "x64-windows\tools\protobuf\protoc.exe") -Description "protoc"
 
@@ -80,11 +82,11 @@ if ($generatedSources.Count -ne 9) {
 }
 
 $testExecutables = @(Get-ChildItem -LiteralPath (Join-Path $BuildDir "Release") -Filter "im_qt_*_test.exe" -File)
-if ($testExecutables.Count -ne 30) {
-    throw "[Qt client failed] Expected 30 test programs, actual count: $($testExecutables.Count)"
+if ($testExecutables.Count -ne 33) {
+    throw "[Qt client failed] Expected 33 test programs, actual count: $($testExecutables.Count)"
 }
 
 $clientExecutable = Join-Path $BuildDir "Release\im_qt_client.exe"
 Assert-FileExists -Path $clientExecutable -Description "Qt client executable"
 
-Write-Host "[Qt-13 passed] Clean configure, full build, 30 test programs, 9 protocols and client executable verified."
+Write-Host "[Qt-14 passed] Clean configure, full build, 33 test programs, 9 protocols and client executable verified."
