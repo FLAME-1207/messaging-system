@@ -130,6 +130,8 @@ Elasticsearch 使用现有数据目录的 UID/GID 运行，并额外加入镜像
 
 自动验证覆盖 12 个容器健康、六个业务 RPC 的 Etcd 注册和网关仅回环可达。之后仍需保留 Windows SSH 隧道，并用 Qt 双客户端完成端到端人工验收。
 
+网关端口门槛直接检查容器的两个 `HostConfig.PortBindings`，要求分别且唯一地映射到 `127.0.0.1` 的预期 HTTP/WebSocket 端口，再检查宿主机回环 TCP 连通性；不依赖不同 Compose 版本的 `port` 命令输出格式。出现端口门槛失败时，不要仅因 Compose 文件写了回环地址就放宽检查，应核对运行中容器的实际绑定。
+
 ## 6. 停止与回滚
 
 ```bash

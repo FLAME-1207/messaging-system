@@ -476,6 +476,12 @@ start_stack() {
     verify_stack
 } # start_stack：在一次完整交付内按资源与调用依赖分组启动十二个容器
 
+gateway_binding_is_loopback() {
+    local binding_value="$1"
+    local expected_port="$2"
+    [[ "${binding_value}" == "127.0.0.1:${expected_port};" ]]
+} # gateway_binding_is_loopback：要求单个网关端口只绑定预期的宿主机回环地址
+
 verify_stack() {
     local service_name
     for service_name in "${IM_ALL_SERVICES[@]}"; do
@@ -491,12 +497,24 @@ verify_stack() {
             fail "Etcd 缺少 ${service_key} 注册。"
     done
 
+    local gateway_id
+    gateway_id="$(compose ps -q gateway)"
+    [[ -n "${gateway_id}" ]] || fail "网关容器不存在。"
+    local binding_count
+    binding_count="$(docker inspect --format '{{len .HostConfig.PortBindings}}' "${gateway_id}")"
+    [[ "${binding_count}" == 2 ]] || fail "网关发布端口数量不是预期的两个。"
     local published_http
     local published_websocket
-    published_http="$(compose port gateway 9000)"
-    published_websocket="$(compose port gateway 9001)"
-    [[ "${published_http}" == 127.0.0.1:* ]] || fail "HTTP 端口未限制在 127.0.0.1。"
-    [[ "${published_websocket}" == 127.0.0.1:* ]] || fail "WebSocket 端口未限制在 127.0.0.1。"
+    published_http="$(docker inspect --format \
+        '{{range index .HostConfig.PortBindings "9000/tcp"}}{{.HostIp}}:{{.HostPort}};{{end}}' \
+        "${gateway_id}")"
+    published_websocket="$(docker inspect --format \
+        '{{range index .HostConfig.PortBindings "9001/tcp"}}{{.HostIp}}:{{.HostPort}};{{end}}' \
+        "${gateway_id}")"
+    gateway_binding_is_loopback "${published_http}" "${IM_GATEWAY_HTTP_PORT:-9000}" ||
+        fail "HTTP 端口未唯一绑定到 127.0.0.1:${IM_GATEWAY_HTTP_PORT:-9000}。"
+    gateway_binding_is_loopback "${published_websocket}" "${IM_GATEWAY_WEBSOCKET_PORT:-9001}" ||
+        fail "WebSocket 端口未唯一绑定到 127.0.0.1:${IM_GATEWAY_WEBSOCKET_PORT:-9001}。"
     timeout 3 bash -c "</dev/tcp/127.0.0.1/${IM_GATEWAY_HTTP_PORT:-9000}" ||
         fail "宿主机无法访问网关 HTTP 回环端口。"
     timeout 3 bash -c "</dev/tcp/127.0.0.1/${IM_GATEWAY_WEBSOCKET_PORT:-9001}" ||

@@ -208,10 +208,15 @@ main() {
     write_secret "${IM_DEV_SMS_CODE_FILE}" '2468'
     expect_failure "拒绝非法 AMQP URI" invalid_uri_environment
 
-    local expected_count=14
+    expect_success "接受唯一回环端口绑定" gateway_binding_is_loopback '127.0.0.1:9000;' 9000
+    expect_failure "拒绝公开网关端口" gateway_binding_is_loopback '0.0.0.0:9000;' 9000
+    expect_failure "拒绝重复网关端口绑定" gateway_binding_is_loopback '127.0.0.1:9000;0.0.0.0:9000;' 9000
+    expect_failure "拒绝网关端口漂移" gateway_binding_is_loopback '127.0.0.1:9001;' 9000
+
+    local expected_count=18
     if [[ "$(uname -s)" == Linux ]]; then
         expect_success "动态库 SONAME 别名与冲突" bash "${IM_TEST_SCRIPT_DIR}/test_build_im_runtime_image.sh"
-        expected_count=15
+        expected_count=19
     fi
 
     [[ "${IM_TEST_COUNT}" == "${expected_count}" ]] || fail "部署测试数量异常：${IM_TEST_COUNT}"
