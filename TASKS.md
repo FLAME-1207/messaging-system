@@ -6,12 +6,12 @@
 
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
-| 用户/Codex | Docker 七服务完整栈实现 | `deploy/**`、`scripts/linux/**`、`docs/docker-deployment-learning.md`、`docs/environment.md`、`README.md`、`TASKS.md` | `feature/docker-full-stack`：Linux/Docker/Qt 验收通过，待安全快进合并 |
+| 用户/Codex | Docker 七服务完整栈已完成；待分配下一阶段 | 暂不修改新模块 | Linux/Docker/Qt 验收通过，`feature/docker-full-stack` 已快进合并到 `master@94bb037`；当前无新实现任务 |
 | 另一个 AI | 暂未分配；不得修改当前任务文件 | 暂不修改 | 待分配 |
 
 ## 当前项目位置
 
-老师最终仓库包含网关、用户、好友、文件、语音、消息转发和消息存储 7 个服务。当前项目已完成七服务进程式联调和 Qt-0 至 Qt-15 客户端闭环，正式进入 Docker 部署审计阶段，真实位置是：
+老师最终仓库包含网关、用户、好友、文件、语音、消息转发和消息存储 7 个服务。当前项目已完成七服务进程式联调、Qt-0 至 Qt-15 客户端闭环，以及 Docker 完整栈部署和双客户端验收，真实位置是：
 
 > 基础构建与 RPC 能力已验证，`base.proto`、用户、文件、语音、消息转发、消息存储、好友 RPC、WebSocket 通知协议、网关整理和 Qt 生成入口均已完成闭环；UUID/ID（CTest 83/83）、Etcd 注册发现（CTest 86/86）、brpc Channel 管理（CTest 89/89）、统一服务骨架（CTest 93/93）、可替换语音识别模拟服务（CTest 98/98）、文件存储服务（CTest 103/103）、三项独立数据层、用户服务 11 个 RPC（CTest 164/164）、1B + 2B 消息转发（CTest 173/173）、消息存储（CTest 192/192）、好友管理（CTest 216/216）与网关 1A + 2A 已通过 Linux 验收，当前完整基线为 CTest 241/241。Qt-0 至 Qt-15 均已完成 Windows 门槛与各阶段可自然触发的云端真实验收；Qt-15 最终 Windows CTest 34/34，并完成生命周期、恢复、脱敏日志和版本化便携交付。好友服务改进 1A + 2A、网关 2B 与网关优雅关停保留在 `improve.md`。
 
@@ -66,7 +66,7 @@
 - [x] Qt 客户端逐业务闭环（Qt-0 至 Qt-15）
 - [x] 课程 7 个服务完整联调和 Docker 部署
 
-## 当前唯一任务：Docker 七服务完整栈实现（1B + 2A + 3B + 4A）
+## 最近完成任务：Docker 七服务完整栈实现（1B + 2A + 3B + 4A）
 
 Qt-15 已完成并合并。Docker-0 已核对老师固定提交的 Compose、七份 Dockerfile、入口脚本和配置，并与当前七服务入口、进程式联调栈、初始化资产和 2 核/2GB 云服务器约束对齐。用户选择 `1B + 2A + 3B + 4A`。
 
