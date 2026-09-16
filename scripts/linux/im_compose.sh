@@ -144,6 +144,22 @@ validate_version_pin() {
         fail "${component_name} 镜像 ${image_value:-空} 未固定为现有数据版本 ${version_value}。"
 } # validate_version_pin：禁止基础组件镜像以低版本打开现有数据目录
 
+validate_image_configuration() {
+    local required_variable
+    for required_variable in \
+        IM_ETCD_DATA_VERSION IM_MYSQL_DATA_VERSION IM_REDIS_DATA_VERSION \
+        IM_ELASTICSEARCH_DATA_VERSION IM_RABBITMQ_DATA_VERSION \
+        IM_ETCD_IMAGE IM_MYSQL_IMAGE IM_REDIS_IMAGE \
+        IM_ELASTICSEARCH_IMAGE IM_RABBITMQ_IMAGE; do
+        require_environment_value "${required_variable}"
+    done
+    validate_version_pin Etcd IM_ETCD_DATA_VERSION IM_ETCD_IMAGE
+    validate_version_pin MySQL IM_MYSQL_DATA_VERSION IM_MYSQL_IMAGE
+    validate_version_pin Redis IM_REDIS_DATA_VERSION IM_REDIS_IMAGE
+    validate_version_pin Elasticsearch IM_ELASTICSEARCH_DATA_VERSION IM_ELASTICSEARCH_IMAGE
+    validate_version_pin RabbitMQ IM_RABBITMQ_DATA_VERSION IM_RABBITMQ_IMAGE
+} # validate_image_configuration：在不读取数据或密钥的前提下校验五个基础镜像版本锁定
+
 validate_existing_data_markers() {
     [[ -d "${IM_ETCD_DATA_DIR}/member" ]] || fail "Etcd 数据目录缺少 member。"
     [[ -d "${IM_MYSQL_DATA_DIR}/mysql" && -f "${IM_MYSQL_DATA_DIR}/auto.cnf" ]] ||
@@ -261,11 +277,7 @@ validate_environment() {
     fi
     validate_backup_confirmation
     validate_control_file_outside_data IM_BACKUP_CONFIRMATION_FILE
-    validate_version_pin Etcd IM_ETCD_DATA_VERSION IM_ETCD_IMAGE
-    validate_version_pin MySQL IM_MYSQL_DATA_VERSION IM_MYSQL_IMAGE
-    validate_version_pin Redis IM_REDIS_DATA_VERSION IM_REDIS_IMAGE
-    validate_version_pin Elasticsearch IM_ELASTICSEARCH_DATA_VERSION IM_ELASTICSEARCH_IMAGE
-    validate_version_pin RabbitMQ IM_RABBITMQ_DATA_VERSION IM_RABBITMQ_IMAGE
+    validate_image_configuration
     validate_existing_data_markers
 } # validate_environment：集中验证 3B 路径、备份、密钥、版本和数据标记
 
@@ -405,7 +417,7 @@ preflight() {
 pull_images() {
     require_command docker
     docker compose version >/dev/null 2>&1 || fail "需要 Docker Compose v2。"
-    validate_environment
+    validate_image_configuration
     compose pull etcd mysql redis elasticsearch rabbitmq
     check_required_images
     info "五个固定基础镜像已拉取；尚未停止宿主机服务或挂载现有数据。"
