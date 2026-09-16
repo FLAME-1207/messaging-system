@@ -6,7 +6,7 @@
 
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
-| 用户/Codex | Docker 七服务完整栈实现 | `deploy/**`、`scripts/linux/**`、`docs/docker-deployment-learning.md`、`docs/environment.md`、`README.md`、`TASKS.md` | `feature/docker-full-stack`：本地实现完成，待 Linux/Docker/Qt 正式验收 |
+| 用户/Codex | Docker 七服务完整栈实现 | `deploy/**`、`scripts/linux/**`、`docs/docker-deployment-learning.md`、`docs/environment.md`、`README.md`、`TASKS.md` | `feature/docker-full-stack`：Linux/Docker/Qt 验收通过，待安全快进合并 |
 | 另一个 AI | 暂未分配；不得修改当前任务文件 | 暂不修改 | 待分配 |
 
 ## 当前项目位置
@@ -64,7 +64,7 @@
 
 - [x] 网关业务服务（1A + 2A，CTest 240/240）
 - [x] Qt 客户端逐业务闭环（Qt-0 至 Qt-15）
-- [ ] 课程 7 个服务完整联调和 Docker 部署
+- [x] 课程 7 个服务完整联调和 Docker 部署
 
 ## 当前唯一任务：Docker 七服务完整栈实现（1B + 2A + 3B + 4A）
 
@@ -80,11 +80,11 @@ Qt-15 已完成并合并。Docker-0 已核对老师固定提交的 Compose、七
 - [x] 输出 `docs/docker-deployment-learning.md`，区分课程事实、当前事实、风险与候选方案
 - [x] 用户确认 `1B + 2A + 3B + 4A`：完整栈一次交付、共享业务镜像、直接挂载现有数据、最小端口暴露与本地凭据
 - [x] 为 `3B` 增加强制备份确认、绝对路径、宿主机停写和组件版本兼容门槛；RabbitMQ 4.3.4 数据禁止由课程 3.9.13 镜像降级打开
-- [ ] 从语义冻结后的 `master` 创建 `feature/docker-full-stack`
+- [x] 从语义冻结后的 `master` 创建 `feature/docker-full-stack`
 - [x] 完成 Compose、共享运行镜像、配置生成、前置检查和单一部署验证入口
-- [ ] 在 Linux 完成 241/241 回归、镜像/Compose 验证与 Qt 端到端人工验收
+- [x] 在 Linux 完成 241/241 回归、镜像/Compose 验证与 Qt 端到端人工验收
 
-本地实现结果：四个 Shell 入口均通过 `bash -n`，补丁通过 `git diff --check`；确定性部署测试在 Windows Git Bash 下为 13/14，唯一未通过项是 NTFS 不支持测试需要的 POSIX `0600` 权限。不放宽生产检查，正式 Linux 门槛仍为 14/14。
+本地实现结果：Shell 入口通过 `bash -n`，补丁通过 `git diff --check`；最终确定性部署测试在 Windows Git Bash 下为 19/20，唯一未通过项是 NTFS 不支持测试需要的 POSIX `0600` 权限。不放宽生产检查；云端连续执行链通过后进入镜像构建和 `up`，Linux 部署测试为 21/21。
 
 2026-09-16 Linux 阶段验收：冷备份和校验完成，宿主机进程及五个基础服务已停止；部署脚本 14/14、CTest 241/241、镜像构建与前置检查通过。首次 `up` 中 Elasticsearch 使用现有数据目录的 UID/GID 启动，镜像内日志目录不可写，JVM 无法创建 `logs/gc.log`；其余四个基础组件启动成功，七个业务容器尚未启动。已为 ES 配置同 UID/GID 的容器日志临时目录并把 GC 日志导向 stderr，等待云端重新拉取、构建和验证；期间严禁启动宿主机同一数据目录的服务。
 
@@ -97,6 +97,8 @@ Qt-15 已完成并合并。Docker-0 已核对老师固定提交的 Compose、七
 第五次 `verify` 的部署测试 19/19、十二容器健康和六项 Etcd 注册均通过，但宿主机 TCP 连接 127.0.0.1:9000 被拒绝。现有 `gateway` 仅接入 `internal: true` 网络；在 Docker 29 环境，这与端口请求保留在 `HostConfig.PortBindings`、但未真正发布的现象一致。已为网关单独增加普通桥接 `im_edge` 网络，其他 11 个容器仍只接入内部网络，并将实际发布状态 `NetworkSettings.Ports` 加入验证。等待 Linux 重建镜像、重建网关和完整复验；不得将当前状态称为部署完成。
 
 第六次 `verify` 已通过部署测试 19/19、十二容器健康、六项 Etcd 注册和仅回环网关端口；旧消息在 Qt 双客户端仍可见。但 Qt 发出的新消息未持久化，刷新后消失。消息存储日志显示写入 Elasticsearch 时因 IK 字典初始化失败返回 500（`_StopWords` 为 null）；消费者当前失败后仍 ACK，故测试时的三条新消息不能靠刷新恢复。宿主机 `/etc/elasticsearch/analysis-ik` 有词典文件，而容器的 `config/analysis-ik` 和插件内 `config` 均不存在。已增加只读词典挂载、前置词典标记检查与 IK `_analyze` 健康检查；仍待 Linux 部署测试及重启后的 Qt 新消息端到端复验，不得宣称完整栈交付完成。
+
+最终验收：云端按 `git pull --ff-only` → `bash -n` → `test_im_compose.sh` → `build` → `sudo ... up` 连续执行，最终输出 12/12 容器健康、6/6 RPC 注册和网关仅回环可达；由连续 `&&` 执行链可确认前置 Linux 部署测试、构建均成功。Qt 两个客户端重新登录后，`qt0904b` 发出的新 `hello` 在 `qt0912a` 端出现，用户确认双端收发与刷新复验无问题。网关重建后曾留下 `qt0904b` 的无 TTL 在线标记；在确认没有该账号的活动客户端后，仅删除其单个 Redis 在线键，登录恢复。此限制属于现有在线状态/会话生命周期的后续改进，不采用清空 Redis 的方式掩盖；失败期间已 ACK 且未持久化的测试消息也不能自动恢复。
 
 审计结论：
 
