@@ -126,7 +126,7 @@ scripts/linux/im_compose.sh logs
 scripts/linux/im_compose.sh verify
 ```
 
-Elasticsearch 使用现有数据目录的 UID/GID 运行；容器内日志目录由同 UID/GID 的临时文件系统提供，GC 日志写到容器标准错误输出。这样无需修改宿主机现有数据目录或以 root 运行镜像。若 Elasticsearch 因日志权限报错，先检查 `deploy/compose.yaml` 的日志挂载与 `scripts/linux/im_compose.sh status`，不要对已有数据目录递归修改属主；修复配置后重新执行 `up` 会重建配置发生变化的容器。日志临时目录不作为持久数据，排障请查看 Docker 日志。
+Elasticsearch 使用现有数据目录的 UID/GID 运行，并额外加入镜像内的 GID 0 组以写入 `config` 目录、自动生成 keystore；这不会把进程变成 root 用户。容器内日志目录由同 UID/GID 的临时文件系统提供，GC 日志写到容器标准错误输出。这样无需修改宿主机现有数据目录。若 Elasticsearch 因权限报错，先检查 `deploy/compose.yaml` 的组与日志挂载、`scripts/linux/im_compose.sh status`，不要对已有数据目录递归修改属主；修复配置后重新执行 `up` 会重建配置发生变化的容器。日志临时目录不作为持久数据，排障请查看 Docker 日志。
 
 自动验证覆盖 12 个容器健康、六个业务 RPC 的 Etcd 注册和网关仅回环可达。之后仍需保留 Windows SSH 隧道，并用 Qt 双客户端完成端到端人工验收。
 

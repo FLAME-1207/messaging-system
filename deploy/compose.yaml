@@ -133,6 +133,8 @@ services:
     image: ${IM_ELASTICSEARCH_IMAGE:?IM_ELASTICSEARCH_IMAGE is required}
     hostname: elasticsearch
     user: "${IM_ELASTICSEARCH_DATA_UID:?IM_ELASTICSEARCH_DATA_UID is required}:${IM_ELASTICSEARCH_DATA_GID:?IM_ELASTICSEARCH_DATA_GID is required}"
+    group_add:
+      - "0"
     restart: unless-stopped
     environment:
       discovery.type: single-node
