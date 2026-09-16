@@ -169,7 +169,7 @@ validate_existing_data_markers() {
     [[ -d "${IM_ELASTICSEARCH_DATA_DIR}/nodes" ]] ||
         fail "Elasticsearch 数据目录缺少 nodes。"
     [[ -d "${IM_RABBITMQ_DATA_DIR}/mnesia" ]] || fail "RabbitMQ 数据目录缺少 mnesia。"
-    [[ -f "${IM_ELASTICSEARCH_PLUGINS_DIR}/ik/plugin-descriptor.properties" ]] ||
+    [[ -f "${IM_ELASTICSEARCH_PLUGINS_DIR}/analysis-ik/plugin-descriptor.properties" ]] ||
         fail "Elasticsearch 插件目录缺少 IK 描述文件。"
 
     local expected_node="rabbit@${IM_RABBITMQ_HOSTNAME}"

@@ -48,13 +48,13 @@ prepare_fixture() {
         "${root}/mysql/mysql" \
         "${root}/redis" \
         "${root}/elasticsearch/nodes" \
-        "${root}/plugins/ik" \
+        "${root}/plugins/analysis-ik" \
         "${root}/rabbitmq/mnesia/rabbit@test-rabbit" \
         "${root}/files" \
         "${root}/secrets"
     : >"${root}/redis/dump.rdb"
     : >"${root}/mysql/auto.cnf"
-    : >"${root}/plugins/ik/plugin-descriptor.properties"
+    : >"${root}/plugins/analysis-ik/plugin-descriptor.properties"
     write_secret "${root}/secrets/mysql-app" app-secret
     write_secret "${root}/secrets/rabbit-uri" 'amqp://im_user:secret@rabbitmq:5672/'
     write_secret "${root}/secrets/backup" 'I_HAVE_A_RECOVERABLE_BACKUP=YES'
