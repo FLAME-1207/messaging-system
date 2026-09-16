@@ -149,6 +149,8 @@ main() {
         "${context_dir}"
     verify_image "${source_revision}"
     info "共享业务镜像已通过自检：${IM_BUSINESS_IMAGE} (${source_revision})"
+    cleanup
+    trap - EXIT
 } # main：从正式 Linux 产物构建并验证七服务共享运行镜像
 
 main "$@"
