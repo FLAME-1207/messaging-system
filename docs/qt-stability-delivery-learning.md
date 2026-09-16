@@ -1,6 +1,6 @@
 # Qt-15 稳定性与 Windows 交付学习说明
 
-> 阶段状态：课程固定实现与当前项目链路审计、`1A + 2A + 3A + 4A` 语义冻结、生产实现和 Windows 自动门槛已经完成。当前等待便携包与云端双客户端人工验收；功能分支尚未合并。
+> 阶段状态：课程固定实现与当前项目链路审计、`1A + 2A + 3A + 4A` 语义冻结、生产实现、Windows 自动门槛、便携打包与云端真实验收已经完成；功能分支等待安全快进合并。
 
 审计日期：2026-09-15。当前项目基线：`master@f9c4d6f`，Qt-14 Windows CTest 33/33 与云端真实验收已完成。课程基线：老师仓库固定提交 `0238559de87edc8abf2206df2144abecde98c8b3`。
 
@@ -224,6 +224,21 @@ Qt 官方 `windeployqt` 会扫描目标 EXE 并复制 Qt 库、平台插件、�
 - 正式自动打包命令：`scripts/windows/package_qt_client.ps1 -BuildDir D:\im-qt-build\qt-stability-delivery-full -OutputRoot D:\im-qt-package\qt15-candidate -Version 0.15`；关键 Qt/Multimedia/FFmpeg/平台插件与 MSVC 运行库校验通过，目录内和 ZIP 解压后的 `--self-check` 均返回 Qt 6.8.3、客户端 0.15 成功。
 - 自动交付物位于 `D:\im-qt-package\qt15-candidate`，包含版本化目录、ZIP 和 `SHA256SUMS.txt`；该目录不进入 Git。
 - `windeployqt` 报告未发现 `dxcompiler.dll`/`dxil.dll`，但已部署 `opengl32sw.dll`、`D3Dcompiler_47.dll`，目录与解压自检均通过；是否能在真正干净 Windows 环境启动仍必须由人工验收确认。
+
+### 10.4 云端与 Windows 人工验收
+
+2026-09-15，用户使用云端完整微服务栈、Windows 本地 HTTP/WebSocket SSH 隧道和 `D:\im-qt-package\qt15-candidate` 完成以下验收：
+
+- 云端五个基础组件均为 `active`，文件、用户、消息存储、好友、消息转发、语音和网关七个业务服务均为 `ready`，Windows 本地 `127.0.0.1:9000/9001` 分别监听 HTTP 与 WebSocket 转发；
+- `qt0904b` 与 `qt0907d` 双客户端同时 Ready，`QT15-ONLINE-ACCEPT` 由发送端权威快照显示，并在在线接收端无需刷新实时出现；
+- “重新同步全部”完成资料、好友、会话和当前消息刷新并保留未发送文字草稿；文字草稿和 4.1 秒语音草稿都触发 1A 条件确认，选择取消时草稿保留，确认退出并重新登录后草稿清除；
+- 无草稿关闭不弹确认；单客户端保存后，窗口几何和“好友”顶层页签均在重启登录后恢复，登录账号、密码和 Session 没有恢复；
+- Ready 状态下停止 SSH 隧道后，客户端立即提示连接断开、作废 Session 并回到登录页；重建隧道并重新登录后，历史查询恢复 `QT15-ONLINE-ACCEPT`；
+- 暂停好友服务后，全量同步显示“当前没有可用的业务服务节点”并保留已有好友行；暂停超过 Etcd 租约后单纯 `SIGCONT` 不会恢复已失效注册，受控重启好友服务并重新注册后再次全量同步成功；
+- 注册表设置仅出现 `geometry` 和 `topLevelTab`；有界日志为 1,283 字节，账号、手机号、验收正文、Session/密码关键词、端点和完整盘符路径命中均为 0，所有行均匹配固定事件格式；
+- 运行中的 Qt6 Protobuf、WebSockets、Network、Multimedia、Widgets、Gui、Core 和 Svg DLL 均从版本化便携目录加载，没有借用 Qt 开发 Kit。
+
+本机未启用 Windows 沙盒，也没有提供另一台无 Qt 开发环境的干净 Windows。因此该环境启动未被直接执行；用户明确接受“ZIP 解压后 `--self-check`、便携目录真实 GUI/云端运行、包内 DLL 实际加载”作为替代证据，并接受这一项剩余风险。该接受不改变 `dxcompiler.dll`/`dxil.dll` 警告记录，也不将未执行项描述为已在干净机器通过。
 
 ## 11. 范围与代码预算
 

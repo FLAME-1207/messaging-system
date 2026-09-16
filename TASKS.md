@@ -6,7 +6,7 @@
 
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
-| 用户/Codex | Qt-15 Windows 与云端人工验收 | `client/qt/**`、`scripts/windows/**`、`TASKS.md`、`docs/qt-client-roadmap.md`、`docs/qt-stability-delivery-learning.md` | 功能与 Windows 34/34、便携打包已完成；待人工验收 |
+| 用户/Codex | Qt-15 稳定性与 Windows 交付 | `client/qt/**`、`scripts/windows/**`、`TASKS.md`、`docs/qt-client-roadmap.md`、`docs/qt-stability-delivery-learning.md` | 功能、Windows 34/34、便携打包与人工验收均已完成 |
 | 另一个 AI | 暂未分配；不得修改当前任务文件 | 暂不修改 | 待分配 |
 
 ## 当前项目位置
@@ -68,7 +68,7 @@
 
 ## 当前唯一任务：Qt-15 稳定性与 Windows 交付实现
 
-Qt-14 已完成并合并。Qt-15 已完成老师固定提交、当前客户端生命周期、服务端 Session 断线语义和 Windows 交付链的只读审计，并输出 `docs/qt-stability-delivery-learning.md`；用户于 2026-09-15 确认 `1A + 2A + 3A + 4A`，当前进入单一功能分支实现。
+Qt-14 已完成并合并。Qt-15 已按 `1A + 2A + 3A + 4A` 完成生产实现、Windows 自动门槛、便携打包与云端真实验收；用户接受无法在另一台干净 Windows 启动的剩余风险，当前进入文档提交与安全快进合并。
 
 目标：完成显式注销、账号级网络取消与状态清理、Ready 断线回登录、在线全量同步恢复、非敏感设置、脱敏有界日志和可重复验证的 Windows 便携交付。
 
@@ -81,7 +81,7 @@ Qt-14 已完成并合并。Qt-15 已完成老师固定提交、当前客户端�
 - [x] 用户确认 `1A + 2A + 3A + 4A`：条件确认注销/退出、全量同步、最小非敏感设置、目录/ZIP/哈希/自检交付
 - [x] 从确认后的 `master@d247085` 创建 `feature/qt-stability-delivery`
 - [x] 完成单阶段生产实现与自动测试
-- [ ] 完成 Windows 全新构建、全部 Qt CTest、便携包和云端双客户端真实验收（自动部分已通过，待人工部分）
+- [x] 完成 Windows 全新构建、全部 Qt CTest、便携包和云端双客户端真实验收
 - [ ] 提交验收记录并核对祖先关系后 fast-forward 合并
 
 审计结论：
@@ -108,7 +108,11 @@ Qt-14 已完成并合并。Qt-15 已完成老师固定提交、当前客户端�
 - 新增日志测试并扩展 HTTP、实时连接、主窗口和会话 UI 测试；测试程序由 33 增至 34
 - Windows 全新 Release 构建与 CTest 34/34、0 失败、12.86 秒；消除编译警告并完成同步按钮反馈后，最终增量复验 34/34、0 失败、10.50 秒
 - `package_qt_client.ps1` 已真实生成版本化目录、ZIP 和 SHA-256 清单，校验 Qt/Multimedia/FFmpeg/平台插件与 MSVC 运行库，目录内及 ZIP 解压后 `--self-check` 均通过
-- 自动打包目录：`D:\im-qt-package\qt15-candidate`；尚未执行云端双客户端、服务故障恢复和干净 Windows 人工验收，因此不得合并
+- 自动打包目录：`D:\im-qt-package\qt15-candidate`；目录、ZIP、SHA-256、目录内与解压后 `--self-check` 均通过，运行中的 Qt DLL 全部来自该便携目录
+- 云端双客户端登录与权威快照正常，`QT15-ONLINE-ACCEPT` 在接收端无需刷新实时出现；全量同步保留文字草稿，文字及语音草稿均触发条件确认，确认退出后草稿清除且重新登录无跨账号残留
+- Ready 隧道断开后客户端立即清理 Session 并回登录，重连后历史快照恢复；暂停好友服务后全量同步保留旧数据并显示可恢复错误，因 Etcd 租约过期执行好友服务重启后再次同步成功
+- 窗口几何与顶层页签关闭后恢复；注册表仅含 `geometry`、`topLevelTab`，有界日志 1,283 字节且敏感样本命中 0、格式异常 0
+- 本机未启用 Windows 沙盒，未在另一台无 Qt 开发环境的干净 Windows 上启动；用户接受 ZIP 解压自检、便携目录真实 GUI 启动和包内 DLL 实际加载作为替代证据，并接受该项剩余风险
 
 ## 最近完成任务：Qt-14 语音消息与模拟识别
 
