@@ -138,7 +138,9 @@ services:
       discovery.type: single-node
       xpack.security.enabled: "false"
       bootstrap.memory_lock: "false"
-      ES_JAVA_OPTS: ${IM_ES_JAVA_OPTS:--Xms256m -Xmx256m}
+      ES_JAVA_OPTS: "${IM_ES_JAVA_OPTS:--Xms256m -Xmx256m} -Xlog:disable -Xlog:all=warning:stderr:utctime,level,tags -Xlog:gc=debug:stderr:utctime"
+    tmpfs:
+      - /usr/share/elasticsearch/logs:size=16m,mode=0750,uid=${IM_ELASTICSEARCH_DATA_UID},gid=${IM_ELASTICSEARCH_DATA_GID}
     volumes:
       - type: bind
         source: ${IM_ELASTICSEARCH_DATA_DIR:?IM_ELASTICSEARCH_DATA_DIR is required}
