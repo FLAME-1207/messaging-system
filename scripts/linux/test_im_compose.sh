@@ -212,6 +212,8 @@ main() {
     [[ "${IM_TEST_PASSED}" == "${IM_TEST_COUNT}" ]] ||
         fail "部署测试通过 ${IM_TEST_PASSED}/${IM_TEST_COUNT}。"
     info "部署脚本测试通过：${IM_TEST_PASSED}/${IM_TEST_COUNT}。"
+    cleanup
+    trap - EXIT
 } # main：运行完整栈配置的一项成功、八项失败和五项边界测试
 
 main "$@"
