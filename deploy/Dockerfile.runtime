@@ -1,0 +1,23 @@
+FROM ubuntu:22.04
+
+ARG IM_RUNTIME_UID=10001
+ARG IM_RUNTIME_GID=10001
+ARG IM_SOURCE_REVISION=unknown
+
+LABEL org.opencontainers.image.title="micro-im business services" \
+      org.opencontainers.image.revision="${IM_SOURCE_REVISION}"
+
+RUN groupadd --gid "${IM_RUNTIME_GID}" imruntime \
+    && useradd --uid "${IM_RUNTIME_UID}" --gid "${IM_RUNTIME_GID}" \
+        --home-dir /im --no-create-home --shell /usr/sbin/nologin imruntime \
+    && mkdir -p /im/bin /im/lib /im/runtime /im/data \
+    && chown -R "${IM_RUNTIME_UID}:${IM_RUNTIME_GID}" /im
+
+COPY --chown=${IM_RUNTIME_UID}:${IM_RUNTIME_GID} bin/ /im/bin/
+COPY --chown=${IM_RUNTIME_UID}:${IM_RUNTIME_GID} lib/ /im/lib/
+COPY --chown=${IM_RUNTIME_UID}:${IM_RUNTIME_GID} im-service-entrypoint.sh /im/bin/
+
+ENV LD_LIBRARY_PATH=/im/lib
+WORKDIR /im
+USER ${IM_RUNTIME_UID}:${IM_RUNTIME_GID}
+ENTRYPOINT ["/im/bin/im-service-entrypoint.sh"]

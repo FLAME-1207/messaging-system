@@ -6,7 +6,7 @@
 
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
-| 用户/Codex | Docker 七服务完整栈实现 | `deploy/**`、`scripts/linux/**`、`docs/docker-deployment-learning.md`、`docs/environment.md`、`README.md`、`TASKS.md` | `1B + 2A + 3B + 4A` 已确认，准备建立功能分支 |
+| 用户/Codex | Docker 七服务完整栈实现 | `deploy/**`、`scripts/linux/**`、`docs/docker-deployment-learning.md`、`docs/environment.md`、`README.md`、`TASKS.md` | `feature/docker-full-stack`：本地实现完成，待 Linux/Docker/Qt 正式验收 |
 | 另一个 AI | 暂未分配；不得修改当前任务文件 | 暂不修改 | 待分配 |
 
 ## 当前项目位置
@@ -81,8 +81,10 @@ Qt-15 已完成并合并。Docker-0 已核对老师固定提交的 Compose、七
 - [x] 用户确认 `1B + 2A + 3B + 4A`：完整栈一次交付、共享业务镜像、直接挂载现有数据、最小端口暴露与本地凭据
 - [x] 为 `3B` 增加强制备份确认、绝对路径、宿主机停写和组件版本兼容门槛；RabbitMQ 4.3.4 数据禁止由课程 3.9.13 镜像降级打开
 - [ ] 从语义冻结后的 `master` 创建 `feature/docker-full-stack`
-- [ ] 完成 Compose、共享运行镜像、配置生成、前置检查和单一部署验证入口
+- [x] 完成 Compose、共享运行镜像、配置生成、前置检查和单一部署验证入口
 - [ ] 在 Linux 完成 241/241 回归、镜像/Compose 验证与 Qt 端到端人工验收
+
+本地实现结果：四个 Shell 入口均通过 `bash -n`，补丁通过 `git diff --check`；确定性部署测试在 Windows Git Bash 下为 13/14，唯一未通过项是 NTFS 不支持测试需要的 POSIX `0600` 权限。不放宽生产检查，正式 Linux 门槛仍为 14/14。
 
 审计结论：
 

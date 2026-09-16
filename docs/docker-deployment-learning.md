@@ -275,6 +275,14 @@ TASKS.md
 
 正式验证基线仍为 Linux CTest `241/241` 与 Windows Qt CTest `34/34`。本阶段不计划增加公共协议或 C++ 业务测试；新增一条 Linux 部署验证入口，必须覆盖 Compose 展开、缺失敏感变量、危险/缺失数据路径、未确认备份、版本不兼容、端口冲突、镜像动态库闭包、基础组件健康、六服务 Etcd 注册、网关回环访问和重复启动边界。任何 C++ 或 CMake 改动都会使该计划失效，并触发干净配置、完整编译及相应测试补充。
 
+### 7.1 已实现的交付结构
+
+`feature/docker-full-stack` 已完成计划内文件：`deploy/compose.yaml` 定义五个基础组件和七个业务容器，`deploy/Dockerfile.runtime` 与 `scripts/linux/build_im_runtime_image.sh` 生成带提交标签的七服务共享镜像，`deploy/im-service-entrypoint.sh` 把已验证的宿主机 gflags 语义改写为容器 DNS，`scripts/linux/im_compose.sh` 提供唯一操作入口，`scripts/linux/test_im_compose.sh` 覆盖受保护的成功、失败和边界场景。
+
+3B 实现比冻结时多一层必要保护：五个基础组件都以现有数据目录的 UID/GID 直接运行，而不是让官方镜像入口以 root 身份修改目录所有者。所有绑定挂载都禁止自动创建缺失源路径；数据路径重复、嵌套、过宽、所有者不符、密钥落入数据挂载或 RabbitMQ 版本/节点名漂移都会在容器启动前失败。
+
+本地已通过四个 Shell 脚本的 `bash -n` 和 `git diff --check`。Windows Git Bash 确定性部署测试为 13/14；唯一未通过项是 NTFS 无法表达测试需要的 POSIX `0600` 文件模式，不代表生产检查可放宽。待在 Linux 上完成 14/14、`docker compose config`、镜像闭包、12 容器健康、6 项 Etcd 注册和 Qt 双客户端验收后，才能将本阶段标记为闭环。
+
 ## 8. 自动与人工验收矩阵
 
 ### 8.1 静态门槛
@@ -325,7 +333,7 @@ TASKS.md
 
 这些内容可以在完整 Compose 闭环后作为独立增强，不应扩大本阶段的验收面。
 
-## 10. 建议阅读顺序
+## 10. 审计阶段建议阅读顺序
 
 1. `docs/teacher/cpp-chatsystem/code/server/docker-compose.yml`：只读老师固定提交中的十二容器组成、依赖与端口；再看本文第 2 节理解为什么不能直接复制。
 2. `scripts/linux/im_stack.sh`：重点看服务表、`write_service_flag_file()`、`start_stack()` 和 `status_stack()`；这些是当前已验证的配置与启动语义，下一步会映射为 Compose。
@@ -333,3 +341,13 @@ TASKS.md
 4. `scripts/sql/*.sql` 与 `common/es/`：核对权威数据结构和索引创建责任；之后才能设计全新命名卷的初始化。
 5. `docs/linux-im-stack.md`：理解现有宿主机进程栈的操作与回滚路径；Docker-1 不能破坏这条已验收路径。
 6. 本文第 6～8 节：确认四组语义、文件边界和验收矩阵，再创建部署功能分支。
+
+## 11. 实现后建议阅读顺序
+
+1. `deploy/im-stack.env.example`：先看现有数据路径、原 UID/GID、镜像版本、RabbitMQ 节点名和本地密钥文件的输入契约；这些值会被下一步 Compose 消费。
+2. `deploy/compose.yaml`：重点看 `x-business-common`、12 个 service、显式非 root `user`、`create_host_path: false`、健康依赖与仅回环发布的 `9000/9001`；了解配置如何形成运行拓扑后，再看业务镜像。
+3. `deploy/Dockerfile.runtime` 与 `scripts/linux/build_im_runtime_image.sh`：重点看七个二进制、`ldd` 动态库闭包、镜像提交标签和临时构建上下文的安全清理；这个共享镜像随后由七个业务 service 分别调用。
+4. `deploy/im-service-entrypoint.sh`：重点看 `write_service_flags()`、`read_secret()` 和 `binary_for_service()`；它把现有 `im_stack.sh` 的七服务参数改为 Compose DNS，并保证密钥只进入容器临时 flagfile。
+5. `scripts/linux/im_compose.sh`：按 `validate_environment()`、`check_mount_permissions()`、`preflight()`、`start_stack()`、`verify_stack()` 的顺序阅读；这是从危险输入拒绝到五组受限启动、再到注册与端口验证的主调用链。
+6. `scripts/linux/test_im_compose.sh`：对照主脚本阅读 1 条成功、8 条失败和 5 条边界场景；它证明路径、备份、权限、所有者、版本与节点名门槛不能被绕过。
+7. `deploy/README.md`：最后将上述设计映射到服务器人工操作次序；它连接后续 Linux 14/14、镜像构建、Compose 健康与 Windows Qt 端到端验收。

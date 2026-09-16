@@ -1,0 +1,393 @@
+name: ${IM_COMPOSE_PROJECT_NAME:-im-full-stack}
+
+x-business-environment: &business-environment
+  IM_REGISTRY_HOST: http://etcd:2379
+  IM_MYSQL_HOST: mysql
+  IM_MYSQL_PORT: "3306"
+  IM_MYSQL_USER: ${IM_MYSQL_APP_USER:?IM_MYSQL_APP_USER is required}
+  IM_MYSQL_DB: ${IM_MYSQL_DATABASE:-im}
+  IM_MYSQL_CSET: utf8mb4
+  IM_MYSQL_POOL_COUNT: ${IM_MYSQL_POOL_COUNT:-2}
+  IM_ES_HOST: http://elasticsearch:9200
+  IM_REDIS_HOST: redis
+  IM_REDIS_PORT: "6379"
+  IM_REDIS_DB: ${IM_REDIS_DB:-0}
+  IM_FILE_STORAGE_PATH: /im/data/
+  IM_RPC_THREADS: ${IM_RPC_THREADS:-2}
+  IM_MYSQL_PASSWORD_FILE: /run/secrets/mysql_app_password
+  IM_RABBITMQ_URI_FILE: /run/secrets/rabbitmq_app_uri
+
+x-business-common: &business-common
+  image: ${IM_BUSINESS_IMAGE:?IM_BUSINESS_IMAGE is required}
+  init: true
+  user: "${IM_RUNTIME_UID:?IM_RUNTIME_UID is required}:${IM_RUNTIME_GID:?IM_RUNTIME_GID is required}"
+  read_only: true
+  restart: unless-stopped
+  stop_grace_period: 20s
+  pids_limit: 192
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+  tmpfs:
+    - /tmp:size=32m,mode=1777
+    - /im/runtime:size=8m,mode=0700,uid=${IM_RUNTIME_UID},gid=${IM_RUNTIME_GID}
+  networks:
+    - im_internal
+
+services:
+  etcd:
+    image: ${IM_ETCD_IMAGE:?IM_ETCD_IMAGE is required}
+    hostname: etcd
+    user: "${IM_ETCD_DATA_UID:?IM_ETCD_DATA_UID is required}:${IM_ETCD_DATA_GID:?IM_ETCD_DATA_GID is required}"
+    restart: unless-stopped
+    command:
+      - /usr/local/bin/etcd
+      - --name=${IM_ETCD_NAME:?IM_ETCD_NAME is required}
+      - --data-dir=/etcd-data
+      - --listen-client-urls=http://0.0.0.0:2379
+      - --advertise-client-urls=http://etcd:2379
+      - --listen-peer-urls=http://0.0.0.0:2380
+      - --initial-advertise-peer-urls=http://etcd:2380
+      - --initial-cluster=${IM_ETCD_NAME}=http://etcd:2380
+      - --initial-cluster-state=existing
+    environment:
+      ETCDCTL_API: "3"
+    volumes:
+      - type: bind
+        source: ${IM_ETCD_DATA_DIR:?IM_ETCD_DATA_DIR is required}
+        target: /etcd-data
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD-SHELL", "ETCDCTL_API=3 etcdctl --endpoints=http://127.0.0.1:2379 endpoint health >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    mem_limit: ${IM_ETCD_MEMORY_LIMIT:-128m}
+    cpus: ${IM_ETCD_CPU_LIMIT:-0.30}
+    networks:
+      - im_internal
+
+  mysql:
+    image: ${IM_MYSQL_IMAGE:?IM_MYSQL_IMAGE is required}
+    hostname: mysql
+    user: "${IM_MYSQL_DATA_UID:?IM_MYSQL_DATA_UID is required}:${IM_MYSQL_DATA_GID:?IM_MYSQL_DATA_GID is required}"
+    restart: unless-stopped
+    tmpfs:
+      - /var/run/mysqld:size=8m,mode=0750,uid=${IM_MYSQL_DATA_UID},gid=${IM_MYSQL_DATA_GID}
+    volumes:
+      - type: bind
+        source: ${IM_MYSQL_DATA_DIR:?IM_MYSQL_DATA_DIR is required}
+        target: /var/lib/mysql
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 --silent >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 45s
+    mem_limit: ${IM_MYSQL_MEMORY_LIMIT:-384m}
+    cpus: ${IM_MYSQL_CPU_LIMIT:-0.60}
+    networks:
+      - im_internal
+
+  redis:
+    image: ${IM_REDIS_IMAGE:?IM_REDIS_IMAGE is required}
+    hostname: redis
+    user: "${IM_REDIS_DATA_UID:?IM_REDIS_DATA_UID is required}:${IM_REDIS_DATA_GID:?IM_REDIS_DATA_GID is required}"
+    restart: unless-stopped
+    command:
+      - redis-server
+      - --dir
+      - /data
+      - --dbfilename
+      - dump.rdb
+      - --appendonly
+      - "no"
+      - --protected-mode
+      - "no"
+      - --save
+      - "60"
+      - "1"
+    volumes:
+      - type: bind
+        source: ${IM_REDIS_DATA_DIR:?IM_REDIS_DATA_DIR is required}
+        target: /data
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+    mem_limit: ${IM_REDIS_MEMORY_LIMIT:-128m}
+    cpus: ${IM_REDIS_CPU_LIMIT:-0.25}
+    networks:
+      - im_internal
+
+  elasticsearch:
+    image: ${IM_ELASTICSEARCH_IMAGE:?IM_ELASTICSEARCH_IMAGE is required}
+    hostname: elasticsearch
+    user: "${IM_ELASTICSEARCH_DATA_UID:?IM_ELASTICSEARCH_DATA_UID is required}:${IM_ELASTICSEARCH_DATA_GID:?IM_ELASTICSEARCH_DATA_GID is required}"
+    restart: unless-stopped
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      bootstrap.memory_lock: "false"
+      ES_JAVA_OPTS: ${IM_ES_JAVA_OPTS:--Xms256m -Xmx256m}
+    volumes:
+      - type: bind
+        source: ${IM_ELASTICSEARCH_DATA_DIR:?IM_ELASTICSEARCH_DATA_DIR is required}
+        target: /usr/share/elasticsearch/data
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${IM_ELASTICSEARCH_PLUGINS_DIR:?IM_ELASTICSEARCH_PLUGINS_DIR is required}
+        target: /usr/share/elasticsearch/plugins
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:9200/_cluster/health >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 5s
+      retries: 24
+      start_period: 60s
+    mem_limit: ${IM_ELASTICSEARCH_MEMORY_LIMIT:-512m}
+    cpus: ${IM_ELASTICSEARCH_CPU_LIMIT:-0.70}
+    networks:
+      - im_internal
+
+  rabbitmq:
+    image: ${IM_RABBITMQ_IMAGE:?IM_RABBITMQ_IMAGE is required}
+    hostname: ${IM_RABBITMQ_HOSTNAME:?IM_RABBITMQ_HOSTNAME is required}
+    user: "${IM_RABBITMQ_DATA_UID:?IM_RABBITMQ_DATA_UID is required}:${IM_RABBITMQ_DATA_GID:?IM_RABBITMQ_DATA_GID is required}"
+    restart: unless-stopped
+    environment:
+      RABBITMQ_NODENAME: rabbit@${IM_RABBITMQ_HOSTNAME}
+    tmpfs:
+      - /var/log/rabbitmq:size=16m,mode=0750,uid=${IM_RABBITMQ_DATA_UID},gid=${IM_RABBITMQ_DATA_GID}
+    volumes:
+      - type: bind
+        source: ${IM_RABBITMQ_DATA_DIR:?IM_RABBITMQ_DATA_DIR is required}
+        target: /var/lib/rabbitmq
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 8s
+      retries: 18
+      start_period: 45s
+    mem_limit: ${IM_RABBITMQ_MEMORY_LIMIT:-320m}
+    cpus: ${IM_RABBITMQ_CPU_LIMIT:-0.50}
+    networks:
+      - im_internal
+
+  file:
+    <<: *business-common
+    command: ["file"]
+    environment:
+      <<: *business-environment
+    volumes:
+      - type: bind
+        source: ${IM_FILE_DATA_DIR:?IM_FILE_DATA_DIR is required}
+        target: /im/data
+        bind:
+          create_host_path: false
+    depends_on:
+      etcd:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "timeout 2 bash -c '</dev/tcp/127.0.0.1/10002'"]
+      interval: 10s
+      timeout: 4s
+      retries: 12
+      start_period: 15s
+    mem_limit: ${IM_FILE_MEMORY_LIMIT:-96m}
+    cpus: ${IM_FILE_CPU_LIMIT:-0.25}
+
+  speech:
+    <<: *business-common
+    command: ["speech"]
+    environment:
+      <<: *business-environment
+    depends_on:
+      etcd:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "timeout 2 bash -c '</dev/tcp/127.0.0.1/10001'"]
+      interval: 10s
+      timeout: 4s
+      retries: 12
+      start_period: 15s
+    mem_limit: ${IM_SPEECH_MEMORY_LIMIT:-96m}
+    cpus: ${IM_SPEECH_CPU_LIMIT:-0.25}
+
+  user:
+    <<: *business-common
+    command: ["user"]
+    environment:
+      <<: *business-environment
+      IM_DEV_SMS_CODE_FILE: /run/secrets/dev_sms_code
+    secrets:
+      - mysql_app_password
+    volumes:
+      - type: bind
+        source: ${IM_DEV_SMS_CODE_FILE:-/dev/null}
+        target: /run/secrets/dev_sms_code
+        read_only: true
+        bind:
+          create_host_path: false
+    depends_on:
+      etcd:
+        condition: service_healthy
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      elasticsearch:
+        condition: service_healthy
+      file:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "timeout 2 bash -c '</dev/tcp/127.0.0.1/8000'"]
+      interval: 10s
+      timeout: 4s
+      retries: 18
+      start_period: 30s
+    mem_limit: ${IM_USER_MEMORY_LIMIT:-160m}
+    cpus: ${IM_USER_CPU_LIMIT:-0.40}
+
+  message:
+    <<: *business-common
+    command: ["message"]
+    environment:
+      <<: *business-environment
+    secrets:
+      - mysql_app_password
+      - rabbitmq_app_uri
+    depends_on:
+      etcd:
+        condition: service_healthy
+      mysql:
+        condition: service_healthy
+      elasticsearch:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      file:
+        condition: service_healthy
+      user:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "timeout 2 bash -c '</dev/tcp/127.0.0.1/10005'"]
+      interval: 10s
+      timeout: 4s
+      retries: 18
+      start_period: 30s
+    mem_limit: ${IM_MESSAGE_MEMORY_LIMIT:-160m}
+    cpus: ${IM_MESSAGE_CPU_LIMIT:-0.40}
+
+  friend:
+    <<: *business-common
+    command: ["friend"]
+    environment:
+      <<: *business-environment
+    secrets:
+      - mysql_app_password
+    depends_on:
+      etcd:
+        condition: service_healthy
+      mysql:
+        condition: service_healthy
+      elasticsearch:
+        condition: service_healthy
+      user:
+        condition: service_healthy
+      message:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "timeout 2 bash -c '</dev/tcp/127.0.0.1/10006'"]
+      interval: 10s
+      timeout: 4s
+      retries: 18
+      start_period: 30s
+    mem_limit: ${IM_FRIEND_MEMORY_LIMIT:-128m}
+    cpus: ${IM_FRIEND_CPU_LIMIT:-0.35}
+
+  transmit:
+    <<: *business-common
+    command: ["transmit"]
+    environment:
+      <<: *business-environment
+    secrets:
+      - mysql_app_password
+      - rabbitmq_app_uri
+    depends_on:
+      etcd:
+        condition: service_healthy
+      mysql:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      user:
+        condition: service_healthy
+      message:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "timeout 2 bash -c '</dev/tcp/127.0.0.1/10004'"]
+      interval: 10s
+      timeout: 4s
+      retries: 18
+      start_period: 30s
+    mem_limit: ${IM_TRANSMIT_MEMORY_LIMIT:-128m}
+    cpus: ${IM_TRANSMIT_CPU_LIMIT:-0.35}
+
+  gateway:
+    <<: *business-common
+    command: ["gateway"]
+    environment:
+      <<: *business-environment
+    ports:
+      - 127.0.0.1:${IM_GATEWAY_HTTP_PORT:-9000}:9000
+      - 127.0.0.1:${IM_GATEWAY_WEBSOCKET_PORT:-9001}:9001
+    depends_on:
+      etcd:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      file:
+        condition: service_healthy
+      speech:
+        condition: service_healthy
+      user:
+        condition: service_healthy
+      message:
+        condition: service_healthy
+      friend:
+        condition: service_healthy
+      transmit:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "timeout 2 bash -c '</dev/tcp/127.0.0.1/9000' && timeout 2 bash -c '</dev/tcp/127.0.0.1/9001'"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 30s
+    mem_limit: ${IM_GATEWAY_MEMORY_LIMIT:-160m}
+    cpus: ${IM_GATEWAY_CPU_LIMIT:-0.50}
+
+secrets:
+  mysql_app_password:
+    file: ${IM_MYSQL_APP_PASSWORD_FILE:?IM_MYSQL_APP_PASSWORD_FILE is required}
+  rabbitmq_app_uri:
+    file: ${IM_RABBITMQ_APP_URI_FILE:?IM_RABBITMQ_APP_URI_FILE is required}
+
+networks:
+  im_internal:
+    internal: true

@@ -58,10 +58,12 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/windows/verify_qt_cl
 | CMake | 3.22.1 |
 | Protobuf/protoc | 3.12.4 |
 | brpc | 1.16.0，已通过官方 Echo 与项目 RPC 测试 |
-| Docker | 尚未安装 |
+| Docker | 尚未安装；完整栈实现已就绪，待独立安装与 Linux 验收 |
 | 权限 | 具有 `sudo` 权限 |
 
 服务器资源有限，构建并发默认不超过 2。MySQL、Redis、RabbitMQ、Elasticsearch 和 Etcd 按课程阶段逐项启用；没有参与当前验收的服务应保持停止，避免内存不足。
+
+Docker 完整栈不使用新命名卷，而是按用户确认的 `3B` 直接挂载现有数据。因此每个基础组件容器必须显式使用对应数据目录原有的非 root UID/GID，禁止让镜像入口递归 `chown` 现有数据。启动前还必须同时满足可恢复备份、实际版本与镜像标签一致、宿主机写入者全部停止、目录权限只读探测通过四个条件。具体操作只从 `scripts/linux/im_compose.sh` 入口执行。
 
 ## 老师仓库的依赖基线
 
