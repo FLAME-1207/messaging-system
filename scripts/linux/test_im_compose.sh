@@ -49,12 +49,18 @@ prepare_fixture() {
         "${root}/redis" \
         "${root}/elasticsearch/nodes" \
         "${root}/plugins/analysis-ik" \
+        "${root}/ik-config" \
         "${root}/rabbitmq/mnesia/rabbit@test-rabbit" \
         "${root}/files" \
         "${root}/secrets"
     : >"${root}/redis/dump.rdb"
     : >"${root}/mysql/auto.cnf"
     : >"${root}/plugins/analysis-ik/plugin-descriptor.properties"
+    local ik_file
+    for ik_file in IKAnalyzer.cfg.xml main.dic surname.dic quantifier.dic \
+        suffix.dic preposition.dic stopword.dic; do
+        : >"${root}/ik-config/${ik_file}"
+    done
     write_secret "${root}/secrets/mysql-app" app-secret
     write_secret "${root}/secrets/rabbit-uri" 'amqp://im_user:secret@rabbitmq:5672/'
     write_secret "${root}/secrets/backup" 'I_HAVE_A_RECOVERABLE_BACKUP=YES'
@@ -80,6 +86,7 @@ export_fixture() {
     export IM_REDIS_DATA_DIR="${root}/redis"
     export IM_ELASTICSEARCH_DATA_DIR="${root}/elasticsearch"
     export IM_ELASTICSEARCH_PLUGINS_DIR="${root}/plugins"
+    export IM_ELASTICSEARCH_IK_CONFIG_DIR="${root}/ik-config"
     export IM_RABBITMQ_DATA_DIR="${root}/rabbitmq"
     export IM_FILE_DATA_DIR="${root}/files"
     export IM_ETCD_NAME=default
@@ -167,6 +174,15 @@ wrong_node_environment() {
     IM_RABBITMQ_HOSTNAME=another-node validate_environment
 } # wrong_node_environment：构造与现有 Mnesia 不一致的节点名并期待拒绝
 
+missing_ik_config_environment() {
+    IM_ELASTICSEARCH_IK_CONFIG_DIR=/missing/ik-config validate_environment
+} # missing_ik_config_environment：拒绝不存在的 IK 词典挂载源目录
+
+missing_ik_dictionary_environment() {
+    IM_ELASTICSEARCH_IK_CONFIG_DIR="${IM_ELASTICSEARCH_PLUGINS_DIR}/analysis-ik" \
+        validate_existing_data_markers
+} # missing_ik_dictionary_environment：拒绝只有插件描述而缺少内置词典的配置目录
+
 invalid_sms_environment() {
     write_secret "${IM_DEV_SMS_CODE_FILE}" '12ab'
     validate_environment
@@ -203,6 +219,8 @@ main() {
     expect_failure "拒绝数据目录所有者不匹配" wrong_data_owner_environment
     expect_failure "拒绝 RabbitMQ 数据降级" downgrade_environment
     expect_failure "拒绝 RabbitMQ 节点名漂移" wrong_node_environment
+    expect_failure "拒绝缺失 IK 配置目录" missing_ik_config_environment
+    expect_failure "拒绝缺失 IK 内置词典" missing_ik_dictionary_environment
     expect_failure "拒绝非法开发验证码" invalid_sms_environment
 
     write_secret "${IM_DEV_SMS_CODE_FILE}" '2468'
@@ -213,10 +231,10 @@ main() {
     expect_failure "拒绝重复网关端口绑定" gateway_binding_is_loopback '127.0.0.1:9000;0.0.0.0:9000;' 9000
     expect_failure "拒绝网关端口漂移" gateway_binding_is_loopback '127.0.0.1:9001;' 9000
 
-    local expected_count=18
+    local expected_count=20
     if [[ "$(uname -s)" == Linux ]]; then
         expect_success "动态库 SONAME 别名与冲突" bash "${IM_TEST_SCRIPT_DIR}/test_build_im_runtime_image.sh"
-        expected_count=19
+        expected_count=21
     fi
 
     [[ "${IM_TEST_COUNT}" == "${expected_count}" ]] || fail "部署测试数量异常：${IM_TEST_COUNT}"

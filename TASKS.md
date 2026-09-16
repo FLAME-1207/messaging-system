@@ -96,6 +96,8 @@ Qt-15 已完成并合并。Docker-0 已核对老师固定提交的 Compose、七
 
 第五次 `verify` 的部署测试 19/19、十二容器健康和六项 Etcd 注册均通过，但宿主机 TCP 连接 127.0.0.1:9000 被拒绝。现有 `gateway` 仅接入 `internal: true` 网络；在 Docker 29 环境，这与端口请求保留在 `HostConfig.PortBindings`、但未真正发布的现象一致。已为网关单独增加普通桥接 `im_edge` 网络，其他 11 个容器仍只接入内部网络，并将实际发布状态 `NetworkSettings.Ports` 加入验证。等待 Linux 重建镜像、重建网关和完整复验；不得将当前状态称为部署完成。
 
+第六次 `verify` 已通过部署测试 19/19、十二容器健康、六项 Etcd 注册和仅回环网关端口；旧消息在 Qt 双客户端仍可见。但 Qt 发出的新消息未持久化，刷新后消失。消息存储日志显示写入 Elasticsearch 时因 IK 字典初始化失败返回 500（`_StopWords` 为 null）；消费者当前失败后仍 ACK，故测试时的三条新消息不能靠刷新恢复。宿主机 `/etc/elasticsearch/analysis-ik` 有词典文件，而容器的 `config/analysis-ik` 和插件内 `config` 均不存在。已增加只读词典挂载、前置词典标记检查与 IK `_analyze` 健康检查；仍待 Linux 部署测试及重启后的 Qt 新消息端到端复验，不得宣称完整栈交付完成。
+
 审计结论：
 
 - 老师 Compose 是课程结构参考，不能直接复制：硬编码 IP、示例凭据、全端口发布和仅等待端口都不符合当前项目边界

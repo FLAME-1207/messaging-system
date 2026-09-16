@@ -155,8 +155,20 @@ services:
         read_only: true
         bind:
           create_host_path: false
+      - type: bind
+        source: ${IM_ELASTICSEARCH_IK_CONFIG_DIR:?IM_ELASTICSEARCH_IK_CONFIG_DIR is required}
+        target: /usr/share/elasticsearch/config/analysis-ik
+        read_only: true
+        bind:
+          create_host_path: false
     healthcheck:
-      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:9200/_cluster/health >/dev/null 2>&1"]
+      test:
+        - CMD-SHELL
+        - >-
+          curl -fsS http://127.0.0.1:9200/_cluster/health >/dev/null 2>&1
+          && curl -fsS -X POST http://127.0.0.1:9200/_analyze
+          -H 'Content-Type: application/json'
+          -d '{"analyzer":"ik_max_word","text":"im-health"}' >/dev/null 2>&1
       interval: 10s
       timeout: 5s
       retries: 24

@@ -36,6 +36,7 @@ load_environment() {
     set -a
     # shellcheck disable=SC1090
     source "${IM_DOCKER_ENV_FILE}"
+    : "${IM_ELASTICSEARCH_IK_CONFIG_DIR:=/etc/elasticsearch/analysis-ik}"
     set +a
 } # load_environment：载入被 Git 忽略的完整栈路径、镜像与账号配置
 
@@ -171,6 +172,12 @@ validate_existing_data_markers() {
     [[ -d "${IM_RABBITMQ_DATA_DIR}/mnesia" ]] || fail "RabbitMQ 数据目录缺少 mnesia。"
     [[ -f "${IM_ELASTICSEARCH_PLUGINS_DIR}/analysis-ik/plugin-descriptor.properties" ]] ||
         fail "Elasticsearch 插件目录缺少 IK 描述文件。"
+    local ik_file
+    for ik_file in IKAnalyzer.cfg.xml main.dic surname.dic quantifier.dic \
+        suffix.dic preposition.dic stopword.dic; do
+        [[ -f "${IM_ELASTICSEARCH_IK_CONFIG_DIR}/${ik_file}" ]] ||
+            fail "Elasticsearch IK 词典目录缺少 ${ik_file}。"
+    done
 
     local expected_node="rabbit@${IM_RABBITMQ_HOSTNAME}"
     find "${IM_RABBITMQ_DATA_DIR}/mnesia" -maxdepth 1 -mindepth 1 \
@@ -201,6 +208,7 @@ validate_environment() {
         IM_BUSINESS_IMAGE IM_RUNTIME_UID IM_RUNTIME_GID \
         IM_ETCD_DATA_DIR IM_MYSQL_DATA_DIR IM_REDIS_DATA_DIR \
         IM_ELASTICSEARCH_DATA_DIR IM_ELASTICSEARCH_PLUGINS_DIR \
+        IM_ELASTICSEARCH_IK_CONFIG_DIR \
         IM_RABBITMQ_DATA_DIR IM_FILE_DATA_DIR IM_ETCD_NAME IM_RABBITMQ_HOSTNAME \
         IM_ETCD_DATA_UID IM_ETCD_DATA_GID IM_MYSQL_DATA_UID IM_MYSQL_DATA_GID \
         IM_REDIS_DATA_UID IM_REDIS_DATA_GID \
@@ -240,6 +248,7 @@ validate_environment() {
     for directory_variable in \
         IM_ETCD_DATA_DIR IM_MYSQL_DATA_DIR IM_REDIS_DATA_DIR \
         IM_ELASTICSEARCH_DATA_DIR IM_ELASTICSEARCH_PLUGINS_DIR \
+        IM_ELASTICSEARCH_IK_CONFIG_DIR \
         IM_RABBITMQ_DATA_DIR IM_FILE_DATA_DIR; do
         local directory_path
         directory_path="$(validate_data_directory "${directory_variable}")"
@@ -377,6 +386,9 @@ check_mount_permissions() {
     probe_mount_as_numeric_user Elasticsearch插件 "${IM_ELASTICSEARCH_IMAGE}" \
         "${IM_ELASTICSEARCH_DATA_UID}:${IM_ELASTICSEARCH_DATA_GID}" \
         "${IM_ELASTICSEARCH_PLUGINS_DIR}" true
+    probe_mount_as_numeric_user Elasticsearch词典 "${IM_ELASTICSEARCH_IMAGE}" \
+        "${IM_ELASTICSEARCH_DATA_UID}:${IM_ELASTICSEARCH_DATA_GID}" \
+        "${IM_ELASTICSEARCH_IK_CONFIG_DIR}" true
     probe_mount_as_numeric_user RabbitMQ "${IM_RABBITMQ_IMAGE}" \
         "${IM_RABBITMQ_DATA_UID}:${IM_RABBITMQ_DATA_GID}" \
         "${IM_RABBITMQ_DATA_DIR}"
@@ -562,6 +574,7 @@ inventory() {
     for variable_name in \
         IM_ETCD_DATA_DIR IM_MYSQL_DATA_DIR IM_REDIS_DATA_DIR \
         IM_ELASTICSEARCH_DATA_DIR IM_ELASTICSEARCH_PLUGINS_DIR \
+        IM_ELASTICSEARCH_IK_CONFIG_DIR \
         IM_RABBITMQ_DATA_DIR IM_FILE_DATA_DIR; do
         local path_value="${!variable_name:-}"
         if stat -c "${variable_name} %u %g %a" "${path_value}" 2>/dev/null; then
