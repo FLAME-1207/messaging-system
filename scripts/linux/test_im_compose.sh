@@ -208,12 +208,18 @@ main() {
     write_secret "${IM_DEV_SMS_CODE_FILE}" '2468'
     expect_failure "拒绝非法 AMQP URI" invalid_uri_environment
 
-    [[ "${IM_TEST_COUNT}" == "14" ]] || fail "部署测试数量异常：${IM_TEST_COUNT}"
+    local expected_count=14
+    if [[ "$(uname -s)" == Linux ]]; then
+        expect_success "动态库 SONAME 别名与冲突" bash "${IM_TEST_SCRIPT_DIR}/test_build_im_runtime_image.sh"
+        expected_count=15
+    fi
+
+    [[ "${IM_TEST_COUNT}" == "${expected_count}" ]] || fail "部署测试数量异常：${IM_TEST_COUNT}"
     [[ "${IM_TEST_PASSED}" == "${IM_TEST_COUNT}" ]] ||
         fail "部署测试通过 ${IM_TEST_PASSED}/${IM_TEST_COUNT}。"
     info "部署脚本测试通过：${IM_TEST_PASSED}/${IM_TEST_COUNT}。"
     cleanup
     trap - EXIT
-} # main：运行完整栈配置的一项成功、八项失败和五项边界测试
+} # main：运行配置安全测试，并在 Linux 验证动态库别名和冲突边界
 
 main "$@"

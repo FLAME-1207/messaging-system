@@ -69,10 +69,23 @@ copy_library() {
         [[ "$(sha256sum "${destination}" | awk '{print $1}')" == \
            "$(sha256sum "${resolved_path}" | awk '{print $1}')" ]] ||
             fail "动态库文件名冲突且内容不同：${base_name}"
-        return
+    else
+        cp --preserve=mode,timestamps "${resolved_path}" "${destination}"
     fi
-    cp --preserve=mode,timestamps "${resolved_path}" "${destination}"
-} # copy_library：去重复制动态库真实文件并拒绝同名不同内容冲突
+
+    local alias_name
+    alias_name="$(basename "${source_path}")"
+    [[ "${alias_name}" == "${base_name}" ]] && return
+    local alias_destination="${library_dir}/${alias_name}"
+    if [[ -L "${alias_destination}" ]]; then
+        [[ "$(readlink "${alias_destination}")" == "${base_name}" ]] ||
+            fail "动态库别名冲突：${alias_name}"
+    elif [[ -e "${alias_destination}" ]]; then
+        fail "动态库别名与现有文件冲突：${alias_name}"
+    else
+        ln -s -- "${base_name}" "${alias_destination}"
+    fi
+} # copy_library：复制动态库真实文件并保留加载器所需的 SONAME 别名
 
 stage_runtime_context() {
     local context_dir="$1"
@@ -114,7 +127,11 @@ verify_image() {
             /im/bin/im_speech_service_server \
             /im/bin/im_gateway_server; do
             test -x "${binary}"
-            ! ldd "${binary}" | grep -q "not found"
+            ldd_output="$(ldd "${binary}" 2>&1)"
+            if [[ "${ldd_output}" == *"not found"* ]]; then
+                echo "${binary} 存在未找到的动态库：${ldd_output}" >&2
+                exit 1
+            fi
         done
         test -x /im/bin/im-service-entrypoint.sh
     ' || fail "共享业务镜像自检失败。"
@@ -122,7 +139,7 @@ verify_image() {
 
 main() {
     [[ "$(uname -s)" == "Linux" ]] || fail "共享业务镜像只能从正式 Linux 构建产物生成。"
-    for command_name in docker ldd readlink sha256sum awk cp chmod git mktemp; do
+    for command_name in docker ldd readlink sha256sum awk cp chmod git mktemp ln; do
         require_command "${command_name}"
     done
     load_environment
@@ -153,4 +170,6 @@ main() {
     trap - EXIT
 } # main：从正式 Linux 产物构建并验证七服务共享运行镜像
 
-main "$@"
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+    main "$@"
+fi

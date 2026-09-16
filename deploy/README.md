@@ -88,7 +88,7 @@ IM_DOCKER_ENV_FILE="$PWD/config/local.docker.env" \
   scripts/linux/im_compose.sh build
 ```
 
-构建脚本在 `/tmp/im-runtime-context.*` 创建临时上下文，汇总七个二进制和 `ldd` 动态库闭包，构建完成后安全删除该临时目录。镜像会记录当前 Git 提交并执行容器内自检。
+构建脚本在 `/tmp/im-runtime-context.*` 创建临时上下文，汇总七个二进制、`ldd` 动态库真实文件及加载器需要的 SONAME 别名，构建完成后安全删除该临时目录。镜像会记录当前 Git 提交，并在容器内检查七个入口的完整 `ldd` 输出；任一库显示 `not found` 都必须使构建失败。
 
 ## 4. 停止宿主机写入者
 
