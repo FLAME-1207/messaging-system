@@ -498,13 +498,23 @@ inventory() {
     free -h
     df -h
     command -v etcd >/dev/null 2>&1 && etcd --version | head -n 2 || true
-    command -v mysql >/dev/null 2>&1 && mysql --version || true
+    if command -v mysqld >/dev/null 2>&1; then
+        mysqld --version
+    elif command -v mysql >/dev/null 2>&1; then
+        mysql --version
+    fi
     command -v redis-server >/dev/null 2>&1 && redis-server --version || true
     if command -v curl >/dev/null 2>&1; then
         curl -fsS http://127.0.0.1:9200 2>/dev/null |
             grep -E '"number"|"lucene_version"' || true
     fi
-    command -v rabbitmqctl >/dev/null 2>&1 && rabbitmqctl version 2>/dev/null || true
+    if command -v dpkg-query >/dev/null 2>&1 &&
+        dpkg-query -W -f='${Status}' rabbitmq-server 2>/dev/null |
+            grep -q '^install ok installed$'; then
+        dpkg-query -W -f='RabbitMQ server package ${Version}\n' rabbitmq-server
+    elif command -v rabbitmqctl >/dev/null 2>&1; then
+        rabbitmqctl version 2>/dev/null | head -n 1 || true
+    fi
     printf '%-24s %-8s %-8s %s\n' "路径" "UID" "GID" "权限"
     local variable_name
     for variable_name in \
@@ -512,9 +522,14 @@ inventory() {
         IM_ELASTICSEARCH_DATA_DIR IM_ELASTICSEARCH_PLUGINS_DIR \
         IM_RABBITMQ_DATA_DIR IM_FILE_DATA_DIR; do
         local path_value="${!variable_name:-}"
-        if [[ -e "${path_value}" ]]; then
-            stat -c "${variable_name} %u %g %a" "${path_value}"
+        if stat -c "${variable_name} %u %g %a" "${path_value}" 2>/dev/null; then
+            continue
         fi
+        if command -v sudo >/dev/null 2>&1 &&
+            sudo -n stat -c "${variable_name} %u %g %a" "${path_value}" 2>/dev/null; then
+            continue
+        fi
+        warn "${variable_name} 无法读取或不存在：${path_value}；请使用 sudo stat 人工核对。"
     done
 } # inventory：只读记录现有组件版本、资源与数据目录属主供 3B 核对
 
