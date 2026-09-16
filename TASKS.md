@@ -94,6 +94,8 @@ Qt-15 已完成并合并。Docker-0 已核对老师固定提交的 Compose、七
 
 第四次 `up` 的镜像自检和全部 12 个容器健康检查通过，`verify_stack()` 已越过六个 Etcd RPC 注册检查，但 `docker compose port` 在该环境输出 `invalid IP:0`，导致网关端口门槛失败。只读 `docker inspect` 显示 9000/9001 的 `HostConfig.PortBindings` 均为 `127.0.0.1`；已改为检查恰好两个端口、各自唯一绑定回环地址及预期端口，并保留本机 TCP 连通检查。等待 Linux 19/19 部署测试和新验证脚本复验，不能仅据容器健康宣称验收完成。
 
+第五次 `verify` 的部署测试 19/19、十二容器健康和六项 Etcd 注册均通过，但宿主机 TCP 连接 127.0.0.1:9000 被拒绝。现有 `gateway` 仅接入 `internal: true` 网络；在 Docker 29 环境，这与端口请求保留在 `HostConfig.PortBindings`、但未真正发布的现象一致。已为网关单独增加普通桥接 `im_edge` 网络，其他 11 个容器仍只接入内部网络，并将实际发布状态 `NetworkSettings.Ports` 加入验证。等待 Linux 重建镜像、重建网关和完整复验；不得将当前状态称为部署完成。
+
 审计结论：
 
 - 老师 Compose 是课程结构参考，不能直接复制：硬编码 IP、示例凭据、全端口发布和仅等待端口都不符合当前项目边界

@@ -515,6 +515,18 @@ verify_stack() {
         fail "HTTP 端口未唯一绑定到 127.0.0.1:${IM_GATEWAY_HTTP_PORT:-9000}。"
     gateway_binding_is_loopback "${published_websocket}" "${IM_GATEWAY_WEBSOCKET_PORT:-9001}" ||
         fail "WebSocket 端口未唯一绑定到 127.0.0.1:${IM_GATEWAY_WEBSOCKET_PORT:-9001}。"
+    local effective_http
+    local effective_websocket
+    effective_http="$(docker inspect --format \
+        '{{range index .NetworkSettings.Ports "9000/tcp"}}{{.HostIp}}:{{.HostPort}};{{end}}' \
+        "${gateway_id}")"
+    effective_websocket="$(docker inspect --format \
+        '{{range index .NetworkSettings.Ports "9001/tcp"}}{{.HostIp}}:{{.HostPort}};{{end}}' \
+        "${gateway_id}")"
+    gateway_binding_is_loopback "${effective_http}" "${IM_GATEWAY_HTTP_PORT:-9000}" ||
+        fail "Docker 未实际发布 HTTP 回环端口。"
+    gateway_binding_is_loopback "${effective_websocket}" "${IM_GATEWAY_WEBSOCKET_PORT:-9001}" ||
+        fail "Docker 未实际发布 WebSocket 回环端口。"
     timeout 3 bash -c "</dev/tcp/127.0.0.1/${IM_GATEWAY_HTTP_PORT:-9000}" ||
         fail "宿主机无法访问网关 HTTP 回环端口。"
     timeout 3 bash -c "</dev/tcp/127.0.0.1/${IM_GATEWAY_WEBSOCKET_PORT:-9001}" ||
