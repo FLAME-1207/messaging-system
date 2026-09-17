@@ -1,0 +1,28 @@
+{
+    admin off
+    auto_https disable_redirects
+}
+
+{$IM_PUBLIC_DOMAIN} {
+    tls {
+        issuer acme {
+            disable_http_challenge
+        }
+    }
+
+    @development_phone path /service/user/get_phone_verify_code /service/user/phone_register /service/user/phone_login /service/user/set_phone
+    @public_registration path /service/user/username_register
+    @websocket path /ws
+    @service {
+        path /service/*
+        method POST
+    }
+
+    route {
+        respond @development_phone "Phone verification is unavailable on the public ingress" 403
+        respond @public_registration "Public registration is unavailable" 403
+        reverse_proxy @websocket gateway:9001
+        reverse_proxy @service gateway:9000
+        respond "Not found" 404
+    }
+}

@@ -6,7 +6,7 @@
 
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
-| 用户/Codex | Docker 七服务完整栈已完成；待分配下一阶段 | 暂不修改新模块 | Linux/Docker/Qt 验收通过，`feature/docker-full-stack` 已快进合并到 `master@94bb037`；当前无新实现任务 |
+| 用户/Codex | 公网 443 HTTPS/WSS 独立入口 | `deploy/compose.public.yaml`、`deploy/public/`、`deploy/public.env.example`、`deploy/README.md`、`scripts/linux/im_public_https.sh`、`scripts/linux/test_im_public_https.sh`、`TASKS.md` | `feature/public-https-ingress` 实现中；不得在域名、DNS、证书和云防火墙验收前称公网部署完成 |
 | 另一个 AI | 暂未分配；不得修改当前任务文件 | 暂不修改 | 待分配 |
 
 ## 当前项目位置
@@ -65,6 +65,19 @@
 - [x] 网关业务服务（1A + 2A，CTest 240/240）
 - [x] Qt 客户端逐业务闭环（Qt-0 至 Qt-15）
 - [x] 课程 7 个服务完整联调和 Docker 部署
+
+## 当前唯一任务：公网 443 HTTPS/WSS 独立入口
+
+- [x] 核对 Docker 网关仅回环发布、独立 `im_edge` 网络、Qt 客户端已接受 `https`/`wss` 地址
+- [x] 在功能分支交付独立 Caddy Compose、最小公网路由与开发验证码/公开注册拦截
+- [x] 交付域名与网关绑定前置检查、单命令启动/验收/回退脚本及域名成功/失败/边界测试
+- [ ] Linux 服务器运行脚本测试和动态 Caddyfile 校验；真实域名 DNS、443 证书与外部网络验证
+- [ ] Windows Qt 客户端以 HTTPS/WSS 完成独立账号登录、双端消息和断线重登验收
+- [ ] 核对分支与提交范围，验收后 fast-forward 合并；用户私人文件不纳入提交
+
+此阶段不修改七个业务服务与现有 12 容器，不打开 9000/9001；手机号认证和公开注册继续只通过私有隧道使用，直到真实短信集成及单独安全评估完成。尚需补齐登录限流与监控，不将 TLS 入口等同于生产安全完成。
+
+本地检查：Windows Git Bash 执行 `scripts/linux/test_im_public_https.sh`，域名成功/失败/边界共 16/16 通过，`git diff --check` 通过；本机无 Docker，Compose/Caddyfile 动态校验以及真实域名证书、外网 Qt 验收仍待 Linux 执行。
 
 ## 最近完成任务：Docker 七服务完整栈实现（1B + 2A + 3B + 4A）
 

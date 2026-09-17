@@ -1,0 +1,41 @@
+name: im-public-edge
+
+services:
+  caddy:
+    image: caddy:2.11.4-alpine
+    restart: unless-stopped
+    environment:
+      IM_PUBLIC_DOMAIN: ${IM_PUBLIC_DOMAIN:?Set IM_PUBLIC_DOMAIN in config/local.public.env}
+    ports:
+      - "0.0.0.0:443:443/tcp"
+    networks:
+      - im_edge
+    volumes:
+      - type: bind
+        source: ./public
+        target: /etc/caddy
+        read_only: true
+        bind:
+          create_host_path: false
+      - caddy_data:/data
+      - caddy_config:/config
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 128m
+    cpus: "0.25"
+
+networks:
+  im_edge:
+    external: true
+    name: ${IM_CORE_PROJECT_NAME:-im-full-stack}_im_edge
+
+volumes:
+  caddy_data:
+  caddy_config:
