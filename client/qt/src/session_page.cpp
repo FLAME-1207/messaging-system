@@ -16,6 +16,7 @@
 #include "im/qt/voice_controller.h"
 
 #include <QAbstractItemView>
+#include <QDateTime>
 #include <QDialog>
 #include <QEvent>
 #include <QFileDialog>
@@ -23,13 +24,17 @@
 #include <QHBoxLayout>
 #include <QKeyEvent>
 #include <QLabel>
+#include <QLineEdit>
 #include <QListView>
 #include <QListWidget>
 #include <QMenu>
+#include <QPainter>
 #include <QPushButton>
 #include <QScrollBar>
 #include <QSignalBlocker>
+#include <QSortFilterProxyModel>
 #include <QStyle>
+#include <QStyledItemDelegate>
 #include <QTextEdit>
 #include <QVBoxLayout>
 
@@ -44,6 +49,89 @@ void RefreshStateStyle(QLabel* label, bool error) {
     label->style()->unpolish(label);
     label->style()->polish(label);
 } // RefreshStateStyle：刷新会话页状态文本的错误动态样式
+
+class ChatSessionItemDelegate final : public QStyledItemDelegate {
+public:
+    explicit ChatSessionItemDelegate(QObject* parent)
+        : QStyledItemDelegate(parent) {
+    } // ChatSessionItemDelegate：建立紧凑深色会话行绘制器
+
+    void paint(QPainter* painter, const QStyleOptionViewItem& option,
+               const QModelIndex& index) const override {
+        painter->save();
+        const bool selected = option.state.testFlag(QStyle::State_Selected);
+        const bool hovered = option.state.testFlag(QStyle::State_MouseOver);
+        const QRect row = option.rect;
+        painter->fillRect(row, QColor(selected ? QStringLiteral("#0a9e78")
+                                               : hovered ? QStringLiteral("#393939")
+                                                         : QStringLiteral("#303030")));
+        const QPixmap avatar = index.data(Qt::DecorationRole).value<QPixmap>();
+        const QRect avatar_rect(row.left() + 12, row.top() + 12, 48, 48);
+        if (!avatar.isNull()) {
+            painter->drawPixmap(avatar_rect, avatar);
+        }
+        const int text_left = avatar_rect.right() + 12;
+        const int text_right = row.right() - 12;
+        const qint64 timestamp = index.data(Qt::UserRole + 3).toLongLong();
+        const QString time = timestamp <= 0 ? QString{}
+            : QDateTime::fromSecsSinceEpoch(timestamp).toString(
+                QStringLiteral("HH:mm"));
+        QFont time_font = option.font;
+        time_font.setPixelSize(11);
+        painter->setFont(time_font);
+        painter->setPen(QColor(selected ? QStringLiteral("#d9fff0")
+                                       : QStringLiteral("#909090")));
+        painter->drawText(QRect(text_right - 54, row.top() + 13, 54, 20),
+                          Qt::AlignRight | Qt::AlignVCenter, time);
+
+        QFont name_font = option.font;
+        name_font.setPixelSize(14);
+        name_font.setWeight(QFont::DemiBold);
+        painter->setFont(name_font);
+        painter->setPen(QColor(QStringLiteral("#f2f2f2")));
+        const QString name = index.data(Qt::UserRole + 4).toString();
+        painter->drawText(QRect(text_left, row.top() + 12,
+                                text_right - text_left - 62, 22),
+                          Qt::AlignVCenter,
+                          QFontMetrics(name_font).elidedText(
+                              name, Qt::ElideRight, text_right - text_left - 62));
+
+        QFont preview_font = option.font;
+        preview_font.setPixelSize(12);
+        painter->setFont(preview_font);
+        painter->setPen(QColor(selected ? QStringLiteral("#d9fff0")
+                                       : QStringLiteral("#a3a3a3")));
+        const int unread = index.data(Qt::UserRole + 2).toInt();
+        const int preview_width = text_right - text_left - (unread > 0 ? 31 : 0);
+        const QString preview = index.data(Qt::UserRole + 1).toString();
+        painter->drawText(QRect(text_left, row.top() + 39, preview_width, 22),
+                          Qt::AlignVCenter,
+                          QFontMetrics(preview_font).elidedText(
+                              preview.isEmpty() ? QStringLiteral("暂无消息") : preview,
+                              Qt::ElideRight, preview_width));
+        if (unread > 0) {
+            const QRect badge(text_right - 26, row.top() + 43, 24, 19);
+            painter->setPen(Qt::NoPen);
+            painter->setBrush(QColor(QStringLiteral("#fa635f")));
+            painter->drawRoundedRect(badge, 9, 9);
+            painter->setPen(Qt::white);
+            painter->drawText(badge, Qt::AlignCenter,
+                              unread > 99 ? QStringLiteral("99+")
+                                          : QString::number(unread));
+        }
+        painter->setPen(QColor(selected ? QStringLiteral("#0a9e78")
+                                       : QStringLiteral("#3b3b3b")));
+        painter->drawLine(row.bottomLeft(), row.bottomRight());
+        painter->restore();
+    } // paint：绘制头像、会话名、时间、摘要及未读角标并突出选中行
+
+    QSize sizeHint(const QStyleOptionViewItem& option,
+                   const QModelIndex& index) const override {
+        Q_UNUSED(option)
+        Q_UNUSED(index)
+        return QSize(0, 78);
+    } // sizeHint：为双行会话摘要和头像固定预留可点击高度
+};
 
 } // namespace
 
@@ -64,11 +152,13 @@ SessionPage::SessionPage(SessionController* controller,
       _attachment_controller(attachmentController),
       _voice_controller(voiceController),
       _model(new ChatSessionListModel(this)),
+      _search_model(new QSortFilterProxyModel(this)),
       _message_model(new MessageListModel(this)),
       _status_label(new QLabel(this)),
       _event_label(new QLabel(this)),
       _retry_button(new QPushButton(QStringLiteral("刷新会话"), this)),
-      _create_button(new QPushButton(QStringLiteral("创建群聊"), this)),
+      _create_button(new QPushButton(QStringLiteral("+"), this)),
+      _session_search(new QLineEdit(this)),
       _session_view(new QListView(this)),
       _detail_title(new QLabel(this)),
       _detail_kind(new QLabel(this)),
@@ -89,50 +179,61 @@ SessionPage::SessionPage(SessionController* controller,
       _member_button(new QPushButton(QStringLiteral("查看成员"), this)),
       _history_button(new QPushButton(QStringLiteral("查找消息"), this)) {
     setObjectName(QStringLiteral("sessionPage"));
-    auto* root = new QVBoxLayout(this);
-    root->setContentsMargins(24, 22, 24, 22);
-    root->setSpacing(12);
-    auto* heading = new QHBoxLayout;
-    auto* titles = new QVBoxLayout;
-    auto* title = new QLabel(QStringLiteral("会话"), this);
-    title->setObjectName(QStringLiteral("sessionPageTitle"));
-    auto* subtitle = new QLabel(
-        QStringLiteral("收发文字消息、查看最近消息与未读提醒"), this);
-    subtitle->setObjectName(QStringLiteral("sessionPageSubtitle"));
-    titles->addWidget(title);
-    titles->addWidget(subtitle);
-    heading->addLayout(titles);
-    heading->addStretch();
+    auto* root = new QHBoxLayout(this);
+    root->setContentsMargins(0, 0, 0, 0);
+    root->setSpacing(0);
+
+    auto* list_pane = new QFrame(this);
+    list_pane->setObjectName(QStringLiteral("sessionListPane"));
+    list_pane->setMinimumWidth(280);
+    list_pane->setMaximumWidth(340);
+    auto* list_layout = new QVBoxLayout(list_pane);
+    list_layout->setContentsMargins(12, 14, 12, 8);
+    list_layout->setSpacing(8);
+    auto* list_toolbar = new QHBoxLayout;
+    _session_search->setObjectName(QStringLiteral("sessionSearchEdit"));
+    _session_search->setPlaceholderText(QStringLiteral("搜索会话或消息摘要"));
+    _session_search->setClearButtonEnabled(true);
+    _create_button->setToolTip(QStringLiteral("创建群聊"));
+    _create_button->setAccessibleName(QStringLiteral("创建群聊"));
+    _create_button->setFixedWidth(40);
     _retry_button->setObjectName(QStringLiteral("sessionRetryButton"));
     _create_button->setObjectName(QStringLiteral("createGroupEntryButton"));
-    heading->addWidget(_retry_button);
-    heading->addWidget(_create_button);
+    list_toolbar->addWidget(_session_search, 1);
+    list_toolbar->addWidget(_create_button);
+    list_layout->addLayout(list_toolbar);
 
     _status_label->setObjectName(QStringLiteral("sessionListStatus"));
     _event_label->setObjectName(QStringLiteral("sessionEventStatus"));
     _event_label->setWordWrap(true);
+    list_layout->addWidget(_event_label);
+    list_layout->addWidget(_status_label);
+    list_layout->addWidget(_retry_button, 0, Qt::AlignLeft);
 
-    auto* body = new QFrame(this);
-    body->setObjectName(QStringLiteral("sessionWorkspace"));
-    auto* body_layout = new QHBoxLayout(body);
-    body_layout->setContentsMargins(0, 0, 0, 0);
-    body_layout->setSpacing(14);
+    _search_model->setSourceModel(_model);
+    _search_model->setFilterRole(Qt::DisplayRole);
+    _search_model->setFilterCaseSensitivity(Qt::CaseInsensitive);
+    _search_model->setDynamicSortFilter(true);
     _session_view->setObjectName(QStringLiteral("chatSessionList"));
-    _session_view->setModel(_model);
-    _session_view->setMinimumWidth(260);
-    _session_view->setMaximumWidth(340);
+    _session_view->setModel(_search_model);
+    _session_view->setItemDelegate(new ChatSessionItemDelegate(_session_view));
     _session_view->setIconSize(QSize(52, 52));
-    _session_view->setSpacing(8);
+    _session_view->setSpacing(2);
     _session_view->setEditTriggers(QAbstractItemView::NoEditTriggers);
     _session_view->setSelectionMode(QAbstractItemView::SingleSelection);
+    list_layout->addWidget(_session_view, 1);
 
-    auto* detail = new QFrame(body);
+    auto* detail = new QFrame(this);
     detail->setObjectName(QStringLiteral("sessionDetail"));
     auto* detail_layout = new QVBoxLayout(detail);
-    detail_layout->setContentsMargins(20, 18, 20, 18);
-    detail_layout->setSpacing(8);
+    detail_layout->setContentsMargins(0, 0, 0, 0);
+    detail_layout->setSpacing(0);
+    auto* detail_header = new QFrame(detail);
+    detail_header->setObjectName(QStringLiteral("sessionDetailHeader"));
     auto* detail_heading = new QHBoxLayout;
+    detail_heading->setContentsMargins(20, 14, 20, 12);
     auto* detail_titles = new QVBoxLayout;
+    detail_titles->setSpacing(2);
     _detail_title->setObjectName(QStringLiteral("sessionDetailTitle"));
     _detail_kind->setObjectName(QStringLiteral("sessionDetailKind"));
     _detail_id->setObjectName(QStringLiteral("sessionDetailId"));
@@ -141,14 +242,31 @@ SessionPage::SessionPage(SessionController* controller,
     _detail_peer->setTextInteractionFlags(Qt::TextSelectableByMouse);
     detail_titles->addWidget(_detail_title);
     detail_titles->addWidget(_detail_kind);
-    detail_titles->addWidget(_detail_id);
     detail_heading->addLayout(detail_titles, 1);
     _member_button->setObjectName(QStringLiteral("sessionMemberButton"));
     _history_button->setObjectName(QStringLiteral("messageHistoryEntryButton"));
     detail_heading->addWidget(_history_button, 0, Qt::AlignTop);
     detail_heading->addWidget(_member_button, 0, Qt::AlignTop);
-    detail_layout->addLayout(detail_heading);
-    detail_layout->addWidget(_detail_peer);
+    auto* detail_header_layout = new QVBoxLayout(detail_header);
+    detail_header_layout->setContentsMargins(0, 0, 0, 0);
+    detail_header_layout->setSpacing(0);
+    detail_header_layout->addLayout(detail_heading);
+    auto* meta_panel = new QFrame(detail_header);
+    meta_panel->setObjectName(QStringLiteral("sessionMetaPanel"));
+    auto* meta_layout = new QVBoxLayout(meta_panel);
+    meta_layout->setContentsMargins(20, 0, 20, 10);
+    meta_layout->addWidget(_detail_id);
+    meta_layout->addWidget(_detail_peer);
+    detail_header_layout->addWidget(meta_panel);
+    meta_panel->hide();
+    auto* details_button = new QPushButton(QStringLiteral("···"), detail_header);
+    details_button->setObjectName(QStringLiteral("sessionDetailsButton"));
+    details_button->setToolTip(QStringLiteral("显示会话信息"));
+    details_button->setCheckable(true);
+    detail_heading->addWidget(details_button, 0, Qt::AlignTop);
+    connect(details_button, &QPushButton::toggled,
+            meta_panel, &QWidget::setVisible);
+    detail_layout->addWidget(detail_header);
 
     _message_status->setObjectName(QStringLiteral("messageStatus"));
     _message_status->setWordWrap(true);
@@ -172,7 +290,6 @@ SessionPage::SessionPage(SessionController* controller,
     media_actions->addWidget(_file_button);
     media_actions->addWidget(_voice_button);
     media_actions->addStretch();
-    detail_layout->addLayout(media_actions);
 
     _voice_draft_panel->setObjectName(QStringLiteral("voiceDraftPanel"));
     auto* voice_draft_layout = new QHBoxLayout(_voice_draft_panel);
@@ -188,23 +305,24 @@ SessionPage::SessionPage(SessionController* controller,
     voice_draft_layout->addWidget(_voice_cancel_button);
     detail_layout->addWidget(_voice_draft_panel);
 
-    auto* composer = new QHBoxLayout;
+    auto* composer_panel = new QFrame(detail);
+    composer_panel->setObjectName(QStringLiteral("messageComposerPanel"));
+    auto* composer_layout = new QVBoxLayout(composer_panel);
+    composer_layout->setContentsMargins(14, 10, 14, 12);
+    composer_layout->setSpacing(6);
     _message_edit->setObjectName(QStringLiteral("messageComposer"));
     _message_edit->setPlaceholderText(
         QStringLiteral("输入文字消息；Enter 发送，Shift+Enter 换行"));
-    _message_edit->setMaximumHeight(92);
+    _message_edit->setMinimumHeight(76);
+    _message_edit->setMaximumHeight(112);
     _message_edit->installEventFilter(this);
     _send_button->setObjectName(QStringLiteral("messageSendButton"));
-    composer->addWidget(_message_edit, 1);
-    composer->addWidget(_send_button, 0, Qt::AlignBottom);
-    detail_layout->addLayout(composer);
-    body_layout->addWidget(_session_view);
-    body_layout->addWidget(detail, 1);
-
-    root->addLayout(heading);
-    root->addWidget(_event_label);
-    root->addWidget(_status_label);
-    root->addWidget(body, 1);
+    media_actions->addWidget(_send_button);
+    composer_layout->addWidget(_message_edit);
+    composer_layout->addLayout(media_actions);
+    detail_layout->addWidget(composer_panel);
+    root->addWidget(list_pane);
+    root->addWidget(detail, 1);
 
     connect(_retry_button, &QPushButton::clicked, this, [this]() {
         if (_controller != nullptr) {
@@ -218,9 +336,14 @@ SessionPage::SessionPage(SessionController* controller,
     });
     connect(_create_button, &QPushButton::clicked,
             this, &SessionPage::openCreateGroup);
+    connect(_session_search, &QLineEdit::textChanged,
+            _search_model, &QSortFilterProxyModel::setFilterFixedString);
+    connect(_session_search, &QLineEdit::textChanged,
+            this, [this]() { refreshSelection(); });
     connect(_session_view, &QListView::clicked, this,
             [this](const QModelIndex& index) {
-                const auto* session = _model->sessionAt(index.row());
+                const QModelIndex source = _search_model->mapToSource(index);
+                const auto* session = _model->sessionAt(source.row());
                 if (_controller != nullptr && session != nullptr) {
                     _controller->selectSession(session->sessionId);
                 }
@@ -346,6 +469,7 @@ void SessionPage::clearAccountState() {
         _message_edit->clear();
     }
     _model->setSessions({});
+    _session_search->clear();
     _message_model->setMessages({}, {});
     _message_status->clear();
     refreshSelection();
@@ -378,9 +502,11 @@ void SessionPage::refreshSessions() {
     _model->setSessions(_controller == nullptr
         ? QList<ChatSessionSummary>{} : _controller->sessions());
     const int selected_row = _model->rowForId(selected_id);
-    if (selected_row >= 0) {
+    const QModelIndex visible_index = selected_row < 0 ? QModelIndex{}
+        : _search_model->mapFromSource(_model->index(selected_row, 0));
+    if (visible_index.isValid()) {
         QSignalBlocker blocker(_session_view->selectionModel());
-        _session_view->setCurrentIndex(_model->index(selected_row, 0));
+        _session_view->setCurrentIndex(visible_index);
     } else {
         _session_view->clearSelection();
     }
@@ -393,7 +519,7 @@ void SessionPage::refreshSessions() {
         const bool failed = _controller->listState()
             == SessionController::ListState::Failed;
         RefreshStateStyle(_status_label, failed);
-        _retry_button->show();
+        _retry_button->setVisible(failed);
         _retry_button->setEnabled(
             _controller->listState() != SessionController::ListState::Loading);
         _event_label->setText(_controller->eventMessage());
@@ -442,8 +568,14 @@ void SessionPage::refreshSelection() {
         : QStringLiteral("群聊消息"));
     const int row = _model->rowForId(session->sessionId);
     if (row >= 0) {
+        const QModelIndex visible_index = _search_model->mapFromSource(
+            _model->index(row, 0));
         QSignalBlocker blocker(_session_view->selectionModel());
-        _session_view->setCurrentIndex(_model->index(row, 0));
+        if (visible_index.isValid()) {
+            _session_view->setCurrentIndex(visible_index);
+        } else {
+            _session_view->clearSelection();
+        }
     }
     if (changed) {
         QSignalBlocker blocker(_message_edit);

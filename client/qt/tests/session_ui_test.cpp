@@ -91,6 +91,7 @@ class SessionUiTest final : public QObject {
 private slots:
     void modelFindsSessionsByStableId();
     void pageAndDialogExposeExpectedObjectTree();
+    void searchKeepsStableSessionSelection();
     void groupFormLabelsRemainReadableWithDarkSystemPalette();
     void uncheckedGroupMemberIndicatorRemainsVisible();
     void clearsUnsentAccountDrafts();
@@ -104,6 +105,8 @@ void SessionUiTest::modelFindsSessionsByStableId() {
     QCOMPARE(model.rowForId(QStringLiteral("two")), 1);
     QCOMPARE(model.data(model.index(0), Qt::UserRole).toString(),
              QStringLiteral("one"));
+    QCOMPARE(model.data(model.index(0), Qt::UserRole + 4).toString(),
+             QStringLiteral("会话一"));
     QVERIFY(model.sessionAt(-1) == nullptr);
 } // modelFindsSessionsByStableId：验证会话模型按稳定 ID 定位并安全处理越界
 
@@ -129,6 +132,8 @@ void SessionUiTest::pageAndDialogExposeExpectedObjectTree() {
         &session_controller, friends, QStringLiteral("self"));
 
     QVERIFY(page.findChild<QListView*>(QStringLiteral("chatSessionList")));
+    QVERIFY(page.findChild<QLineEdit*>(QStringLiteral("sessionSearchEdit")));
+    QVERIFY(page.findChild<QWidget*>(QStringLiteral("sessionListPane")));
     QVERIFY(page.findChild<QWidget*>(QStringLiteral("sessionDetail")));
     QVERIFY(page.findChild<QPushButton*>(
         QStringLiteral("createGroupEntryButton")));
@@ -144,6 +149,43 @@ void SessionUiTest::pageAndDialogExposeExpectedObjectTree() {
     QCOMPARE(name->text(), QStringLiteral("新的群聊"));
     QCOMPARE(members->count(), 2);
 } // pageAndDialogExposeExpectedObjectTree：验证 1A 双栏页与 2A 建群对话框的关键控件
+
+void SessionUiTest::searchKeepsStableSessionSelection() {
+    NullSessionService service;
+    im::qt::SessionController controller(&service);
+    controller.start(QStringLiteral("test-session"));
+    im::qt::SessionPage page(&controller, nullptr, nullptr);
+    QVERIFY(controller.applySessionCreated(
+        Chat(QStringLiteral("one"), QStringLiteral("会话一"))));
+    QVERIFY(controller.applySessionCreated(
+        Chat(QStringLiteral("two"), QStringLiteral("会话二"))));
+    page.resize(1000, 680);
+    page.show();
+    QApplication::processEvents();
+
+    auto* search = page.findChild<QLineEdit*>(
+        QStringLiteral("sessionSearchEdit"));
+    auto* view = page.findChild<QListView*>(
+        QStringLiteral("chatSessionList"));
+    QVERIFY(search != nullptr);
+    QVERIFY(view != nullptr);
+    QCOMPARE(view->model()->rowCount(), 2);
+    search->setText(QStringLiteral("会话二"));
+    QCOMPARE(view->model()->rowCount(), 1);
+    const QModelIndex match = view->model()->index(0, 0);
+    QCOMPARE(match.data(Qt::UserRole).toString(), QStringLiteral("two"));
+    QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                      view->visualRect(match).center());
+    QCOMPARE(controller.selectedSessionId(), QStringLiteral("two"));
+
+    search->setText(QStringLiteral("不存在"));
+    QCOMPARE(view->model()->rowCount(), 0);
+    QCOMPARE(controller.selectedSessionId(), QStringLiteral("two"));
+    search->clear();
+    QCOMPARE(view->model()->rowCount(), 2);
+    QCOMPARE(view->currentIndex().data(Qt::UserRole).toString(),
+             QStringLiteral("two"));
+} // searchKeepsStableSessionSelection：验证会话本地筛选不会点击错行或清除已选聊天
 
 void SessionUiTest::groupFormLabelsRemainReadableWithDarkSystemPalette() {
     const QPalette original_palette = QApplication::palette();

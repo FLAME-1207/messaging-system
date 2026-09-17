@@ -27,6 +27,7 @@
 #include <QFrame>
 #include <QGridLayout>
 #include <QHBoxLayout>
+#include <QIcon>
 #include <QLabel>
 #include <QMessageBox>
 #include <QPainter>
@@ -36,6 +37,7 @@
 #include <QStackedWidget>
 #include <QStyle>
 #include <QTabWidget>
+#include <QTabBar>
 #include <QTimer>
 #include <QVBoxLayout>
 #include <QWidget>
@@ -98,7 +100,7 @@ AppWindow::AppWindow(const AppConfig& config,
       _pages(new QStackedWidget(this)) {
     setObjectName(QStringLiteral("appWindow"));
     setWindowTitle(QStringLiteral("即时通讯客户端"));
-    setMinimumSize(960, 640);
+    setMinimumSize(1000, 650);
 
     _pages->setObjectName(QStringLiteral("pageContainer"));
     _pages->addWidget(new AuthPage(authController, _pages));
@@ -202,6 +204,9 @@ bool AppWindow::showPage(Page page) {
     if (index < 0 || index >= _pages->count()) {
         return false;
     }
+    if (page == Page::Auth && _profile_dialog != nullptr) {
+        _profile_dialog->hide();
+    }
     _pages->setCurrentIndex(index);
     return true;
 } // showPage：在索引有效时切换页面并向调用方报告结果
@@ -211,28 +216,72 @@ QWidget* AppWindow::createOverviewPage(const AppConfig& config) {
     page->setObjectName(QStringLiteral("overviewPage"));
 
     auto* layout = new QHBoxLayout(page);
-    layout->setContentsMargins(18, 18, 18, 18);
-    layout->setSpacing(18);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(0);
 
     auto* sidebar = new QFrame(page);
     sidebar->setObjectName(QStringLiteral("mainSidebar"));
-    sidebar->setFixedWidth(390);
+    sidebar->setFixedWidth(76);
     auto* sidebar_layout = new QVBoxLayout(sidebar);
-    sidebar_layout->setContentsMargins(20, 22, 20, 22);
-    sidebar_layout->setSpacing(14);
-    auto* brand = new QLabel(QStringLiteral("即时通讯"), sidebar);
-    brand->setObjectName(QStringLiteral("appBrand"));
-    auto* brand_hint = new QLabel(
-        QStringLiteral("好友与个人中心"), sidebar);
-    brand_hint->setObjectName(QStringLiteral("appBrandHint"));
-    sidebar_layout->addWidget(brand);
-    sidebar_layout->addWidget(brand_hint);
-    sidebar_layout->addWidget(createProfileCard(sidebar));
+    sidebar_layout->setContentsMargins(8, 18, 8, 14);
+    sidebar_layout->setSpacing(10);
 
-    _realtime_status_label = new QLabel(sidebar);
+    _profile_nav_button = new QPushButton(sidebar);
+    _profile_nav_button->setObjectName(QStringLiteral("profileNavButton"));
+    _profile_nav_button->setAccessibleName(QStringLiteral("个人资料"));
+    _profile_nav_button->setToolTip(QStringLiteral("查看个人资料"));
+    _profile_nav_button->setIcon(QIcon(MakeDefaultAvatarPixmap()));
+    _profile_nav_button->setIconSize(QSize(46, 46));
+    _profile_nav_button->setFixedSize(60, 60);
+    sidebar_layout->addWidget(_profile_nav_button, 0, Qt::AlignHCenter);
+    sidebar_layout->addSpacing(18);
+
+    _chat_nav_button = new QPushButton(QStringLiteral("会话"), sidebar);
+    _chat_nav_button->setObjectName(QStringLiteral("chatNavButton"));
+    _chat_nav_button->setToolTip(QStringLiteral("会话"));
+    _chat_nav_button->setCheckable(true);
+    _friend_nav_button = new QPushButton(QStringLiteral("好友"), sidebar);
+    _friend_nav_button->setObjectName(QStringLiteral("friendNavButton"));
+    _friend_nav_button->setToolTip(QStringLiteral("好友"));
+    _friend_nav_button->setCheckable(true);
+    sidebar_layout->addWidget(_chat_nav_button);
+    sidebar_layout->addWidget(_friend_nav_button);
+    sidebar_layout->addStretch();
+
+    _connection_indicator = new QLabel(QStringLiteral("●"), sidebar);
+    _connection_indicator->setObjectName(QStringLiteral("connectionIndicator"));
+    _connection_indicator->setAlignment(Qt::AlignCenter);
+    sidebar_layout->addWidget(_connection_indicator);
+
+    _full_sync_button = new QPushButton(QStringLiteral("同步"), sidebar);
+    _full_sync_button->setObjectName(QStringLiteral("fullSyncButton"));
+    _full_sync_button->setToolTip(QStringLiteral("重新同步全部"));
+    _logout_button = new QPushButton(QStringLiteral("退出"), sidebar);
+    _logout_button->setObjectName(QStringLiteral("logoutButton"));
+    _logout_button->setToolTip(QStringLiteral("退出登录"));
+    sidebar_layout->addWidget(_full_sync_button);
+    sidebar_layout->addWidget(_logout_button);
+    connect(_full_sync_button, &QPushButton::clicked,
+            this, &AppWindow::requestFullSync);
+    connect(_logout_button, &QPushButton::clicked,
+            this, &AppWindow::requestLogout);
+
+    _profile_dialog = new QDialog(page);
+    _profile_dialog->setObjectName(QStringLiteral("profileSheet"));
+    _profile_dialog->setWindowTitle(QStringLiteral("个人资料"));
+    _profile_dialog->setMinimumWidth(430);
+    auto* profile_layout = new QVBoxLayout(_profile_dialog);
+    profile_layout->setContentsMargins(24, 24, 24, 24);
+    profile_layout->setSpacing(12);
+    auto* profile_title = new QLabel(QStringLiteral("个人资料"), _profile_dialog);
+    profile_title->setObjectName(QStringLiteral("profileSheetTitle"));
+    profile_layout->addWidget(profile_title);
+    profile_layout->addWidget(createProfileCard(_profile_dialog));
+
+    _realtime_status_label = new QLabel(_profile_dialog);
     _realtime_status_label->setObjectName(QStringLiteral("realtimeStatusLabel"));
     _realtime_retry_button = new QPushButton(
-        QStringLiteral("重试实时连接"), sidebar);
+        QStringLiteral("重试实时连接"), _profile_dialog);
     _realtime_retry_button->setObjectName(
         QStringLiteral("realtimeRetryButton"));
     connect(_realtime_retry_button, &QPushButton::clicked, this, [this]() {
@@ -240,30 +289,17 @@ QWidget* AppWindow::createOverviewPage(const AppConfig& config) {
             _realtime_controller->retry();
         }
     });
-    sidebar_layout->addWidget(_realtime_status_label);
-    sidebar_layout->addWidget(_realtime_retry_button, 0, Qt::AlignLeft);
-
-    auto* account_actions = new QHBoxLayout;
-    _full_sync_button = new QPushButton(
-        QStringLiteral("重新同步全部"), sidebar);
-    _full_sync_button->setObjectName(QStringLiteral("fullSyncButton"));
-    _logout_button = new QPushButton(QStringLiteral("退出登录"), sidebar);
-    _logout_button->setObjectName(QStringLiteral("logoutButton"));
-    connect(_full_sync_button, &QPushButton::clicked,
-            this, &AppWindow::requestFullSync);
-    connect(_logout_button, &QPushButton::clicked,
-            this, &AppWindow::requestLogout);
-    account_actions->addWidget(_full_sync_button);
-    account_actions->addWidget(_logout_button);
-    sidebar_layout->addLayout(account_actions);
-    sidebar_layout->addStretch();
-    sidebar_layout->addWidget(createEndpointRow(
-        sidebar, QStringLiteral("HTTP"), config.httpBaseUrl().toString(),
+    profile_layout->addWidget(_realtime_status_label);
+    profile_layout->addWidget(_realtime_retry_button, 0, Qt::AlignLeft);
+    profile_layout->addWidget(createEndpointRow(
+        _profile_dialog, QStringLiteral("HTTP"), config.httpBaseUrl().toString(),
         QStringLiteral("httpEndpointValue")));
-    sidebar_layout->addWidget(createEndpointRow(
-        sidebar, QStringLiteral("WebSocket"),
+    profile_layout->addWidget(createEndpointRow(
+        _profile_dialog, QStringLiteral("WebSocket"),
         config.websocketUrl().toString(),
         QStringLiteral("websocketEndpointValue")));
+    connect(_profile_nav_button, &QPushButton::clicked,
+            _profile_dialog, &QDialog::open);
 
     _workspace_tabs = new QTabWidget(page);
     _workspace_tabs->setObjectName(QStringLiteral("workspaceTabs"));
@@ -275,10 +311,21 @@ QWidget* AppWindow::createOverviewPage(const AppConfig& config) {
     _friend_page = new FriendPage(_friend_controller, _workspace_tabs);
     _workspace_tabs->addTab(_session_page, QStringLiteral("会话"));
     _workspace_tabs->addTab(_friend_page, QStringLiteral("好友"));
+    _workspace_tabs->tabBar()->hide();
+    connect(_chat_nav_button, &QPushButton::clicked,
+            this, [this]() { _workspace_tabs->setCurrentIndex(0); });
+    connect(_friend_nav_button, &QPushButton::clicked,
+            this, [this]() { _workspace_tabs->setCurrentIndex(1); });
+    connect(_workspace_tabs, &QTabWidget::currentChanged,
+            this, [this](int index) {
+                _chat_nav_button->setChecked(index == 0);
+                _friend_nav_button->setChecked(index == 1);
+            });
+    _chat_nav_button->setChecked(true);
     layout->addWidget(sidebar);
     layout->addWidget(_workspace_tabs, 1);
     return page;
-} // createOverviewPage：按 1A 保留个人侧栏并创建会话与好友顶层导航
+} // createOverviewPage：创建深色窄导航与独立资料面板并保留会话和好友功能
 
 QWidget* AppWindow::createProfileCard(QWidget* parent) {
     auto* card = new QFrame(parent);
@@ -358,6 +405,7 @@ QWidget* AppWindow::createEndpointRow(
     auto* value_label = new QLabel(value, row);
     value_label->setObjectName(value_object_name);
     value_label->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    value_label->setWordWrap(true);
     value_label->setToolTip(value);
 
     layout->addWidget(name_label);
@@ -379,6 +427,14 @@ void AppWindow::refreshRealtimeStatus() {
             && _realtime_controller->state() == RealtimeController::State::Failed);
     _realtime_status_label->style()->unpolish(_realtime_status_label);
     _realtime_status_label->style()->polish(_realtime_status_label);
+    if (_connection_indicator != nullptr) {
+        const bool ready = available
+            && _realtime_controller->state() == RealtimeController::State::Ready;
+        _connection_indicator->setProperty("ready", ready);
+        _connection_indicator->setToolTip(_realtime_status_label->text());
+        _connection_indicator->style()->unpolish(_connection_indicator);
+        _connection_indicator->style()->polish(_connection_indicator);
+    }
     _realtime_retry_button->setVisible(
         available && _realtime_controller->canRetry());
     if (_full_sync_button != nullptr) {
@@ -443,6 +499,15 @@ void AppWindow::refreshProfile() {
                             Qt::SmoothTransformation)
             : MakeDefaultAvatarPixmap());
     _profile_avatar_label->setProperty("defaultAvatar", !decoded);
+    if (_profile_nav_button != nullptr) {
+        _profile_nav_button->setIcon(QIcon(decoded
+            ? avatar.scaled(46, 46, Qt::KeepAspectRatioByExpanding,
+                            Qt::SmoothTransformation)
+            : MakeDefaultAvatarPixmap()));
+        _profile_nav_button->setToolTip(ready
+            ? QStringLiteral("%1 · 个人资料").arg(profile.nickname)
+            : QStringLiteral("查看个人资料"));
+    }
 } // refreshProfile：按资料四态刷新字段、错误样式、重试入口和头像回退
 
 void AppWindow::loadDataWhenReady() {
@@ -512,10 +577,10 @@ void AppWindow::requestFullSync() {
     if (_privacy_logger != nullptr) {
         (void)_privacy_logger->write(ClientLogEvent::FullSyncRequested);
     }
-    _full_sync_button->setText(QStringLiteral("同步请求已发送"));
+    _full_sync_button->setText(QStringLiteral("同步中"));
     _full_sync_button->setEnabled(false);
     QTimer::singleShot(1200, this, [this]() {
-        _full_sync_button->setText(QStringLiteral("重新同步全部"));
+        _full_sync_button->setText(QStringLiteral("同步"));
         refreshRealtimeStatus();
     });
 } // requestFullSync：在 Session 有效时刷新资料、好友申请、会话和当前消息权威快照

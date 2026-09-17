@@ -9,8 +9,10 @@
 class QEvent;
 class QLabel;
 class QListView;
+class QLineEdit;
 class QModelIndex;
 class QPushButton;
+class QSortFilterProxyModel;
 class QTextEdit;
 
 namespace im::qt {
@@ -77,11 +79,13 @@ private:
     AttachmentController* _attachment_controller;
     VoiceController* _voice_controller;
     ChatSessionListModel* _model;
+    QSortFilterProxyModel* _search_model;
     MessageListModel* _message_model;
     QLabel* _status_label;
     QLabel* _event_label;
     QPushButton* _retry_button;
     QPushButton* _create_button;
+    QLineEdit* _session_search;
     QListView* _session_view;
     QLabel* _detail_title;
     QLabel* _detail_kind;

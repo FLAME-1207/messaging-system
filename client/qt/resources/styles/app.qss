@@ -745,3 +745,238 @@ QPushButton#realtimeRetryButton {
     border: 0;
     border-radius: 6px;
 }
+
+/* Qt 深色聊天工作区：只覆盖主窗口，登录页与业务弹窗沿用原有可读样式。 */
+QMainWindow#appWindow { background: #202020; }
+QWidget#overviewPage { color: #e8e8e8; background: #202020; }
+QFrame#mainSidebar {
+    color: #c5c5c5;
+    background: #2a2a2a;
+    border: 0;
+    border-right: 1px solid #383838;
+    border-radius: 0;
+}
+QPushButton#profileNavButton {
+    background: transparent;
+    border: 0;
+    padding: 0;
+}
+QPushButton#profileNavButton:hover { background: #3a3a3a; border-radius: 8px; }
+QPushButton#chatNavButton, QPushButton#friendNavButton,
+QPushButton#fullSyncButton, QPushButton#logoutButton {
+    min-height: 46px;
+    color: #a9a9a9;
+    background: transparent;
+    border: 0;
+    border-radius: 7px;
+    font-size: 13px;
+}
+QPushButton#chatNavButton:hover, QPushButton#friendNavButton:hover,
+QPushButton#fullSyncButton:hover, QPushButton#logoutButton:hover {
+    color: #f2f2f2;
+    background: #393939;
+}
+QPushButton#chatNavButton:checked, QPushButton#friendNavButton:checked {
+    color: #32c69a;
+    background: #383838;
+    font-weight: 700;
+}
+QPushButton#fullSyncButton:disabled { color: #686868; }
+QLabel#connectionIndicator { color: #8b8b8b; font-size: 18px; }
+QLabel#connectionIndicator[ready="true"] { color: #32c69a; }
+
+QTabWidget#workspaceTabs::pane { border: 0; background: #202020; }
+QWidget#sessionPage { color: #e8e8e8; background: #202020; border-radius: 0; }
+QFrame#sessionListPane {
+    color: #ededed;
+    background: #303030;
+    border: 0;
+    border-right: 1px solid #3c3c3c;
+}
+QLineEdit#sessionSearchEdit {
+    min-height: 34px;
+    color: #efefef;
+    background: #3c3c3c;
+    border: 1px solid #3c3c3c;
+    border-radius: 7px;
+    padding: 0 10px;
+}
+QLineEdit#sessionSearchEdit:focus { border-color: #32c69a; }
+QPushButton#createGroupEntryButton {
+    min-height: 36px;
+    padding: 0;
+    color: #cfcfcf;
+    background: #3c3c3c;
+    border: 0;
+    border-radius: 7px;
+    font-size: 22px;
+    font-weight: 400;
+}
+QPushButton#createGroupEntryButton:hover { background: #474747; }
+QPushButton#createGroupEntryButton:disabled { color: #777777; background: #353535; }
+QPushButton#sessionRetryButton {
+    color: #32c69a;
+    background: transparent;
+    border: 0;
+    padding: 0 4px;
+}
+QLabel#sessionListStatus { color: #969696; min-height: 18px; font-size: 12px; }
+QLabel#sessionListStatus[error="true"] { color: #ff8d84; }
+QLabel#sessionEventStatus {
+    color: #9be7ca;
+    background: #204338;
+    border: 0;
+    border-radius: 5px;
+    padding: 6px 8px;
+}
+QListView#chatSessionList {
+    color: #e4e4e4;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    outline: 0;
+    padding: 0;
+}
+QListView#chatSessionList::item {
+    min-height: 70px;
+    color: #e4e4e4;
+    border: 0;
+    border-bottom: 1px solid #393939;
+    border-radius: 0;
+    padding: 6px 8px;
+}
+QListView#chatSessionList::item:hover { background: #393939; }
+QListView#chatSessionList::item:selected { color: #ffffff; background: #0a9e78; }
+
+QFrame#sessionDetail {
+    color: #ececec;
+    background: #202020;
+    border: 0;
+    border-radius: 0;
+}
+QFrame#sessionDetailHeader {
+    background: #252525;
+    border: 0;
+    border-bottom: 1px solid #363636;
+}
+QLabel#sessionDetailTitle { color: #f1f1f1; font-size: 18px; font-weight: 600; }
+QLabel#sessionDetailKind, QLabel#sessionDetailId,
+QLabel#sessionDetailPeer { color: #929292; font-size: 12px; }
+QFrame#sessionMetaPanel { background: #252525; border: 0; }
+QPushButton#sessionDetailsButton, QPushButton#sessionMemberButton,
+QPushButton#messageHistoryEntryButton {
+    min-height: 30px;
+    color: #b8b8b8;
+    background: transparent;
+    border: 0;
+    border-radius: 5px;
+    padding: 0 10px;
+    font-weight: 400;
+}
+QPushButton#sessionDetailsButton:hover, QPushButton#sessionMemberButton:hover,
+QPushButton#messageHistoryEntryButton:hover { color: #ffffff; background: #383838; }
+QPushButton#sessionMemberButton:disabled,
+QPushButton#messageHistoryEntryButton:disabled { color: #6d6d6d; background: transparent; }
+QLabel#messageStatus { color: #a8a8a8; min-height: 20px; padding: 0 20px; }
+QLabel#messageStatus[error="true"] { color: #ff8d84; }
+QListView#messageList {
+    color: #e8e8e8;
+    background: #202020;
+    border: 0;
+    border-radius: 0;
+    outline: 0;
+    padding: 12px;
+}
+QFrame#messageComposerPanel {
+    color: #e8e8e8;
+    background: #242424;
+    border: 0;
+    border-top: 1px solid #3a3a3a;
+}
+QTextEdit#messageComposer {
+    color: #f0f0f0;
+    background: #242424;
+    border: 0;
+    border-radius: 0;
+    padding: 4px;
+    selection-background-color: #0a9e78;
+}
+QTextEdit#messageComposer:focus { border: 0; }
+QPushButton#messageImageButton, QPushButton#messageFileButton,
+QPushButton#messageVoiceButton {
+    min-height: 30px;
+    color: #bcbcbc;
+    background: transparent;
+    border: 0;
+    border-radius: 5px;
+    padding: 0 10px;
+    font-weight: 400;
+}
+QPushButton#messageImageButton:hover, QPushButton#messageFileButton:hover,
+QPushButton#messageVoiceButton:hover { color: #ffffff; background: #383838; }
+QPushButton#messageImageButton:disabled, QPushButton#messageFileButton:disabled,
+QPushButton#messageVoiceButton:disabled { color: #686868; background: transparent; }
+QPushButton#messageVoiceButton[recording="true"] { color: #ff938b; background: #442b2b; }
+QPushButton#messageSendButton {
+    min-height: 30px;
+    color: #ffffff;
+    background: #0a9e78;
+    border: 0;
+    border-radius: 5px;
+    padding: 0 18px;
+}
+QPushButton#messageSendButton:hover { background: #12b68a; }
+QPushButton#messageSendButton:disabled { color: #858585; background: #343434; }
+QFrame#voiceDraftPanel { color: #e9e9e9; background: #303b38; border: 0; }
+QLabel#voiceDraftStatus { color: #e9e9e9; }
+QLabel#voiceDraftStatus[error="true"] { color: #ff8d84; }
+
+QDialog#profileSheet { color: #ececec; background: #292929; }
+QLabel#profileSheetTitle { color: #f1f1f1; font-size: 22px; font-weight: 600; }
+QDialog#profileSheet QFrame#profileCard { color: #e8e8e8; background: #343434; border: 0; }
+QDialog#profileSheet QFrame#endpointRow { background: #343434; border: 0; }
+QDialog#profileSheet QLabel#profileFieldName,
+QDialog#profileSheet QLabel#endpointName { color: #aaaaaa; }
+QDialog#profileSheet QLabel#profileNicknameLabel { color: #f1f1f1; }
+QDialog#profileSheet QLabel#profileUserIdLabel,
+QDialog#profileSheet QLabel#profileDescriptionLabel,
+QDialog#profileSheet QLabel#profilePhoneLabel,
+QDialog#profileSheet QLabel#httpEndpointValue,
+QDialog#profileSheet QLabel#websocketEndpointValue { color: #d6d6d6; }
+QDialog#profileSheet QLabel#profileStatusLabel { color: #a8a8a8; }
+QDialog#profileSheet QLabel#realtimeStatusLabel { color: #70d9ac; }
+QDialog#profileSheet QPushButton#profileEditButton,
+QDialog#profileSheet QPushButton#profileRetryButton,
+QDialog#profileSheet QPushButton#realtimeRetryButton {
+    color: #ffffff;
+    background: #0a9e78;
+    border: 0;
+}
+QDialog#profileSheet QPushButton#profileEditButton:disabled {
+    color: #898989;
+    background: #414141;
+}
+
+QWidget#friendPage { color: #e8e8e8; background: #202020; border-radius: 0; }
+QLabel#friendPageTitle { color: #f1f1f1; }
+QLabel#friendPageSubtitle { color: #a1a1a1; }
+QLabel#friendListStatus, QLabel#pendingFriendStatus { color: #a9a9a9; }
+QLabel#friendListStatus[error="true"],
+QLabel#pendingFriendStatus[error="true"] { color: #ff8d84; }
+QLabel#friendEventStatus {
+    color: #9be7ca;
+    background: #204338;
+}
+QTabWidget#friendTabs::pane { background: #252525; border: 1px solid #383838; }
+QTabWidget#friendTabs QTabBar::tab { color: #a7a7a7; background: #303030; }
+QTabWidget#friendTabs QTabBar::tab:selected { color: #ffffff; background: #0a9e78; }
+QListView#friendListView, QListWidget#pendingApplicationList {
+    color: #e8e8e8;
+    background: #252525;
+    border: 1px solid #383838;
+}
+QListView#friendListView::item:hover { background: #393939; }
+QListView#friendListView::item:selected { color: #ffffff; background: #0a9e78; }
+QFrame#pendingApplicationCard { color: #e8e8e8; background: #303030; border: 1px solid #3c3c3c; }
+QLabel#pendingApplicationNickname { color: #f2f2f2; }
+QLabel#pendingApplicationDetail { color: #a6a6a6; }

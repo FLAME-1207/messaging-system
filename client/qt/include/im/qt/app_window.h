@@ -5,6 +5,7 @@
 
 class QLabel;
 class QCloseEvent;
+class QDialog;
 class QPushButton;
 class QStackedWidget;
 class QTabWidget;
@@ -96,6 +97,11 @@ private:
     PrivacyLogger* _privacy_logger;
     QUrl _websocket_url;
     QStackedWidget* _pages{};
+    QDialog* _profile_dialog{};
+    QPushButton* _profile_nav_button{};
+    QPushButton* _chat_nav_button{};
+    QPushButton* _friend_nav_button{};
+    QLabel* _connection_indicator{};
     QLabel* _realtime_status_label{};
     QPushButton* _realtime_retry_button{};
     QLabel* _profile_avatar_label{};

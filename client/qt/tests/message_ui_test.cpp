@@ -161,9 +161,9 @@ class MessageUiTest final : public QObject {
 private slots:
     void exposesChatWorkspaceAndSubmitsWithEnter();
     void recordsPreviewsAndSubmitsVoiceDraft();
-    void rendersGreenBubblesWithBlackTextUnderDarkPalette();
-    void rendersFileCardAndImagePlaceholderWithBlackText();
-    void rendersVoiceCardWithBlackText();
+    void rendersContrastingBubblesUnderDarkPalette();
+    void rendersFileCardAndImagePlaceholderWithLightText();
+    void rendersVoiceCardWithLightText();
 };
 
 void MessageUiTest::exposesChatWorkspaceAndSubmitsWithEnter() {
@@ -322,7 +322,7 @@ void MessageUiTest::recordsPreviewsAndSubmitsVoiceDraft() {
     QVERIFY(!panel->isVisible());
 } // recordsPreviewsAndSubmitsVoiceDraft：验证录音按钮、草稿试听确认与 HTTP 接受后清理界面闭环
 
-void MessageUiTest::rendersGreenBubblesWithBlackTextUnderDarkPalette() {
+void MessageUiTest::rendersContrastingBubblesUnderDarkPalette() {
     const QPalette original_palette = QApplication::palette();
     QPalette dark_palette = original_palette;
     dark_palette.setColor(QPalette::Text, Qt::white);
@@ -346,34 +346,47 @@ void MessageUiTest::rendersGreenBubblesWithBlackTextUnderDarkPalette() {
         model.setMessages({message}, own ? QStringLiteral("sender")
                                          : QStringLiteral("self"));
         QImage image(option.rect.size(), QImage::Format_ARGB32_Premultiplied);
-        image.fill(Qt::white);
+        image.fill(QColor(QStringLiteral("#202020")));
         QPainter painter(&image);
         delegate.paint(&painter, option, model.index(0, 0));
         painter.end();
 
-        const int bubble_left = own ? 125 : 14;
         const QColor expected_bubble(
-            own ? QStringLiteral("#95ec69") : QStringLiteral("#d5f5c6"));
-        QCOMPARE(image.pixelColor(bubble_left + 240, 62), expected_bubble);
+            own ? QStringLiteral("#32c69a") : QStringLiteral("#373737"));
+        int bubble_left = -1;
+        int bubble_right = -1;
+        for (int x = 0; x < image.width(); ++x) {
+            if (image.pixelColor(x, 62) == expected_bubble) {
+                if (bubble_left < 0) {
+                    bubble_left = x;
+                }
+                bubble_right = x;
+            }
+        }
+        QVERIFY(bubble_left >= 0);
+        QVERIFY(bubble_right - bubble_left < 250);
+        QVERIFY(bubble_right - bubble_left >= 90);
 
-        int black_pixel_count = 0;
+        int readable_pixel_count = 0;
         for (int y = 32; y < 58; ++y) {
-            for (int x = bubble_left + 10; x < bubble_left + 180; ++x) {
+            for (int x = bubble_left + 10; x < bubble_right - 10; ++x) {
                 const QColor color = image.pixelColor(x, y);
-                if (color.red() < 48 && color.green() < 48
-                    && color.blue() < 48) {
-                    ++black_pixel_count;
+                if (own ? (color.red() < 55 && color.green() < 55
+                           && color.blue() < 55)
+                        : (color.red() > 210 && color.green() > 210
+                           && color.blue() > 210)) {
+                    ++readable_pixel_count;
                 }
             }
         }
-        QVERIFY2(black_pixel_count > 12,
-                 "message body must stay black under a dark system palette");
+        QVERIFY2(readable_pixel_count > 12,
+                 "both bubble directions need readable foreground contrast");
     }
 
     QApplication::setPalette(original_palette);
-} // rendersGreenBubblesWithBlackTextUnderDarkPalette：验证深色系统主题下双方气泡为绿色且正文保持黑色
+} // rendersContrastingBubblesUnderDarkPalette：验证己方绿气泡与对方灰气泡各有足够正文对比
 
-void MessageUiTest::rendersFileCardAndImagePlaceholderWithBlackText() {
+void MessageUiTest::rendersFileCardAndImagePlaceholderWithLightText() {
     im::qt::ChatMessage message;
     message.messageId = QStringLiteral("attachment");
     message.sessionId = QStringLiteral("chat");
@@ -395,27 +408,27 @@ void MessageUiTest::rendersFileCardAndImagePlaceholderWithBlackText() {
         message.hasAttachmentContent = false;
         model.setMessages({message}, QStringLiteral("self"));
         QImage image(option.rect.size(), QImage::Format_ARGB32_Premultiplied);
-        image.fill(Qt::white);
+        image.fill(QColor(QStringLiteral("#202020")));
         QPainter painter(&image);
         delegate.paint(&painter, option, model.index(0, 0));
         painter.end();
 
-        int black_pixel_count = 0;
+        int light_pixel_count = 0;
         for (int y = 30; y < 105; ++y) {
             for (int x = 20; x < 300; ++x) {
                 const QColor color = image.pixelColor(x, y);
-                if (color.red() < 48 && color.green() < 48
-                    && color.blue() < 48) {
-                    ++black_pixel_count;
+                if (color.red() > 210 && color.green() > 210
+                    && color.blue() > 210) {
+                    ++light_pixel_count;
                 }
             }
         }
-        QVERIFY2(black_pixel_count > 12,
-                 "attachment card text must remain black and readable");
+        QVERIFY2(light_pixel_count > 12,
+                 "incoming attachment text must remain light and readable");
     }
-} // rendersFileCardAndImagePlaceholderWithBlackText：验证文件卡片和图片占位在绿色气泡上保持黑字
+} // rendersFileCardAndImagePlaceholderWithLightText：验证深灰附件气泡中的文件与图片提示可读
 
-void MessageUiTest::rendersVoiceCardWithBlackText() {
+void MessageUiTest::rendersVoiceCardWithLightText() {
     im::qt::ChatMessage message;
     message.messageId = QStringLiteral("speech");
     message.sessionId = QStringLiteral("chat");
@@ -432,24 +445,24 @@ void MessageUiTest::rendersVoiceCardWithBlackText() {
     option.font = QApplication::font();
     model.setMessages({message}, QStringLiteral("self"));
     QImage image(option.rect.size(), QImage::Format_ARGB32_Premultiplied);
-    image.fill(Qt::white);
+    image.fill(QColor(QStringLiteral("#202020")));
     QPainter painter(&image);
     delegate.paint(&painter, option, model.index(0, 0));
     painter.end();
 
-    int black_pixel_count = 0;
+    int light_pixel_count = 0;
     for (int y = 30; y < 130; ++y) {
         for (int x = 20; x < 360; ++x) {
             const QColor color = image.pixelColor(x, y);
-            if (color.red() < 48 && color.green() < 48
-                && color.blue() < 48) {
-                ++black_pixel_count;
+            if (color.red() > 210 && color.green() > 210
+                && color.blue() > 210) {
+                ++light_pixel_count;
             }
         }
     }
-    QVERIFY2(black_pixel_count > 20,
-             "voice duration, action and recognition hint must stay black");
-} // rendersVoiceCardWithBlackText：验证语音时长、播放入口和识别提示在绿色气泡上保持黑字
+    QVERIFY2(light_pixel_count > 20,
+             "incoming voice duration and action hints must stay readable");
+} // rendersVoiceCardWithLightText：验证深灰语音气泡中的时长、播放与转写提示可读
 
 } // namespace
 

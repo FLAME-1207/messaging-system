@@ -112,14 +112,14 @@ void MessageItemDelegate::paint(QPainter* painter,
         const QRect bubble(bubble_x, option.rect.top() + 24,
                            bubble_width, bubble_height);
         const QRect meta_rect(bubble_x, option.rect.top(), bubble_width, 20);
-        painter->setPen(QColor(QStringLiteral("#687487")));
+        painter->setPen(QColor(QStringLiteral("#a0a0a0")));
         painter->drawText(meta_rect,
                           (own ? Qt::AlignRight : Qt::AlignLeft)
                               | Qt::AlignVCenter,
                           meta);
         painter->setPen(Qt::NoPen);
-        painter->setBrush(QColor(own ? QStringLiteral("#95ec69")
-                                     : QStringLiteral("#d5f5c6")));
+        painter->setBrush(QColor(own ? QStringLiteral("#32c69a")
+                                     : QStringLiteral("#373737")));
         painter->drawRoundedRect(bubble, 10, 10);
         if (!image.isNull()) {
             painter->drawImage(bubble.adjusted(10, 10, -10, -10), image);
@@ -131,7 +131,8 @@ void MessageItemDelegate::paint(QPainter* painter,
                     : state == AttachmentController::State::Failed
                         ? QStringLiteral("图片加载失败，点击重试")
                         : QStringLiteral("[图片] 点击加载");
-            painter->setPen(QColor(Qt::black));
+            painter->setPen(QColor(own ? QStringLiteral("#102a22")
+                                     : QStringLiteral("#f2f2f2")));
             painter->drawText(bubble.adjusted(12, 8, -12, -8),
                               Qt::AlignCenter | Qt::TextWordWrap,
                               placeholder);
@@ -145,7 +146,7 @@ void MessageItemDelegate::paint(QPainter* painter,
     document.setTextWidth(maximum_width - 24);
     const QSizeF text_size = document.size();
     const int bubble_width = std::min(
-        maximum_width, std::max(92, static_cast<int>(text_size.width()) + 24));
+        maximum_width, std::max(92, static_cast<int>(document.idealWidth()) + 25));
     const int bubble_height = std::max(
         42, static_cast<int>(text_size.height()) + 18);
     const int bubble_x = own
@@ -155,24 +156,26 @@ void MessageItemDelegate::paint(QPainter* painter,
                        bubble_width, bubble_height);
     const QRect meta_rect(bubble_x, option.rect.top(), bubble_width, 20);
 
-    painter->setPen(QColor(QStringLiteral("#687487")));
+    painter->setPen(QColor(QStringLiteral("#a0a0a0")));
     painter->drawText(meta_rect,
                       (own ? Qt::AlignRight : Qt::AlignLeft)
                           | Qt::AlignVCenter,
                       meta);
     painter->setPen(Qt::NoPen);
-    painter->setBrush(QColor(own ? QStringLiteral("#95ec69")
-                                 : QStringLiteral("#d5f5c6")));
+    painter->setBrush(QColor(own ? QStringLiteral("#32c69a")
+                                 : QStringLiteral("#373737")));
     painter->drawRoundedRect(bubble, 10, 10);
     document.setTextWidth(bubble_width - 24);
     painter->translate(bubble.left() + 12, bubble.top() + 9);
     QAbstractTextDocumentLayout::PaintContext text_context;
-    text_context.palette.setColor(QPalette::Text, QColor(Qt::black));
-    text_context.palette.setColor(QPalette::WindowText, QColor(Qt::black));
+    const QColor text_color(own ? QStringLiteral("#102a22")
+                                : QStringLiteral("#f2f2f2"));
+    text_context.palette.setColor(QPalette::Text, text_color);
+    text_context.palette.setColor(QPalette::WindowText, text_color);
     text_context.clip = QRectF(0, 0, bubble_width - 24, bubble_height - 18);
     document.documentLayout()->draw(painter, text_context);
     painter->restore();
-} // paint：按发送方向绘制高对比文字、文件、语音或受限图片气泡
+} // paint：按发送方向绘制深色聊天区中的薄荷绿与深灰高对比消息气泡
 
 QSize MessageItemDelegate::sizeHint(const QStyleOptionViewItem& option,
                                     const QModelIndex& index) const {

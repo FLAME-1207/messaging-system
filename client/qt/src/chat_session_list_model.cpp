@@ -69,6 +69,10 @@ QVariant ChatSessionListModel::data(const QModelIndex& index,
         return session.previewText;
     case Qt::UserRole + 2:
         return session.unreadCount;
+    case Qt::UserRole + 3:
+        return session.latestTimestamp;
+    case Qt::UserRole + 4:
+        return session.name;
     default:
         return {};
     }
