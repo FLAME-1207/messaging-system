@@ -1,0 +1,31 @@
+{
+    admin off
+    auto_https off
+}
+
+:19000 {
+    @phone path /service/user/get_phone_verify_code /service/user/phone_register /service/user/phone_login /service/user/set_phone
+    @service {
+        path /service/*
+        method POST
+    }
+
+    handle @phone {
+        respond "Phone verification is unavailable during direct testing" 403
+    }
+    handle @service {
+        reverse_proxy gateway:9000
+    }
+    handle {
+        respond "Not found" 404
+    }
+}
+
+:19001 {
+    handle /ws {
+        reverse_proxy gateway:9001
+    }
+    handle {
+        respond "Not found" 404
+    }
+}

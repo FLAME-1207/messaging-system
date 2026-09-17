@@ -6,10 +6,14 @@
 
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
-| 用户/Codex | Docker 七服务完整栈已完成；待分配下一阶段 | 暂不修改新模块 | Linux/Docker/Qt 验收通过，`feature/docker-full-stack` 已快进合并到 `master@94bb037`；当前无新实现任务 |
+| 用户/Codex | 当前唯一任务：双人短期直连测试代理 | `deploy/compose.direct-test.yaml`、`deploy/direct-test/`、`scripts/linux/im_direct_test.sh`、对应测试与部署说明 | `feature/temporary-direct-test` 实现中；待 Linux 实测与朋友公网 IPv4 安全组限定 |
 | 另一个 AI | 暂未分配；不得修改当前任务文件 | 暂不修改 | 待分配 |
 
 ## 当前项目位置
+
+2026-09-17 临时直连入口：用户明确接受短期明文 HTTP/WS 风险，当前仅实现独立代理，不更改正式网关的 127.0.0.1:9000/9001 绑定。计划由云安全组将 19000/19001 限制为朋友公网 IPv4/32，完成云端双客户端测试后删除规则并停止代理。`feature/public-https-ingress` 保留为将来正式部署方案，不与本任务混合。
+
+本地 `bash scripts/linux/test_im_direct_test.sh` 的 16 项静态检查通过；Windows 环境没有 Docker，真实 Caddy 解析、Compose 启动、HTTP/WS 握手和朋友外网连接待云端验收。失败与边界门槛包括正式网关非健康/原端口非回环时拒绝启动、开发手机号接口 403、非 `/ws` 路径 404；关闭只移除独立代理。
 
 老师最终仓库包含网关、用户、好友、文件、语音、消息转发和消息存储 7 个服务。当前项目已完成七服务进程式联调、Qt-0 至 Qt-15 客户端闭环，以及 Docker 完整栈部署和双客户端验收，真实位置是：
 
