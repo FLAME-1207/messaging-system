@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1170" viewBox="0 0 1600 1170" role="img" aria-labelledby="title desc">
+<title id="title">Docker 部署：入口隔离与数据持久化</title><desc id="desc">默认完整栈：7 个业务容器 + 5 个基础组件；远程桌面测试通过 SSH 本地转发访问回环网关。</desc>
+<defs>
+<marker id="wire" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M0,0 L9,4.5 L0,9 Z" fill="#6e879c"/></marker>
+<marker id="green" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M0,0 L9,4.5 L0,9 Z" fill="#087f68"/></marker>
+<marker id="blue" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M0,0 L9,4.5 L0,9 Z" fill="#2862a6"/></marker>
+<marker id="purple" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M0,0 L9,4.5 L0,9 Z" fill="#7253a5"/></marker>
+</defs>
+<g font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif">
+<rect x="0" y="0" width="1600" height="1170" rx="0" fill="#f6f8fb" stroke="none" stroke-width="1.5"/>
+<rect x="56" y="48" width="6" height="28" rx="3" fill="#087f68" stroke="none" stroke-width="1.5"/>
+<text x="78" y="70" font-size="20" fill="#087f68" font-weight="700" text-anchor="start">MESSAGING SYSTEM  /  04</text>
+<text x="56" y="128" font-size="44" fill="#152b40" font-weight="700" text-anchor="start">Docker 部署：入口隔离与数据持久化</text>
+<text x="56" y="166" font-size="22" fill="#52687b" font-weight="400" text-anchor="start">默认完整栈：7 个业务容器 + 5 个基础组件；远程桌面测试通过 SSH 本地转发访问回环网关。</text>
+<rect x="56" y="216" width="360" height="152" rx="16" fill="#132d42" stroke="#132d42" stroke-width="1.5"/>
+<rect x="76" y="239" width="4" height="26" rx="2" fill="#58d5ad" stroke="none" stroke-width="1.5"/>
+<text x="94" y="261" font-size="25" fill="#ffffff" font-weight="700" text-anchor="start">Windows / Qt 客户端</text>
+<text x="80" y="299" font-size="22" fill="#c7d8e5" font-weight="400" text-anchor="start">本机 HTTP / WebSocket</text>
+<text x="80" y="331" font-size="22" fill="#c7d8e5" font-weight="400" text-anchor="start">通过 SSH 隧道访问服务器</text>
+<rect x="512" y="216" width="1032" height="660" rx="24" fill="#ffffff" stroke="#d9e2eb" stroke-width="1.5"/>
+<text x="540" y="262" font-size="28" fill="#152b40" font-weight="700" text-anchor="start">Ubuntu 主机 · Docker Compose</text>
+<text x="1516" y="262" font-size="22" fill="#087f68" font-weight="700" text-anchor="end">12 个容器</text>
+<rect x="540" y="296" width="976" height="100" rx="16" fill="#132d42" stroke="#132d42" stroke-width="1.5"/>
+<text x="568" y="333" font-size="25" fill="#ffffff" font-weight="700" text-anchor="start">宿主机回环端口</text>
+<text x="568" y="371" font-size="23" fill="#c7d8e5" font-weight="400" text-anchor="start">127.0.0.1:9000 → HTTP    |    127.0.0.1:9001 → WebSocket</text>
+<path d="M416,326 L540,326" fill="none" stroke="#087f68" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#green)"/>
+<text x="478" y="307" font-size="20" fill="#087f68" font-weight="700" text-anchor="middle">SSH</text>
+<rect x="540" y="440" width="294" height="246" rx="16" fill="#e4f5ee" stroke="#d9e2eb" stroke-width="1.5"/>
+<text x="564" y="478" font-size="24" fill="#087f68" font-weight="700" text-anchor="start">im_edge</text>
+<text x="564" y="509" font-size="21" fill="#52687b" font-weight="400" text-anchor="start">仅 Gateway 接入</text>
+<rect x="560" y="534" width="254" height="122" rx="16" fill="#ffffff" stroke="#d9e2eb" stroke-width="1.5"/>
+<rect x="580" y="557" width="4" height="26" rx="2" fill="#087f68" stroke="none" stroke-width="1.5"/>
+<text x="598" y="579" font-size="25" fill="#152b40" font-weight="700" text-anchor="start">Gateway</text>
+<text x="584" y="617" font-size="22" fill="#52687b" font-weight="400" text-anchor="start">9000 / 9001</text>
+<text x="584" y="649" font-size="22" fill="#52687b" font-weight="400" text-anchor="start">同时接入内部网络</text>
+<path d="M687,396 L687,418 L797,418 L797,534" fill="none" stroke="#087f68" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#green)"/>
+<rect x="882" y="440" width="634" height="378" rx="16" fill="#eaf1fb" stroke="#d9e2eb" stroke-width="1.5"/>
+<text x="906" y="478" font-size="24" fill="#2862a6" font-weight="700" text-anchor="start">im_internal</text>
+<text x="1492" y="478" font-size="22" fill="#2862a6" font-weight="400" text-anchor="end">internal: true</text>
+<rect x="906" y="508" width="586" height="134" rx="16" fill="#ffffff" stroke="#d9e2eb" stroke-width="1.5"/>
+<rect x="926" y="531" width="4" height="26" rx="2" fill="#2862a6" stroke="none" stroke-width="1.5"/>
+<text x="944" y="553" font-size="26" fill="#152b40" font-weight="700" text-anchor="start">六个 RPC 业务服务</text>
+<text x="930" y="591" font-size="22" fill="#52687b" font-weight="400" text-anchor="start">User · Friend · File · Speech</text>
+<text x="930" y="623" font-size="22" fill="#52687b" font-weight="400" text-anchor="start">Message Transmit · Message Storage</text>
+<path d="M814,582 L906,582" fill="none" stroke="#2862a6" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#blue)" marker-start="url(#blue)"/>
+<rect x="906" y="666" width="586" height="128" rx="16" fill="#ffffff" stroke="#d9e2eb" stroke-width="1.5"/>
+<rect x="926" y="689" width="4" height="26" rx="2" fill="#2862a6" stroke="none" stroke-width="1.5"/>
+<text x="944" y="711" font-size="25" fill="#152b40" font-weight="700" text-anchor="start">五个基础组件 · 按职责访问</text>
+<text x="930" y="749" font-size="22" fill="#52687b" font-weight="400" text-anchor="start">Etcd · MySQL · Redis</text>
+<text x="930" y="781" font-size="22" fill="#52687b" font-weight="400" text-anchor="start">Elasticsearch · RabbitMQ</text>
+<text x="540" y="735" font-size="23" fill="#152b40" font-weight="700" text-anchor="start">内部服务与数据库</text>
+<text x="540" y="770" font-size="23" fill="#52687b" font-weight="400" text-anchor="start">不发布宿主机端口</text>
+<text x="540" y="850" font-size="22" fill="#52687b" font-weight="400" text-anchor="start">七个业务容器共享运行时镜像；健康检查 + 6 个 RPC 注册验证。</text>
+<rect x="56" y="420" width="360" height="192" rx="16" fill="#ffffff" stroke="#d9e2eb" stroke-width="1.5"/>
+<rect x="76" y="443" width="4" height="26" rx="2" fill="#087f68" stroke="none" stroke-width="1.5"/>
+<text x="94" y="465" font-size="25" fill="#152b40" font-weight="700" text-anchor="start">默认访问边界</text>
+<text x="80" y="503" font-size="22" fill="#52687b" font-weight="400" text-anchor="start">无需开放公网 9000 / 9001</text>
+<text x="80" y="535" font-size="22" fill="#52687b" font-weight="400" text-anchor="start">SSH 隧道转发到回环地址</text>
+<text x="80" y="567" font-size="22" fill="#52687b" font-weight="400" text-anchor="start">此图不包含独立的</text>
+<text x="80" y="599" font-size="22" fill="#52687b" font-weight="400" text-anchor="start">公网 HTTPS 入口方案</text>
+<rect x="56" y="662" width="360" height="196" rx="16" fill="#fff2de" stroke="#d9e2eb" stroke-width="1.5"/>
+<rect x="76" y="685" width="4" height="26" rx="2" fill="#915b17" stroke="none" stroke-width="1.5"/>
+<text x="94" y="707" font-size="25" fill="#152b40" font-weight="700" text-anchor="start">配置与 Secrets</text>
+<text x="80" y="745" font-size="22" fill="#52687b" font-weight="400" text-anchor="start">环境文件控制路径与身份</text>
+<text x="80" y="777" font-size="22" fill="#52687b" font-weight="400" text-anchor="start">业务密钥只读注入容器</text>
+<text x="80" y="809" font-size="22" fill="#52687b" font-weight="400" text-anchor="start">密钥不进入 Git</text>
+<text x="80" y="841" font-size="22" fill="#52687b" font-weight="400" text-anchor="start">与数据挂载目录分离</text>
+<path d="M1168,876 L1168,918" fill="none" stroke="#2862a6" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#blue)"/>
+<rect x="512" y="918" width="1032" height="146" rx="16" fill="#e4f5ee" stroke="#d9e2eb" stroke-width="1.5"/>
+<text x="540" y="958" font-size="28" fill="#152b40" font-weight="700" text-anchor="start">宿主机持久化目录 · Bind Mount</text>
+<text x="540" y="996" font-size="22" fill="#52687b" font-weight="400" text-anchor="start">MySQL / Redis / Etcd / Elasticsearch 数据与插件 / RabbitMQ / 文件数据</text>
+<text x="540" y="1028" font-size="22" fill="#52687b" font-weight="400" text-anchor="start">保留原有数据与 UID/GID；迁移前备份，容器重建不等于数据删除。</text>
+<rect x="56" y="918" width="360" height="146" rx="16" fill="#ffffff" stroke="#d9e2eb" stroke-width="1.5"/>
+<rect x="76" y="941" width="4" height="26" rx="2" fill="#087f68" stroke="none" stroke-width="1.5"/>
+<text x="94" y="963" font-size="25" fill="#152b40" font-weight="700" text-anchor="start">数据与镜像分离</text>
+<text x="80" y="1001" font-size="22" fill="#52687b" font-weight="400" text-anchor="start">运行时镜像可重新构建</text>
+<text x="80" y="1033" font-size="22" fill="#52687b" font-weight="400" text-anchor="start">数据、配置和备份独立管理</text>
+<path d="M56,1106 L1544,1106" fill="none" stroke="#b7c7d5" stroke-width="2.5" stroke-linejoin="round"/>
+<text x="56" y="1141" font-size="19" fill="#52687b" font-weight="400" text-anchor="start">按 deploy/compose.yaml 的默认配置绘制；端口值采用仓库默认值。</text>
+<text x="1544" y="1141" font-size="19" fill="#52687b" font-weight="400" text-anchor="end">C++17  ·  Qt 6  ·  Protobuf</text>
+</g>
+</svg>

@@ -6,10 +6,12 @@
 
 | 参与者 | 当前职责 | 可修改范围 | 状态 |
 |---|---|---|---|
-| 用户/Codex | Docker 七服务完整栈已完成；待分配下一阶段 | 暂不修改新模块 | Linux/Docker/Qt 验收通过，`feature/docker-full-stack` 已快进合并到 `master@94bb037`；当前无新实现任务 |
+| 用户/Codex | README 架构可视化已完成 | `README.md`、`docs/assets/architecture/`、`docs/readme-diagrams.md`、`scripts/docs/`、本文件 | `codex/readme-diagrams`：四图 PNG + SVG、源码依据与重绘工具，文档检查 7/7；不修改业务代码，UI 与公网入口仍保留在各自分支 |
 | 另一个 AI | 暂未分配；不得修改当前任务文件 | 暂不修改 | 待分配 |
 
 ## 当前项目位置
+
+2026-09-29 README 配图：以已发布源码为依据新增微服务架构、Qt 客户端分层、消息流转、Docker 默认部署四张图；README 使用二倍分辨率 PNG，并保留 SVG 和离线绘图源。`node --test scripts/docs/render_architecture.test.cjs` 通过 7/7；`node scripts/docs/render_architecture.cjs --check --png` 检查通过，4 个 SVG 均通过 XML 解析，已逐张目视检查字体、连线和裁切。测试覆盖源图同步、图片尺寸、XML 文本转义、非法参数拒绝及本地链接。仅修改展示文档与离线绘图工具，本轮无需重跑 Linux/Qt 业务编译；既有业务测试基线不变。
 
 老师最终仓库包含网关、用户、好友、文件、语音、消息转发和消息存储 7 个服务。当前项目已完成七服务进程式联调、Qt-0 至 Qt-15 客户端闭环，以及 Docker 完整栈部署和双客户端验收，真实位置是：
 

@@ -14,15 +14,9 @@
 
 ## 系统架构
 
-```text
-Qt Desktop Client
-     │
-     ├── HTTP/Protobuf ──► Gateway ──► User / Friend / File / Speech
-     │                         │
-     └── WebSocket ◄───────────┴────► Message Transmit / Message Storage
-                                           │
-              MySQL · Redis · Etcd · RabbitMQ · Elasticsearch
-```
+![微服务架构：Qt 客户端经网关访问六个 RPC 服务，Etcd 负责注册发现，数据组件按业务职责使用](docs/assets/architecture/microservices.png)
+
+客户端只访问网关；网关统一鉴权并调用内部 RPC，业务服务按职责使用数据库、搜索索引、缓存和消息队列。图中省略部分服务间 RPC，以突出整体边界。
 
 后端按职责拆分为以下七个业务服务：
 
@@ -35,6 +29,20 @@ Qt Desktop Client
 | Speech | 语音消息转文字的可替换服务接口 |
 | Message Transmit | 组织消息、计算接收者并发布异步消息 |
 | Message Storage | 消息持久化、最近消息、历史与关键词检索 |
+
+## 客户端分层
+
+![Qt 客户端分层：展示模型、控制器、业务 API、协议与传输层，以及独立的 WebSocket 通知通道](docs/assets/architecture/qt-client-layers.png)
+
+`main.cpp` 负责构造与依赖注入。页面展示业务状态，控制器组织操作，API 和传输接口隔离网络细节；WebSocket 通知通过路由分发给对应控制器。测试可以注入业务接口与传输层的替身，无需让界面直接依赖后端实现。
+
+## 消息流转
+
+![消息发送链路：网关实时通知在线接收者，RabbitMQ 驱动存储服务异步写入索引、附件和消息记录](docs/assets/architecture/message-flow.png)
+
+消息转发服务生成消息并计算接收者，将消息发布到 RabbitMQ；网关收到结果后向在线接收者尽力推送。存储服务消费消息，先完成文字索引或附件存储，再写入 MySQL 消息记录。**HTTP 提交成功不等于持久化完成**，发送方通过后续查询确认同步结果。
+
+配图的 [SVG 源文件、实现依据与重绘说明](docs/readme-diagrams.md) 一并保存在仓库中。
 
 ## 技术栈
 
@@ -91,6 +99,10 @@ Windows Qt 客户端使用项目脚本完成干净配置、构建和测试：
 ```
 
 ## Docker 部署
+
+![Docker 完整栈：SSH 隧道访问回环网关，内部网络容纳 RPC 服务与基础组件，宿主机目录持久化数据](docs/assets/architecture/docker-deployment.png)
+
+图示为默认部署：仅网关发布宿主机回环端口，内部 RPC 与数据库不发布宿主机端口；数据通过 Bind Mount 保存在宿主机目录，业务密钥单独只读注入。
 
 部署前需要准备本地环境文件、密钥文件、数据目录与备份确认。脚本会检查目录所有权、密钥权限、组件版本、端口和镜像状态，避免误挂载或覆盖现有数据。
 
